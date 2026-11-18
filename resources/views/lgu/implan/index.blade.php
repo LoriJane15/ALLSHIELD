@@ -1,129 +1,201 @@
 @extends('layouts.skydash-v')
 @section('title', 'IMPLAN')
-@section('heading', 'Implementation Plans')
+@section('heading', 'DILG — LGU')
+
+@push('styles')
+<link rel="stylesheet" href="{{ asset('assets/css/lgu-implan.css') }}">
+@endpush
 
 @php
-    $badge = fn ($s) => match ($s) {
-        'not yet started' => 'badge-danger', 'ongoing' => 'badge-primary',
-        'submitted' => 'badge-info', 'verified' => 'badge-success', 'for verification' => 'badge-secondary', default => 'badge-secondary',
+    $badgeClass = fn ($s) => match (strtolower(trim($s))) {
+        'ongoing' => 'badge-ongoing',
+        'submitted' => 'badge-submitted',
+        'verified' => 'badge-verified',
+        'not yet started', 'not started' => 'badge-notstarted',
+        default => 'badge-forverification',
+    };
+    $badgeIcon = fn ($s) => match (strtolower(trim($s))) {
+        'ongoing' => 'mdi-progress-clock',
+        'submitted' => 'mdi-send-check',
+        'verified' => 'mdi-check-decagram',
+        'not yet started', 'not started' => 'mdi-pause-circle-outline',
+        default => 'mdi-help-circle-outline',
     };
 @endphp
 
-@push('styles')
-<style>
-    .status-card { border: 0; border-radius: 16px; box-shadow: 0 4px 8px rgba(0,0,0,.08); }
-    .status-card .icon-wrap { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-    .status-card h2 { font-size: 24px; font-weight: 600; margin: 0; }
-    .status-card p { color: #808191; font-size: 14px; margin: 0; }
-    .implementation-list { display: flex; flex-direction: column; gap: 10px; }
-    .implementation-item { display: flex; align-items: center; padding: 18px 20px; background: #fff; border: 1px solid #eee; border-radius: 10px; transition: all .2s ease; }
-    .implementation-item:hover { box-shadow: 0 4px 8px rgba(0,0,0,.08); }
-    .impl-logo { width: 45px; height: 45px; min-width: 45px; margin-right: 20px; border-radius: 50%; background: #f4f5f7; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .impl-logo img { width: 100%; height: 100%; object-fit: contain; }
-    .btn-open { background: #FFE0D3; color: #000; border: none; padding: 6px 18px; border-radius: 20px; font-size: 14px; text-decoration: none; }
-    .btn-open:hover { background: #ffd0bd; color: #000; }
-</style>
-@endpush
-
 @section('content')
-    <div class="row mb-3">
-        <div class="col-8 col-xl-8 mb-3 mb-xl-0">
-            <h3 class="font-weight-bold">Implementation Plan</h3>
+<div class="lgu-implan-wrapper">
+    {{-- Page Header --}}
+    <div class="impl-header">
+        <div class="impl-header-left">
+            <div class="impl-header-icon">
+                <i class="mdi mdi-clipboard-text-outline"></i>
+            </div>
+            <div>
+                <h1 class="impl-title">Implementation Plans (IMPLAN)</h1>
+                <p class="impl-subtitle">Track priority needs, coordinate responsible agencies, and monitor verified execution milestones.</p>
+            </div>
         </div>
-        <div class="col-4 col-xl-4">
-            <div class="justify-content-end d-flex">
-                <button class="btn btn-sm btn-light bg-white">
-                    <i class="mdi mdi-calendar"></i> Today is <span class="text-primary">{{ now()->format('d F Y') }}</span>
-                </button>
+        <div class="impl-date-pill">
+            <i class="mdi mdi-calendar-check"></i>
+            <span>{{ now()->format('l, d F Y') }}</span>
+        </div>
+    </div>
+
+    {{-- Status Metric Cards --}}
+    <div class="row g-3 mb-4">
+        {{-- Ongoing --}}
+        <div class="col-sm-6 col-xl-3">
+            <div class="impl-stat-card card-ongoing">
+                <div class="impl-stat-icon icon-ongoing">
+                    <i class="mdi mdi-progress-clock"></i>
+                </div>
+                <div>
+                    <div class="impl-stat-value text-primary">{{ $counts['ongoing'] }}</div>
+                    <div class="impl-stat-label">Ongoing</div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Submitted --}}
+        <div class="col-sm-6 col-xl-3">
+            <div class="impl-stat-card card-submitted">
+                <div class="impl-stat-icon icon-submitted">
+                    <i class="mdi mdi-send-check"></i>
+                </div>
+                <div>
+                    <div class="impl-stat-value" style="color: var(--impl-indigo);">{{ $counts['submitted'] }}</div>
+                    <div class="impl-stat-label">Submitted</div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Historical Verified --}}
+        <div class="col-sm-6 col-xl-3">
+            <div class="impl-stat-card card-verified">
+                <div class="impl-stat-icon icon-verified">
+                    <i class="mdi mdi-check-decagram"></i>
+                </div>
+                <div>
+                    <div class="impl-stat-value text-success">{{ $counts['verified'] }}</div>
+                    <div class="impl-stat-label">Verified</div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Not Yet Started --}}
+        <div class="col-sm-6 col-xl-3">
+            <div class="impl-stat-card card-pending">
+                <div class="impl-stat-icon icon-pending">
+                    <i class="mdi mdi-pause-circle-outline"></i>
+                </div>
+                <div>
+                    <div class="impl-stat-value text-danger">{{ $counts['not_started'] }}</div>
+                    <div class="impl-stat-label">Not Yet Started</div>
+                </div>
             </div>
         </div>
     </div>
 
-    {{-- Status cards --}}
-    <div class="row mb-4">
-        @foreach ([
-            ['Ongoing', $counts['ongoing'], '#F8F7FF', '#E8E5FF', '#6C5DD3', 'icon-refresh'],
-            ['Submitted', $counts['submitted'], '#F1FAFF', '#E2F5FF', '#3E7BFA', 'icon-paper-plane'],
-            ['Historical Verified', $counts['verified'], '#F0FFF7', '#E2FFE9', '#1AB76C', 'icon-check'],
-            ['Not Yet Started', $counts['not_started'], '#FFF1F1', '#FFE2E2', '#FF4B4B', 'icon-control-pause'],
-        ] as [$label, $value, $cardBg, $iconBg, $iconColor, $icon])
-            <div class="col-md-3 mb-3">
-                <div class="card status-card h-100" style="background: {{ $cardBg }};">
-                    <div class="card-body p-4">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="icon-wrap" style="background: {{ $iconBg }};">
-                                <i class="{{ $icon }}" style="color: {{ $iconColor }}; font-size: 20px;"></i>
-                            </div>
+    {{-- Action Toolbar --}}
+    <div class="impl-toolbar">
+        <a href="{{ route('lgu.implan.official') }}" class="btn-impl-official">
+            <i class="mdi mdi-table-large"></i>
+            <span>Official Municipality IMPLAN</span>
+        </a>
+        <button type="button" class="btn-impl-add" data-bs-toggle="modal" data-bs-target="#addImplanModal">
+            <i class="mdi mdi-plus-circle-outline" style="font-size: 1.1rem;"></i>
+            <span>Add Implementation</span>
+        </button>
+    </div>
+
+    {{-- Main IMPLAN List Card --}}
+    <div class="impl-main-card">
+        <div class="impl-list">
+            @forelse ($implans as $im)
+                <div class="impl-item">
+                    <div class="impl-avatar-wrap">
+                        <i class="mdi mdi-file-document-box-check"></i>
+                    </div>
+                    <div class="impl-content">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                             <div>
-                                <h2>{{ $value }}</h2>
-                                <p>{{ $label }}</p>
+                                <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+                                    <h5 class="impl-issue-title mb-0">{{ $im->issues ?: 'Untitled Priority Need' }}</h5>
+                                    <span class="impl-badge {{ $badgeClass($im->status) }}">
+                                        <i class="mdi {{ $badgeIcon($im->status) }}"></i>
+                                        <span>{{ ucfirst($im->status) }}</span>
+                                    </span>
+                                </div>
+                                <div class="impl-meta">
+                                    <span class="impl-meta-tag">
+                                        <i class="mdi mdi-calendar-blank-outline"></i>
+                                        <span>{{ $im->uploaded_at?->format('M d, Y') ?? 'Recently added' }}</span>
+                                    </span>
+                                    <span>•</span>
+                                    <span class="impl-meta-tag">
+                                        <i class="mdi mdi-domain"></i>
+                                        <span>{{ count($im->agencies ?? []) }} Responsible {{ count($im->agencies ?? []) === 1 ? 'Agency' : 'Agencies' }}</span>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <a href="{{ route('lgu.implan.show', $im) }}" class="btn-impl-open">
+                                    <span>Open Details</span>
+                                    <i class="mdi mdi-chevron-right"></i>
+                                </a>
+                                <form method="POST" action="{{ route('lgu.implan.destroy', $im) }}"
+                                      data-confirm="Delete this Implementation Plan?"
+                                      data-confirm-title="Confirm Deletion"
+                                      data-confirm-action="Delete Record"
+                                      class="d-inline">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="btn-impl-delete" title="Delete record">
+                                        <i class="mdi mdi-trash-can-outline"></i>
+                                    </button>
+                                </form>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        @endforeach
-    </div>
-
-    <div class="d-flex justify-content-end gap-2 mb-3">
-        <a href="{{ route('lgu.implan.official') }}" class="btn btn-outline-primary">
-            <i class="mdi mdi-table-large"></i> Official Municipality IMPLAN
-        </a>
-        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addImplanModal">
-            <i class="ti-plus"></i> Add Implementation
-        </button>
-    </div>
-
-    <div class="col-md-12 grid-margin stretch-card">
-        <div class="card">
-            <div class="card-body">
-                <div class="implementation-list">
-                    @forelse ($implans as $im)
-                        <div class="implementation-item">
-                            <div class="impl-logo">
-                                <img src="{{ asset('assets/img/agencies/dilg.png') }}" alt="logo" onerror="this.style.display='none'">
-                            </div>
-                            <div class="flex-grow-1">
-                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                                    <div>
-                                        <div class="d-flex align-items-center gap-2 mb-1">
-                                            <h5 class="mb-0" style="font-size:1rem;font-weight:600;">{{ $im->issues ?: 'Untitled IMPLAN' }}</h5>
-                                            <span class="badge rounded-pill {{ $badge($im->status) }}">{{ $im->status }}</span>
-                                        </div>
-                                        <small class="text-muted"><i>{{ $im->uploaded_at?->format('M d, Y') ?? '—' }} · {{ count($im->agencies ?? []) }} agency(ies)</i></small>
-                                    </div>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <a href="{{ route('lgu.implan.show', $im) }}" class="btn-open">Open</a>
-                                        <form method="POST" action="{{ route('lgu.implan.destroy', $im) }}"
-                                              data-confirm="Delete this IMPLAN?" data-confirm-title="Confirm delete" data-confirm-action="Delete" style="display:inline;">
-                                            @csrf @method('DELETE')
-                                            <button type="submit" style="background:none;border:none;padding:0;cursor:pointer;" title="Delete">
-                                                <i class="icon-trash delete-icon" style="font-size:18px;"></i>
-                                            </button>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    @empty
-                        <div class="text-center text-muted py-4">No implementation plans yet.</div>
-                    @endforelse
+            @empty
+                <div class="text-center py-5 text-muted">
+                    <i class="mdi mdi-clipboard-text-clock-outline d-block mb-2" style="font-size: 2.75rem; opacity: 0.35;"></i>
+                    <h6 class="font-weight-bold text-dark mb-1">No Implementation Plans Created</h6>
+                    <p class="small text-muted mb-3">Add a new identified priority need to begin delegating and tracking agency assignments.</p>
+                    <button type="button" class="btn-impl-add" data-bs-toggle="modal" data-bs-target="#addImplanModal">
+                        <i class="mdi mdi-plus"></i> Add First Implementation
+                    </button>
                 </div>
-
-                <div class="mt-3">{{ $implans->links() }}</div>
-            </div>
+            @endforelse
         </div>
+
+        @if ($implans->hasPages())
+            <div class="mt-4 pt-3 border-top d-flex justify-content-end">
+                {{ $implans->links() }}
+            </div>
+        @endif
     </div>
 
-    {{-- Add modal --}}
-    <div class="modal fade" id="addImplanModal" tabindex="-1">
+    {{-- Modern Add Implementation Modal --}}
+    <div class="modal fade" id="addImplanModal" tabindex="-1" aria-labelledby="addImplanModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content" style="border-radius:15px;overflow:hidden;">
-                <div class="modal-header" style="background-color:#35127d;height:8px;padding:.5rem;border:none;"></div>
-                <div class="modal-body">
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" style="float:right;"></button>
-                    <h3 style="color:#35127d;font-weight:bold;">Identified Priority Need</h3>
-                    <p class="text-muted">Add issues or concerns to be addressed and responsible agencies</p>
+            <div class="modal-content impl-modal-content">
+                <div class="modal-header impl-modal-header">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="impl-modal-icon-badge">
+                            <i class="ti-plus"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title impl-modal-title" id="addImplanModalLabel">Identified Priority Need</h5>
+                            <p class="modal-subtitle impl-modal-subtitle">Define issues or concerns to be addressed and assign target areas &amp; agencies.</p>
+                        </div>
+                    </div>
+                    <button type="button" class="impl-modal-close-btn" data-bs-dismiss="modal" aria-label="Close">
+                        <i class="ti-close"></i>
+                    </button>
+                </div>
+                <div class="modal-body impl-modal-body">
                     <form method="POST" action="{{ route('lgu.implan.store') }}">
                         @csrf
                         @php
@@ -131,53 +203,62 @@
                             $selectedAgencies = array_map('strval', (array) old('agencies', []));
                         @endphp
                         <div class="mb-3">
-                            <label class="form-label">Issues and Concerns to be Addressed</label>
-                            <textarea name="issues" rows="3" required class="form-control">{{ old('issues') }}</textarea>
-                            @error('issues') <p class="mt-1 text-danger small">{{ $message }}</p> @enderror
+                            <label class="impl-form-label">Issues and Concerns to be Addressed <span class="text-danger">*</span></label>
+                            <textarea name="issues" rows="3" required class="form-control impl-textarea" placeholder="Specify the community issue, project requirement, or priority intervention...">{{ old('issues') }}</textarea>
+                            @error('issues')
+                                <p class="mt-1 text-danger small mb-0">{{ $message }}</p>
+                            @enderror
                         </div>
-                        <div class="row">
-                            <div class="col-sm-6 mb-3">
-                                <label class="form-label">Target Area</label>
-                                <div class="border rounded p-2" style="max-height:10rem;overflow-y:auto">
+                        <div class="row g-3 mb-4">
+                            <div class="col-sm-6">
+                                <label class="impl-form-label">Target Area (RCSP Barangays)</label>
+                                <div class="impl-selector-box">
                                     @forelse ($targetAreas as $area)
-                                        <div class="form-check">
-                                            <label class="form-check-label" for="implan-target-area-{{ $area['id'] }}">
-                                                <input type="checkbox" name="target_areas[]" value="{{ $area['id'] }}" class="form-check-input" id="implan-target-area-{{ $area['id'] }}" @checked(in_array((string) $area['id'], $selectedTargetAreas, true))>
-                                                {{ $area['name'] }}
-                                            </label>
-                                        </div>
+                                        <label class="impl-check-label" for="implan-target-area-{{ $area['id'] }}">
+                                            <input type="checkbox" name="target_areas[]" value="{{ $area['id'] }}" class="form-check-input" id="implan-target-area-{{ $area['id'] }}" @checked(in_array((string) $area['id'], $selectedTargetAreas, true))>
+                                            <span>{{ $area['name'] }}</span>
+                                        </label>
                                     @empty
-                                        <p class="text-muted small mb-0">No RCSP barangays yet.</p>
+                                        <p class="text-muted small mb-0 p-1">No enrolled RCSP barangays found.</p>
                                     @endforelse
                                 </div>
                             </div>
-                            <div class="col-sm-6 mb-3">
-                                <label class="form-label">Responsible Agency</label>
-                                <div class="border rounded p-2" style="max-height:10rem;overflow-y:auto">
+                            <div class="col-sm-6">
+                                <label class="impl-form-label">Responsible Agency</label>
+                                <div class="impl-selector-box">
                                     @foreach ($agencies as $agency)
-                                        <div class="form-check">
-                                            <label class="form-check-label" for="implan-responsible-agency-{{ $agency->id }}">
-                                                <input type="checkbox" name="agencies[]" value="{{ $agency->id }}" class="form-check-input" id="implan-responsible-agency-{{ $agency->id }}" @checked(in_array((string) $agency->id, $selectedAgencies, true))>
-                                                {{ $agency->acronym }}
-                                            </label>
-                                        </div>
+                                        <label class="impl-check-label" for="implan-responsible-agency-{{ $agency->id }}">
+                                            <input type="checkbox" name="agencies[]" value="{{ $agency->id }}" class="form-check-input" id="implan-responsible-agency-{{ $agency->id }}" @checked(in_array((string) $agency->id, $selectedAgencies, true))>
+                                            <span>{{ $agency->acronym }} — {{ $agency->name }}</span>
+                                        </label>
                                     @endforeach
                                 </div>
                             </div>
                         </div>
-                        <div class="modal-footer px-0 pb-0">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                            <button class="btn btn-primary">Save</button>
+                        <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                            <button type="button" class="btn-impl-cancel" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn-impl-save">
+                                <i class="ti-check me-1"></i> Save Implementation
+                            </button>
                         </div>
                     </form>
                 </div>
             </div>
         </div>
     </div>
-
-    @if ($errors->any())
-        @push('scripts')
-            <script>document.addEventListener('DOMContentLoaded',()=>new bootstrap.Modal(document.getElementById('addImplanModal')).show());</script>
-        @endpush
-    @endif
+</div>
 @endsection
+
+@if ($errors->any())
+    @push('scripts')
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const modalEl = document.getElementById('addImplanModal');
+                if (modalEl) {
+                    new bootstrap.Modal(modalEl).show();
+                }
+            });
+        </script>
+    @endpush
+@endif
+

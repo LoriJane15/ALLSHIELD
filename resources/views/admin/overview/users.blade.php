@@ -24,7 +24,9 @@
 
 @push('styles')
 <style>
-    .users-page-wrapper { width: 100%; padding: 0 0.15rem 2.5rem 0.15rem; }
+    .users-page-wrapper { width: 100%; max-width: 1520px; margin: 0 auto; padding: 0.5rem 2rem 3rem 2rem; }
+    @media (max-width: 992px) { .users-page-wrapper { padding-left: 1.25rem; padding-right: 1.25rem; } }
+    @media (max-width: 576px) { .users-page-wrapper { padding-left: 0.85rem; padding-right: 0.85rem; } }
     
     /* Stat Cards */
     .user-stat-card {

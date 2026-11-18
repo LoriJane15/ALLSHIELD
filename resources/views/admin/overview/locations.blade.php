@@ -27,7 +27,9 @@
 @push('styles')
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
-    .locations-page-wrapper { width: 100%; padding: 0 0.15rem 2.5rem 0.15rem; }
+    .locations-page-wrapper { width: 100%; max-width: 1520px; margin: 0 auto; padding: 0.5rem 2rem 3rem 2rem; }
+    @media (max-width: 992px) { .locations-page-wrapper { padding-left: 1.25rem; padding-right: 1.25rem; } }
+    @media (max-width: 576px) { .locations-page-wrapper { padding-left: 0.85rem; padding-right: 0.85rem; } }
 
     /* Stat Cards */
     .loc-stat-card {

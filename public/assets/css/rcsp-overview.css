@@ -1,0 +1,621 @@
+/**
+ * SHIELD Executive RCSP Forms & Bulk Submission Stylesheet
+ */
+
+:root {
+    --rcsp-primary: #1e3a8a;
+    --rcsp-blue: #2563eb;
+    --rcsp-indigo: #4f46e5;
+    --rcsp-sky: #0284c7;
+    --rcsp-amber: #d97706;
+    --rcsp-emerald: #059669;
+    --rcsp-rose: #e11d48;
+    --rcsp-slate: #0f172a;
+    --rcsp-card-border: rgba(226, 232, 240, 0.85);
+}
+
+.rcsp-overview-wrapper {
+    width: 100%;
+    max-width: 1520px;
+    margin: 0 auto;
+    padding: 0.5rem 2rem 3rem 2rem;
+}
+
+@media (min-width: 1600px) {
+    .rcsp-overview-wrapper {
+        padding-left: 2.5rem;
+        padding-right: 2.5rem;
+    }
+}
+
+@media (max-width: 992px) {
+    .rcsp-overview-wrapper {
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .rcsp-overview-wrapper {
+        padding-left: 0.85rem;
+        padding-right: 0.85rem;
+    }
+}
+
+/* 1. Page Header */
+.rcsp-page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.rcsp-header-content {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.rcsp-header-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: rgba(37, 99, 235, 0.08);
+    color: #2563eb;
+    border: 1px solid rgba(37, 99, 235, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.06);
+}
+
+.rcsp-title {
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.15rem;
+    line-height: 1.25;
+}
+
+.rcsp-subtitle {
+    font-size: 0.85rem;
+    color: #64748b;
+    margin-bottom: 0;
+    line-height: 1.45;
+}
+
+.rcsp-policy-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0.85rem;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+    border-radius: 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.rcsp-policy-chip i {
+    font-size: 0.95rem;
+    color: #16a34a;
+}
+
+/* 2. Top Metric Cards */
+.rcsp-stat-card {
+    background: #ffffff;
+    border: 1px solid var(--rcsp-card-border);
+    border-radius: 16px;
+    padding: 1.25rem 1.4rem;
+    box-shadow: 0 4px 18px -2px rgba(15, 23, 42, 0.04);
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    text-decoration: none !important;
+    display: block;
+}
+
+.rcsp-stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 26px -4px rgba(15, 23, 42, 0.09);
+    border-color: rgba(37, 99, 235, 0.35);
+}
+
+.rcsp-stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    border-radius: 16px 0 0 16px;
+}
+
+.rcsp-stat-card.stat-primary::before { background: #2563eb; }
+.rcsp-stat-card.stat-amber::before { background: #d97706; }
+.rcsp-stat-card.stat-sky::before { background: #0284c7; }
+.rcsp-stat-card.stat-rose::before { background: #e11d48; }
+.rcsp-stat-card.stat-emerald::before { background: #059669; }
+
+.rcsp-stat-icon-wrap {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    flex-shrink: 0;
+}
+
+.rcsp-stat-icon-wrap.icon-primary {
+    background: rgba(37, 99, 235, 0.09);
+    color: #2563eb;
+    border: 1px solid rgba(37, 99, 235, 0.18);
+}
+
+.rcsp-stat-icon-wrap.icon-amber {
+    background: rgba(217, 119, 6, 0.09);
+    color: #d97706;
+    border: 1px solid rgba(217, 119, 6, 0.18);
+}
+
+.rcsp-stat-icon-wrap.icon-sky {
+    background: rgba(2, 132, 199, 0.09);
+    color: #0284c7;
+    border: 1px solid rgba(2, 132, 199, 0.18);
+}
+
+.rcsp-stat-icon-wrap.icon-rose {
+    background: rgba(225, 29, 72, 0.09);
+    color: #e11d48;
+    border: 1px solid rgba(225, 29, 72, 0.18);
+}
+
+.rcsp-stat-icon-wrap.icon-emerald {
+    background: rgba(5, 150, 105, 0.09);
+    color: #059669;
+    border: 1px solid rgba(5, 150, 105, 0.18);
+}
+
+.rcsp-stat-value {
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1.15;
+    color: #0f172a;
+    margin-bottom: 0.15rem;
+    letter-spacing: -0.02em;
+    font-feature-settings: "tnum";
+}
+
+.rcsp-stat-label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    margin: 0;
+}
+
+/* 3. Main Content Card */
+.rcsp-main-card {
+    background: #ffffff;
+    border: 1px solid var(--rcsp-card-border);
+    border-radius: 20px;
+    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+}
+
+/* 4. Controls Header (Tabs + Search + Filter) */
+.rcsp-controls-bar {
+    padding: 1.15rem 1.4rem;
+    background: #ffffff;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+@media (min-width: 992px) {
+    .rcsp-controls-bar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+}
+
+/* Modern Tab Pills */
+.rcsp-tab-nav {
+    display: inline-flex;
+    background: #f1f5f9;
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    gap: 2px;
+    flex-wrap: wrap;
+}
+
+.rcsp-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #64748b;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none !important;
+}
+
+.rcsp-tab-btn:hover {
+    color: #0f172a;
+}
+
+.rcsp-tab-btn.active {
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    font-weight: 700;
+}
+
+.rcsp-tab-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.rcsp-tab-pill.pill-amber { background: #fef3c7; color: #b45309; }
+.rcsp-tab-pill.pill-sky { background: #e0f2fe; color: #0369a1; }
+.rcsp-tab-pill.pill-rose { background: #fee2e2; color: #b91c1c; }
+.rcsp-tab-pill.pill-emerald { background: #dcfce7; color: #15803d; }
+.rcsp-tab-pill.pill-blue { background: #dbeafe; color: #1d4ed8; }
+
+/* Filter Controls Group */
+.rcsp-filters-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.rcsp-search-input-wrap {
+    position: relative;
+    min-width: 250px;
+    flex-grow: 1;
+}
+
+.rcsp-search-input-wrap i {
+    position: absolute;
+    left: 0.85rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    font-size: 1.1rem;
+    pointer-events: none;
+}
+
+.rcsp-search-input {
+    width: 100%;
+    height: 38px;
+    padding: 0.45rem 0.85rem 0.45rem 2.35rem;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    color: #0f172a;
+    outline: none;
+    transition: all 0.2s ease;
+}
+
+.rcsp-search-input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.rcsp-filter-select {
+    height: 38px;
+    padding: 0.45rem 2rem 0.45rem 0.85rem;
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    color: #0f172a;
+    outline: none;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    min-width: 165px;
+}
+
+.rcsp-filter-select:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.rcsp-filter-date {
+    height: 38px;
+    padding: 0.45rem 0.85rem;
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    color: #0f172a;
+    outline: none;
+    transition: all 0.2s ease;
+    min-width: 145px;
+}
+
+.rcsp-filter-date:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* 5. Modern Data Table */
+.rcsp-table-container {
+    overflow-x: auto;
+}
+
+.rcsp-modern-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin-bottom: 0;
+}
+
+.rcsp-modern-table thead th {
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.95rem 1.25rem;
+    border-bottom: 1px solid #e2e8f0;
+    border-top: none;
+    white-space: nowrap;
+}
+
+.rcsp-modern-table tbody td {
+    padding: 1.1rem 1.25rem;
+    vertical-align: middle;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+    font-size: 0.86rem;
+    background: #ffffff;
+    transition: background-color 0.15s ease;
+}
+
+.rcsp-modern-table tbody tr:hover td {
+    background-color: #f8fafc;
+}
+
+.rcsp-modern-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Form Column Details */
+.form-name-wrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+}
+
+.form-icon-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(37, 99, 235, 0.08);
+    color: #2563eb;
+    border: 1px solid rgba(37, 99, 235, 0.16);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.form-title-text {
+    font-weight: 700;
+    color: #0f172a;
+    font-size: 0.9rem;
+    line-height: 1.35;
+    margin-bottom: 0.2rem;
+}
+
+.form-meta-text {
+    font-size: 0.74rem;
+    color: #94a3b8;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+/* Form ID Chip */
+.form-id-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.65rem;
+    border-radius: 6px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #334155;
+    letter-spacing: 0.02em;
+}
+
+/* Phase Pill */
+.rcsp-phase-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.phase-p0 { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+.phase-p1 { background: rgba(2, 132, 199, 0.1); color: #0284c7; border: 1px solid rgba(2, 132, 199, 0.2); }
+.phase-p2 { background: rgba(79, 70, 229, 0.1); color: #4f46e5; border: 1px solid rgba(79, 70, 229, 0.2); }
+.phase-p3 { background: rgba(37, 99, 235, 0.1); color: #2563eb; border: 1px solid rgba(37, 99, 235, 0.2); }
+.phase-p4 { background: rgba(217, 119, 6, 0.1); color: #d97706; border: 1px solid rgba(217, 119, 6, 0.2); }
+
+/* Location details */
+.location-name-text {
+    font-weight: 600;
+    color: #0f172a;
+    font-size: 0.88rem;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.location-name-text i {
+    color: #2563eb;
+    font-size: 0.95rem;
+}
+
+.location-city-text {
+    font-size: 0.78rem;
+    color: #64748b;
+    margin-top: 0.15rem;
+}
+
+/* Modern Status Badges */
+.rcsp-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.32rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: capitalize;
+    letter-spacing: 0.02em;
+}
+
+.rcsp-status-pill .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+}
+
+.rcsp-status-pill.status-pending,
+.rcsp-status-pill.status-ongoing {
+    background: #fffbeb;
+    color: #b45309;
+    border: 1px solid #fde68a;
+}
+.rcsp-status-pill.status-pending .status-dot,
+.rcsp-status-pill.status-ongoing .status-dot { background: #d97706; }
+
+.rcsp-status-pill.status-approved {
+    background: #f0f9ff;
+    color: #0369a1;
+    border: 1px solid #bae6fd;
+}
+.rcsp-status-pill.status-approved .status-dot { background: #0284c7; }
+
+.rcsp-status-pill.status-returned {
+    background: #fff1f2;
+    color: #be123c;
+    border: 1px solid #fecdd3;
+}
+.rcsp-status-pill.status-returned .status-dot { background: #e11d48; }
+
+.rcsp-status-pill.status-completed {
+    background: #f0fdf4;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+}
+.rcsp-status-pill.status-completed .status-dot { background: #16a34a; }
+
+/* Action Button */
+.rcsp-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.95rem;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid rgba(37, 99, 235, 0.2);
+    text-decoration: none !important;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.rcsp-action-btn:hover {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #2563eb;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    transform: translateY(-1px);
+}
+
+.rcsp-action-btn i {
+    font-size: 0.95rem;
+    transition: transform 0.2s ease;
+}
+
+.rcsp-action-btn:hover i {
+    transform: translateX(2px);
+}
+
+/* 6. Empty State Card */
+.rcsp-empty-state {
+    text-align: center;
+    padding: 3.5rem 1.5rem;
+}
+
+.rcsp-empty-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.85rem;
+    color: #94a3b8;
+    margin-bottom: 1rem;
+}
+
+.rcsp-empty-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 0.35rem;
+}
+
+.rcsp-empty-subtitle {
+    font-size: 0.85rem;
+    color: #64748b;
+    max-width: 360px;
+    margin: 0 auto;
+}

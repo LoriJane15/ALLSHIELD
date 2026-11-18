@@ -14,9 +14,23 @@ body {
 
 .katuparan-dashboard-wrapper {
     width: 100%;
-    max-width: 100%;
-    padding: 0 0.25rem 2rem 0.25rem;
-    margin: 0;
+    max-width: 1520px;
+    padding: 0.5rem 2rem 2.5rem 2rem;
+    margin: 0 auto;
+}
+
+@media (max-width: 992px) {
+    .katuparan-dashboard-wrapper {
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .katuparan-dashboard-wrapper {
+        padding-left: 0.85rem;
+        padding-right: 0.85rem;
+    }
 }
 
 /* ---- Hero Section with Integrated Map --------------------------------- */
