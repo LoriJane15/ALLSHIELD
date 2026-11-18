@@ -144,16 +144,18 @@
                                     <span>Open Details</span>
                                     <i class="mdi mdi-chevron-right"></i>
                                 </a>
-                                <form method="POST" action="{{ route('lgu.implan.destroy', $im) }}"
-                                      data-confirm="Delete this Implementation Plan?"
-                                      data-confirm-title="Confirm Deletion"
-                                      data-confirm-action="Delete Record"
-                                      class="d-inline">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="btn-impl-delete" title="Delete record">
-                                        <i class="mdi mdi-trash-can-outline"></i>
-                                    </button>
-                                </form>
+                                @if ($im->can_manage)
+                                    <form method="POST" action="{{ route('lgu.implan.destroy', $im) }}"
+                                          data-confirm="Delete this Implementation Plan?"
+                                          data-confirm-title="Confirm Deletion"
+                                          data-confirm-action="Delete Record"
+                                          class="d-inline">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="btn-impl-delete" title="Delete record">
+                                            <i class="mdi mdi-trash-can-outline"></i>
+                                        </button>
+                                    </form>
+                                @endif
                             </div>
                         </div>
                     </div>
