@@ -4,203 +4,117 @@
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/superadmin-dashboard.css') }}">
-<style>
-/* Embedded styles for instant rendering */
-:root {
-    --sa-primary: #4f46e5;
-    --sa-royal: #2563eb;
-    --sa-royal-light: #eff6ff;
-    --sa-sky: #0284c7;
-    --sa-sky-light: #f0f9ff;
-    --sa-amber: #d97706;
-    --sa-amber-light: #fffbeb;
-    --sa-rose: #e11d48;
-    --sa-rose-light: #fff1f2;
-    --sa-slate-900: #0f172a;
-    --sa-slate-800: #1e293b;
-    --sa-slate-700: #334155;
-    --sa-slate-500: #64748b;
-    --sa-slate-200: #e2e8f0;
-    --sa-slate-100: #f1f5f9;
-    --sa-slate-50: #f8fafc;
-    --sa-card-radius: 18px;
-}
-
-.sa-user-table-wrapper {
-    background: #ffffff;
-    border-radius: var(--sa-card-radius);
-    border: 1px solid var(--sa-slate-200);
-    box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.06);
-    overflow: hidden;
-}
-
-.sa-avatar-initials {
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: #ffffff;
-    flex-shrink: 0;
-    text-transform: uppercase;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
-.sa-avatar-img {
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-    object-fit: cover;
-    border: 1.5px solid var(--sa-slate-200);
-    flex-shrink: 0;
-}
-
-.sa-role-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.3rem 0.75rem;
-    border-radius: 9999px;
-    font-size: 0.76rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-}
-
-.sa-scope-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.25rem 0.65rem;
-    border-radius: 8px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    background: var(--sa-slate-100);
-    color: var(--sa-slate-700);
-    border: 1px solid var(--sa-slate-200);
-}
-
-.sa-btn-action {
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.95rem;
-    border: none;
-    transition: all 0.2s ease;
-    cursor: pointer;
-    text-decoration: none !important;
-}
-
-.sa-btn-edit {
-    background: var(--sa-royal-light);
-    color: var(--sa-royal);
-    border: 1px solid #bfdbfe;
-}
-
-.sa-btn-edit:hover {
-    background: var(--sa-royal);
-    color: #ffffff !important;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
-}
-
-</style>
 @endpush
 
 @section('content')
-<div class="sa-dashboard-wrapper">
-    {{-- Executive Header Banner --}}
-    <div class="sa-hero-banner mb-4">
-        <div class="sa-hero-content">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-                <div>
-                    <div class="sa-hero-badge">
-                        <i class="mdi mdi-account-group"></i>
-                        <span>System Access &amp; User Directory</span>
-                    </div>
-                    <h1 class="sa-hero-title mb-1">User Management</h1>
-                    <p class="sa-hero-subtitle mb-0">
-                        Add, configure, and manage system accounts across stakeholder roles, government agencies, and municipal LGUs.
-                    </p>
-                </div>
-                <div>
-                    <button type="button" class="sa-hero-btn sa-hero-btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal">
-                        <i class="mdi mdi-account-plus"></i>
-                        <span>Add New User</span>
-                    </button>
-                </div>
-            </div>
+@php
+    $totalUsers = $stats['total'] ?? $users->total();
+    $rolesCount = $stats['roles_count'] ?? count($roles);
+    $lguCount = $stats['lgu_count'] ?? 0;
+    $agencyCount = $stats['agency_count'] ?? 0;
+    $lguPct = $totalUsers > 0 ? round(($lguCount / $totalUsers) * 100) : 0;
+    $agencyPct = $totalUsers > 0 ? round(($agencyCount / $totalUsers) * 100) : 0;
+@endphp
+
+<div class="sa-dashboard-wrapper sa-dashboard-clean">
+    {{-- Executive Header --}}
+    <div class="sa-page-header">
+        <div>
+            <h1 class="sa-hero-title">User Management</h1>
+            <p class="sa-hero-subtitle">Configure system accounts across stakeholder roles, government agencies, and municipal LGUs</p>
+        </div>
+        <div class="sa-header-chips">
+            <span class="sa-header-chip">
+                <i class="mdi mdi-account-multiple-outline"></i>
+                <strong>{{ $totalUsers }}</strong>
+                <span>Accounts</span>
+            </span>
+            <button type="button" class="sa-header-btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal">
+                <i class="mdi mdi-account-plus"></i>
+                <span>Add New User</span>
+            </button>
         </div>
     </div>
 
     @if ($errors->has('account_lifecycle') || $errors->has('is_active'))
-        <div class="alert alert-danger" role="alert">
+        <div class="alert alert-danger" role="alert" style="border-radius: 12px;">
             {{ $errors->first('account_lifecycle') ?: $errors->first('is_active') }}
         </div>
     @endif
 
-    {{-- Top Quick Metric Cards (4 Cards) --}}
-    <div class="sa-stat-grid mb-4">
-        <div class="sa-stat-card">
-            <div class="sa-stat-header">
-                <div class="sa-stat-icon-wrap sa-icon-primary">
-                    <i class="mdi mdi-account-multiple"></i>
+    {{-- Top Metric Cards (4 Cards) --}}
+    <div class="sa-stat-grid">
+        <div class="sa-stat-card sa-card-accent-primary">
+            <div>
+                <div class="sa-stat-header">
+                    <div class="sa-stat-icon-wrap sa-icon-primary">
+                        <i class="mdi mdi-account-multiple"></i>
+                    </div>
+                    <span class="sa-stat-badge sa-badge-primary">Directory</span>
                 </div>
-                <span class="sa-stat-badge sa-badge-primary">Total Accounts</span>
+                <div class="sa-stat-title">Total System Users</div>
+                <div class="sa-stat-number">{{ $totalUsers }}</div>
+                <div class="sa-stat-hint">Registered system profiles</div>
             </div>
-            <div class="sa-stat-title">Total System Users</div>
-            <div class="sa-stat-number">{{ $stats['total'] ?? $users->total() }}</div>
-            <div class="sa-stat-subtitle">Registered System Profiles</div>
-            <i class="mdi mdi-account-multiple sa-stat-watermark"></i>
+            <div class="sa-stat-progress-bar">
+                <div class="sa-stat-progress-fill sa-fill-primary" style="width: 100%;"></div>
+            </div>
         </div>
 
-        <div class="sa-stat-card">
-            <div class="sa-stat-header">
-                <div class="sa-stat-icon-wrap sa-icon-royal">
-                    <i class="mdi mdi-shield-account"></i>
+        <div class="sa-stat-card sa-card-accent-royal">
+            <div>
+                <div class="sa-stat-header">
+                    <div class="sa-stat-icon-wrap sa-icon-royal">
+                        <i class="mdi mdi-shield-account"></i>
+                    </div>
+                    <span class="sa-stat-badge sa-badge-royal">Access Tiers</span>
                 </div>
-                <span class="sa-stat-badge sa-badge-royal">Security Matrix</span>
+                <div class="sa-stat-title">Stakeholder Roles</div>
+                <div class="sa-stat-number" style="color: var(--sa-royal);">{{ $rolesCount }}</div>
+                <div class="sa-stat-hint">Active defined permissions</div>
             </div>
-            <div class="sa-stat-title">Stakeholder Roles</div>
-            <div class="sa-stat-number" style="color: var(--sa-royal);">{{ $stats['roles_count'] ?? count($roles) }}</div>
-            <div class="sa-stat-subtitle">Active Defined Access Tiers</div>
-            <i class="mdi mdi-shield-account sa-stat-watermark"></i>
+            <div class="sa-stat-progress-bar">
+                <div class="sa-stat-progress-fill sa-fill-royal" style="width: 100%;"></div>
+            </div>
         </div>
 
-        <div class="sa-stat-card">
-            <div class="sa-stat-header">
-                <div class="sa-stat-icon-wrap sa-icon-sky">
-                    <i class="mdi mdi-city"></i>
+        <div class="sa-stat-card sa-card-accent-sky">
+            <div>
+                <div class="sa-stat-header">
+                    <div class="sa-stat-icon-wrap sa-icon-sky">
+                        <i class="mdi mdi-city"></i>
+                    </div>
+                    <span class="sa-stat-badge sa-badge-sky">{{ $lguPct }}% of users</span>
                 </div>
-                <span class="sa-stat-badge sa-badge-sky">Local Government</span>
+                <div class="sa-stat-title">Municipal LGU Users</div>
+                <div class="sa-stat-number" style="color: var(--sa-sky);">{{ $lguCount }}</div>
+                <div class="sa-stat-hint">DILG &amp; RCSP coordinators</div>
             </div>
-            <div class="sa-stat-title">Municipal LGU Users</div>
-            <div class="sa-stat-number" style="color: var(--sa-sky);">{{ $stats['lgu_count'] ?? 0 }}</div>
-            <div class="sa-stat-subtitle">DILG &amp; RCSP Coordinators</div>
-            <i class="mdi mdi-city sa-stat-watermark"></i>
+            <div class="sa-stat-progress-bar">
+                <div class="sa-stat-progress-fill sa-fill-sky" style="width: {{ $lguPct }}%;"></div>
+            </div>
         </div>
 
-        <div class="sa-stat-card">
-            <div class="sa-stat-header">
-                <div class="sa-stat-icon-wrap sa-icon-amber">
-                    <i class="mdi mdi-bank"></i>
+        <div class="sa-stat-card sa-card-accent-amber">
+            <div>
+                <div class="sa-stat-header">
+                    <div class="sa-stat-icon-wrap sa-icon-amber">
+                        <i class="mdi mdi-bank"></i>
+                    </div>
+                    <span class="sa-stat-badge sa-badge-amber">{{ $agencyPct }}% of users</span>
                 </div>
-                <span class="sa-stat-badge sa-badge-amber">Partner Units</span>
+                <div class="sa-stat-title">Gov. Agency Users</div>
+                <div class="sa-stat-number" style="color: var(--sa-amber);">{{ $agencyCount }}</div>
+                <div class="sa-stat-hint">Partner agency officers</div>
             </div>
-            <div class="sa-stat-title">Government Agency Users</div>
-            <div class="sa-stat-number" style="color: var(--sa-amber);">{{ $stats['agency_count'] ?? 0 }}</div>
-            <div class="sa-stat-subtitle">Partner Agency Officers</div>
-            <i class="mdi mdi-bank sa-stat-watermark"></i>
+            <div class="sa-stat-progress-bar">
+                <div class="sa-stat-progress-fill sa-fill-amber" style="width: {{ $agencyPct }}%;"></div>
+            </div>
         </div>
     </div>
 
     {{-- Main Table Card --}}
-    <div class="sa-card">
+    <div class="sa-card mb-0">
         <div class="sa-card-header">
             <div class="sa-card-header-left">
                 <div class="sa-card-header-icon">
@@ -211,11 +125,15 @@
                     <p class="sa-card-subtitle">Showing {{ $users->firstItem() ?? 0 }}–{{ $users->lastItem() ?? 0 }} of {{ $users->total() }} registered users</p>
                 </div>
             </div>
+            <span class="sa-stat-badge sa-badge-primary">{{ $users->total() }} records</span>
         </div>
 
         <div class="sa-card-body">
             {{-- Search & Filter Toolbar --}}
-            <form method="GET" action="{{ route('super_admin.users.index') }}" class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <form method="GET" action="{{ route('super_admin.users.index') }}" class="sa-table-toolbar">
+                @if (request()->filled('per_page'))
+                    <input type="hidden" name="per_page" value="{{ $perPage }}">
+                @endif
                 <div class="sa-search-box" style="width: 320px;">
                     <i class="mdi mdi-magnify"></i>
                     <input name="search" value="{{ request('search') }}" placeholder="Search by name or username...">
@@ -223,19 +141,21 @@
 
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     <select name="role" class="sa-filter-select" onchange="this.form.submit()">
-                        <option value="">All Roles ({{ $stats['roles_count'] ?? count($roles) }})</option>
+                        <option value="">All Roles ({{ $rolesCount }})</option>
                         @foreach ($roles as $key => $meta)
                             <option value="{{ $key }}" @selected(request('role') === $key)>{{ $meta['label'] }}</option>
                         @endforeach
                     </select>
 
-                    <button type="submit" class="btn btn-primary btn-sm px-3" style="border-radius: 9px; font-weight: 600; padding: 0.55rem 1rem;">
-                        <i class="mdi mdi-filter-variant me-1"></i> Filter
+                    <button type="submit" class="sa-btn-filter">
+                        <i class="mdi mdi-filter-variant"></i>
+                        <span>Filter</span>
                     </button>
 
                     @if(request('search') || request('role'))
-                        <a href="{{ route('super_admin.users.index') }}" class="btn btn-light btn-sm px-3" style="border-radius: 9px; font-weight: 600; padding: 0.55rem 0.85rem;" title="Reset filters">
-                            <i class="mdi mdi-refresh me-1"></i> Clear
+                        <a href="{{ route('super_admin.users.index') }}" class="sa-btn-clear" title="Reset filters">
+                            <i class="mdi mdi-refresh"></i>
+                            <span>Clear</span>
                         </a>
                     @endif
                 </div>
@@ -320,8 +240,9 @@
 
                                 {{-- Status --}}
                                 <td>
-                                    <span class="badge rounded-pill {{ $u->is_active ? 'bg-success' : 'bg-secondary' }}">
-                                        {{ $u->is_active ? 'Active' : 'Inactive' }}
+                                    <span class="sa-status-pill {{ $u->is_active ? 'approved' : 'pending' }}">
+                                        <span class="sa-status-dot"></span>
+                                        <span>{{ $u->is_active ? 'Active' : 'Inactive' }}</span>
                                     </span>
                                 </td>
 
@@ -346,10 +267,7 @@
 
                                 {{-- Created At --}}
                                 <td>
-                                    <div class="d-flex align-items-center gap-1 text-muted small">
-                                        <i class="mdi mdi-calendar-range"></i>
-                                        <span>{{ $u->created_at?->format('M d, Y') ?? '—' }}</span>
-                                    </div>
+                                    <span class="text-muted small" style="font-variant-numeric: tabular-nums;">{{ $u->created_at?->format('M d, Y') ?? '—' }}</span>
                                 </td>
 
                                 {{-- Actions --}}
@@ -389,16 +307,18 @@
             </div>
 
             {{-- Pagination --}}
-            @if ($users->hasPages())
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-4 pt-3 border-top">
-                    <div class="text-muted small">
-                        Showing {{ $users->firstItem() }} to {{ $users->lastItem() }} of {{ $users->total() }} users
-                    </div>
-                    <div>
-                        {{ $users->links() }}
-                    </div>
-                </div>
-            @endif
+            @include('super_admin.partials.pagination-bar', [
+                'paginator' => $users,
+                'itemLabel' => 'users',
+                'route' => route('super_admin.users.index'),
+                'perPage' => $perPage ?? 10,
+                'perPageInputId' => 'saUsersPerPage',
+                'ariaLabel' => 'User directory pagination',
+                'hiddenParams' => [
+                    'search' => request('search'),
+                    'role' => request('role'),
+                ],
+            ])
         </div>
     </div>
 

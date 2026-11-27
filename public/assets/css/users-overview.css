@@ -1,286 +1,172 @@
-﻿/**
- * SHIELD Executive Users Directory Stylesheet
- */
+﻿/* ==========================================================================
+   SHIELD Executive Users Directory (ALLSHIELD Crest Palette)
+   ========================================================================== */
 
-:root {
-    --user-primary: #1e3a8a;
-    --user-blue: #2563eb;
-    --user-indigo: #4f46e5;
-    --user-sky: #0284c7;
-    --user-amber: #d97706;
-    --user-slate: #0f172a;
-    --user-card-border: rgba(226, 232, 240, 0.9);
-}
-
-.users-page-wrapper {
-    width: 100%;
-    padding: 0 0.15rem 2.5rem 0.15rem;
-}
-
-/* 1. KPI Stat Cards */
-.user-stat-card {
-    background: #ffffff;
-    border: 1px solid var(--user-card-border);
-    border-radius: 16px;
-    padding: 1.25rem 1.5rem;
-    box-shadow: 0 4px 18px -2px rgba(15, 23, 42, 0.04);
-    transition: all 0.25s ease;
-    height: 100%;
-    position: relative;
-    overflow: hidden;
-}
-
-.user-stat-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 12px 28px -4px rgba(15, 23, 42, 0.09);
-    border-color: rgba(37, 99, 235, 0.35);
-}
-
-.user-stat-card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 4px;
-    height: 100%;
-    border-radius: 16px 0 0 16px;
-}
-
-.user-stat-card.stat-blue::before { background: #2563eb; }
-.user-stat-card.stat-indigo::before { background: #4f46e5; }
-.user-stat-card.stat-sky::before { background: #0284c7; }
-.user-stat-card.stat-amber::before { background: #d97706; }
-
-.user-icon-wrap {
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
+/* Role Filter Pills Bar */
+.users-role-pills {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.45rem;
-    flex-shrink: 0;
-}
-
-.user-icon-wrap.icon-blue {
-    background: rgba(37, 99, 235, 0.09);
-    color: #2563eb;
-    border: 1px solid rgba(37, 99, 235, 0.18);
-}
-
-.user-icon-wrap.icon-indigo {
-    background: rgba(79, 70, 229, 0.09);
-    color: #4f46e5;
-    border: 1px solid rgba(79, 70, 229, 0.18);
-}
-
-.user-icon-wrap.icon-sky {
-    background: rgba(2, 132, 199, 0.09);
-    color: #0284c7;
-    border: 1px solid rgba(2, 132, 199, 0.18);
-}
-
-.user-icon-wrap.icon-amber {
-    background: rgba(217, 119, 6, 0.09);
-    color: #d97706;
-    border: 1px solid rgba(217, 119, 6, 0.18);
-}
-
-.user-stat-value {
-    font-size: 1.85rem;
-    font-weight: 800;
-    line-height: 1.15;
-    color: #0f172a;
-    margin-bottom: 0.15rem;
-    letter-spacing: -0.02em;
-    font-feature-settings: "tnum";
-}
-
-.user-stat-label {
-    font-size: 0.78rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: #64748b;
-    margin: 0;
-}
-
-/* 2. Directory Header & Search Bar */
-.users-directory-header {
-    background: #ffffff;
-    border: 1px solid var(--user-card-border);
-    border-radius: 18px;
-    padding: 1.25rem 1.5rem;
-    box-shadow: 0 4px 18px -2px rgba(15, 23, 42, 0.04);
-    margin-bottom: 1.5rem;
-    display: flex;
-    justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 1rem;
+    gap: 0.45rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--sa-slate-100);
 }
 
-.users-header-title h3 {
-    font-size: 1.25rem;
-    font-weight: 800;
-    color: #0f172a;
-    margin: 0 0 0.15rem 0;
-    display: flex;
+.role-pill-btn {
+    display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-}
-
-.users-header-title p {
-    font-size: 0.82rem;
-    color: #64748b;
-    margin: 0;
-}
-
-.users-search-box {
-    position: relative;
-    min-width: 300px;
-}
-
-.users-search-box input {
-    width: 100%;
-    padding: 0.55rem 1rem 0.55rem 2.4rem;
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
-    border-radius: 10px;
-    font-size: 0.85rem;
-    color: #1e293b;
-    outline: none;
-    transition: all 0.2s ease;
-}
-
-.users-search-box input:focus {
-    background: #ffffff;
-    border-color: #2563eb;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-}
-
-.users-search-box i {
-    position: absolute;
-    left: 0.85rem;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #94a3b8;
-    font-size: 1.1rem;
-}
-
-/* 3. Role Group Card */
-.role-group-card {
-    background: #ffffff;
-    border: 1px solid var(--user-card-border);
-    border-radius: 18px;
-    box-shadow: 0 4px 18px -2px rgba(15, 23, 42, 0.04);
-    margin-bottom: 1.5rem;
-    overflow: hidden;
-    transition: all 0.25s ease;
-}
-
-.role-group-card:hover {
-    box-shadow: 0 10px 28px -4px rgba(15, 23, 42, 0.08);
-    border-color: rgba(37, 99, 235, 0.28);
-}
-
-.role-group-header {
-    padding: 1.15rem 1.5rem;
-    background: #ffffff;
-    border-bottom: 1px solid #f1f5f9;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-}
-
-.role-title-wrap {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-}
-
-.role-icon-seal {
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    background: rgba(37, 99, 235, 0.08);
-    color: #2563eb;
-    border: 1px solid rgba(37, 99, 235, 0.15);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.25rem;
-    flex-shrink: 0;
-}
-
-.role-title-text {
-    font-size: 1.05rem;
-    font-weight: 800;
-    color: #0f172a;
-    margin: 0;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-}
-
-.role-badge-count {
+    gap: 0.35rem;
+    padding: 0.38rem 0.85rem;
+    border-radius: 9999px;
     font-size: 0.76rem;
-    font-weight: 700;
-    padding: 0.3rem 0.85rem;
-    border-radius: 20px;
-    background: #f1f5f9;
-    color: #475569;
-    border: 1px solid #e2e8f0;
+    font-weight: 600;
+    background: var(--sa-slate-50);
+    border: 1px solid var(--sa-slate-200);
+    color: var(--sa-slate-600);
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
 }
 
-/* User Items Grid */
-.role-users-grid {
-    padding: 1.25rem 1.5rem;
+.role-pill-btn:hover {
+    border-color: rgba(11, 77, 162, 0.35);
+    color: var(--sa-primary);
+    background: #ffffff;
+}
+
+.role-pill-btn.active {
+    background: linear-gradient(135deg, var(--sa-primary), var(--sa-royal));
+    color: #ffffff;
+    border-color: transparent;
+    box-shadow: 0 4px 10px -2px rgba(0, 40, 88, 0.32);
+}
+
+/* Role Group Sections */
+.users-role-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+}
+
+.users-role-section {
+    border: 1px solid var(--sa-slate-200);
+    border-radius: 14px;
+    background: #ffffff;
+    overflow: hidden;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.users-role-section:hover {
+    border-color: rgba(11, 77, 162, 0.28);
+    box-shadow: 0 8px 20px -10px rgba(0, 40, 88, 0.12);
+}
+
+.users-role-header {
+    padding: 0.95rem 1.25rem;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    border-bottom: 1px solid var(--sa-slate-100);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.users-role-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.users-role-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--sa-primary-light);
+    color: var(--sa-primary);
+    border: 1px solid rgba(0, 40, 88, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+}
+
+.users-role-name {
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--sa-slate-900);
+    margin: 0 0 0.08rem 0;
+    letter-spacing: -0.01em;
+}
+
+.users-role-sub {
+    font-size: 0.73rem;
+    color: var(--sa-slate-500);
+}
+
+/* User Cards Grid */
+.users-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.8rem;
+    padding: 1.15rem 1.25rem;
+}
+
+@media (max-width: 1199px) {
+    .users-cards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .users-cards-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 .user-item-card {
     background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 14px;
-    padding: 1rem 1.15rem;
-    transition: all 0.22s ease;
+    border: 1px solid var(--sa-slate-200);
+    border-radius: 12px;
+    padding: 0.9rem 1rem;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0.75rem;
     height: 100%;
 }
 
 .user-item-card:hover {
     background: #ffffff;
-    border-color: #2563eb;
+    border-color: var(--sa-royal);
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px -3px rgba(37, 99, 235, 0.12);
+    box-shadow: 0 8px 18px -8px rgba(0, 40, 88, 0.18);
 }
 
 .user-main-info {
     display: flex;
     align-items: center;
-    gap: 0.85rem;
+    gap: 0.75rem;
     min-width: 0;
     flex: 1;
 }
 
 .user-avatar-circle {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #002858 0%, #0b4da2 100%);
     color: #ffffff;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-weight: 800;
-    font-size: 0.95rem;
+    font-weight: 700;
+    font-size: 0.86rem;
     flex-shrink: 0;
-    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
-    border: 2px solid #ffffff;
+    box-shadow: 0 3px 8px rgba(0, 40, 88, 0.22);
 }
 
 .user-details-wrap {
@@ -289,64 +175,66 @@
 }
 
 .user-display-name {
-    font-size: 0.95rem;
+    font-size: 0.86rem;
     font-weight: 700;
-    color: #0f172a;
-    margin: 0 0 0.15rem 0;
+    color: var(--sa-slate-900);
+    margin: 0 0 0.12rem 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .user-username-handle {
-    font-size: 0.78rem;
-    color: #2563eb;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.73rem;
+    color: var(--sa-royal);
     font-weight: 600;
     margin: 0;
-}
-
-.user-meta-right {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    flex-shrink: 0;
-}
-
-.user-station-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.76rem;
-    font-weight: 600;
-    padding: 0.3rem 0.75rem;
-    border-radius: 8px;
-    background: #ffffff;
-    color: #334155;
-    border: 1px solid #cbd5e1;
-    max-width: 220px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.btn-chat-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    background: #ffffff;
-    color: #2563eb;
-    border: 1px solid #e2e8f0;
+.user-station-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-top: 0.25rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--sa-slate-600);
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.user-station-line i {
+    color: var(--sa-amber);
+    font-size: 0.82rem;
+    flex-shrink: 0;
+}
+
+.users-chat-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--sa-primary-light);
+    color: var(--sa-primary);
+    border: 1px solid rgba(0, 40, 88, 0.14);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.1rem;
-    transition: all 0.2s ease;
+    font-size: 1rem;
+    flex-shrink: 0;
+    transition: all 0.18s ease;
     text-decoration: none !important;
 }
 
-.btn-chat-icon:hover {
-    background: #2563eb;
-    color: #ffffff;
-    border-color: #2563eb;
-    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+.users-chat-btn:hover {
+    background: linear-gradient(135deg, var(--sa-primary), var(--sa-royal));
+    color: #ffffff !important;
+    border-color: transparent;
+    box-shadow: 0 4px 10px rgba(0, 40, 88, 0.25);
+    transform: translateY(-1px);
 }

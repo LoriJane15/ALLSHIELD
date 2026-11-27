@@ -1,225 +1,397 @@
 @extends('layouts.skydash-v')
-@section('title', 'RCSP Evaluation')
+@section('title', 'RCSP Barangays')
 @section('heading', 'DILG — LGU')
 
 @push('styles')
+<link rel="stylesheet" href="{{ asset('assets/css/superadmin-dashboard.css') }}">
 <link rel="stylesheet" href="{{ asset('assets/css/lgu-rcsp.css') }}">
 @endpush
 
 @php
     $municipalName = auth()->user()->municipality?->name ?? 'Municipality';
-    $progressPct = fn ($rb) => round(($rb->current_phase / 5) * 100);
+    $enrolledCount = (int) ($summary['enrolled'] ?? $rcspBarangays->total());
+    $notStartedCount = (int) ($summary['not_started'] ?? 0);
+    $ongoingCount = (int) ($summary['ongoing'] ?? 0);
+    $completedCount = (int) ($summary['completed'] ?? 0);
+    $availableCount = (int) ($summary['available'] ?? $available->count());
+
+    $notStartedPct = $enrolledCount > 0 ? round(($notStartedCount / $enrolledCount) * 100) : 0;
+    $ongoingPct = $enrolledCount > 0 ? round(($ongoingCount / $enrolledCount) * 100) : 0;
+    $completedPct = $enrolledCount > 0 ? round(($completedCount / $enrolledCount) * 100) : 0;
+
+    $progressPct = fn ($rb) => (int) round(($rb->current_phase / 5) * 100);
     $statusText = function ($rb) {
-        $p = round(($rb->current_phase / 5) * 100);
-        return $p === 0 ? 'Not Started' : ($p === 100 ? 'Completed' : 'Phase '.$rb->current_phase.' · Ongoing');
+        $p = (int) round(($rb->current_phase / 5) * 100);
+
+        return $p === 0
+            ? 'Not Started'
+            : ($p === 100 ? 'Completed' : 'Phase ' . $rb->current_phase . ' · Ongoing');
     };
     $statusClass = function ($rb) {
-        $p = round(($rb->current_phase / 5) * 100);
+        $p = (int) round(($rb->current_phase / 5) * 100);
+
         return $p === 0 ? 'not-started' : ($p === 100 ? 'completed' : 'ongoing');
     };
 @endphp
 
 @section('content')
-<div class="lgu-rcsp-wrapper">
-    @if ($rcspBarangays->contains(fn ($record) => $record->catalog_key === 'rcsp-demo-v1'))
-        @include('rcsp._demo_notice')
-    @endif
+<div class="sa-dashboard-wrapper sa-dashboard-clean sa-dashboard-shield">
+    @include('rcsp._demo_notice')
 
-    {{-- Page Header --}}
-    <div class="lgu-rcsp-header">
-        <div class="lgu-rcsp-header-left">
-            <div class="lgu-rcsp-header-icon">
-                <i class="mdi mdi-clipboard-check-outline"></i>
-            </div>
-            <div>
-                <h1 class="lgu-rcsp-title">RCSP Evaluation — <span class="city-name">{{ $municipalName }}</span></h1>
-                <p class="lgu-rcsp-subtitle">Add and manage RCSP evaluation data, track verification milestones, and review barangay documentation.</p>
-            </div>
-        </div>
+    {{-- Executive Page Header --}}
+    <div class="sa-page-header">
         <div>
-            <button type="button" class="btn-rcsp-register" data-bs-toggle="modal" data-bs-target="#addRcspModal">
-                <i class="mdi mdi-plus-circle-outline" style="font-size: 1.15rem;"></i>
+            <h1 class="sa-hero-title">RCSP Barangay Evaluation</h1>
+            <p class="sa-hero-subtitle">Register, monitor, and manage Retooled Community Support Program barangays in {{ $municipalName }}.</p>
+        </div>
+        <div class="sa-header-chips">
+            <span class="sa-header-chip">
+                <i class="mdi mdi-home-map-marker"></i>
+                <strong>{{ $enrolledCount }}</strong>
+                <span>Enrolled</span>
+            </span>
+            <span class="sa-header-chip">
+                <span class="sa-pulse-dot"></span>
+                <strong>{{ $availableCount }}</strong>
+                <span>Available</span>
+            </span>
+            <button type="button"
+                    class="sa-header-btn-primary"
+                    data-bs-toggle="modal"
+                    data-bs-target="#addRcspModal">
+                <i class="mdi mdi-plus-circle-outline"></i>
                 <span>Register RCSP Barangay</span>
             </button>
         </div>
     </div>
 
-    {{-- Main Evaluation Table Card --}}
-    <div class="lgu-rcsp-card">
-        <div class="lgu-rcsp-card-header">
-            <h5 class="lgu-rcsp-card-title">
-                <i class="mdi mdi-format-list-bulleted text-primary"></i>
-                <span>Enrolled RCSP Priority Barangays</span>
-            </h5>
-            <form method="GET" action="{{ route('lgu.rcsp.index') }}" class="m-0">
-                <div class="lgu-search-wrapper">
-                    <i class="mdi mdi-magnify lgu-search-icon"></i>
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Search barangay..." class="lgu-search-input">
+    {{-- 4-Pillar Summary KPI Cards --}}
+    <div class="sa-stat-grid">
+        <div class="sa-stat-card sa-card-accent-primary">
+            <div>
+                <div class="sa-stat-header">
+                    <div class="sa-stat-icon-wrap sa-icon-primary">
+                        <i class="mdi mdi-home-map-marker"></i>
+                    </div>
+                    <span class="sa-stat-badge sa-badge-primary">{{ $municipalName }}</span>
                 </div>
-            </form>
+                <div class="sa-stat-title">Enrolled Barangays</div>
+                <div class="sa-stat-number" style="color: var(--sa-primary);">{{ $enrolledCount }}</div>
+                <div class="sa-stat-hint">{{ $availableCount }} remaining unregistered</div>
+            </div>
+            <div class="sa-stat-progress-bar">
+                <div class="sa-stat-progress-fill sa-fill-primary" style="width: {{ $enrolledCount > 0 ? 100 : 0 }}%;"></div>
+            </div>
         </div>
 
-        <div class="p-0">
-            <div class="table-responsive">
-                <table class="lgu-rcsp-table">
-                    <thead>
-                        <tr>
-                            <th>Province</th>
-                            <th>Municipality / City</th>
-                            <th>Barangay Name</th>
-                            <th style="min-width: 200px;">Implementation Progress</th>
-                            <th>Enrollment Date</th>
-                            <th class="text-center" style="width: 70px;">Action</th>
-                            <th class="text-end" style="width: 130px;">Manage</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($rcspBarangays as $rb)
-                            @php
-                                $sClass = $statusClass($rb);
-                                $pct = $progressPct($rb);
-                            @endphp
-                            <tr>
-                                <td>
-                                    <span class="text-muted small">{{ config('shield.jurisdiction.province') }}</span>
-                                </td>
-                                <td>
-                                    <span class="font-weight-bold text-dark">{{ $rb->municipality?->name ?? $municipalName }}</span>
-                                </td>
-                                <td>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="lgu-rcsp-header-icon" style="width: 34px; height: 34px; font-size: 1.05rem; border-radius: 9px;">
-                                            <i class="mdi mdi-home-map-marker"></i>
-                                        </div>
-                                        <strong class="text-dark" style="font-size: 0.9rem;">{{ $rb->barangay?->name ?? 'Barangay #'.$rb->barangay_id }}</strong>
-                                    </div>
-                                </td>
-                                <td>
-                                    <div class="lgu-progress-box">
-                                        <div class="lgu-progress-meta">
-                                            <span class="lgu-progress-status-badge status-{{ $sClass }}">
-                                                <i class="mdi {{ $pct === 100 ? 'mdi-check-decagram' : ($pct === 0 ? 'mdi-alert-circle' : 'mdi-progress-clock') }}"></i>
-                                                {{ $statusText($rb) }}
-                                            </span>
-                                            <strong class="text-dark">{{ $pct }}%</strong>
-                                        </div>
-                                        <div class="lgu-progress-track">
-                                            <div class="lgu-progress-fill fill-{{ $sClass }}" style="width: {{ $pct }}%;"></div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td>
-                                    <span class="text-muted small">{{ $rb->created_at?->format('M d, Y') ?? '—' }}</span>
-                                </td>
-                                <td class="text-center">
-                                    <form method="POST" action="{{ route('lgu.rcsp.destroy', $rb) }}"
-                                          data-confirm="Delete this RCSP barangay record? All associated submissions will be archived."
-                                          data-confirm-title="Confirm Deletion"
-                                          data-confirm-action="Delete Record"
-                                          class="d-inline">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" class="btn-rcsp-delete" title="Delete record">
-                                            <i class="mdi mdi-trash-can-outline"></i>
-                                        </button>
-                                    </form>
-                                </td>
-                                <td class="text-end">
-                                    <a href="{{ route('lgu.monitoring.show', $rb) }}" class="btn-rcsp-view">
-                                        <span>View Form</span>
-                                        <i class="mdi mdi-chevron-right"></i>
-                                    </a>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="7" class="text-center text-muted py-5">
-                                    <i class="mdi mdi-folder-open-outline d-block text-muted mb-2" style="font-size: 2.25rem;"></i>
-                                    <p class="mb-1 font-weight-bold text-dark">No RCSP Barangays Enrolled</p>
-                                    <small class="text-muted">Click "Register RCSP Barangay" above to enroll a priority barangay for monitoring.</small>
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-
-            @if($rcspBarangays->hasPages())
-                <div class="p-3 border-top d-flex justify-content-end">
-                    {{ $rcspBarangays->links() }}
+        <div class="sa-stat-card sa-card-accent-sky">
+            <div>
+                <div class="sa-stat-header">
+                    <div class="sa-stat-icon-wrap sa-icon-sky">
+                        <i class="mdi mdi-alert-circle-outline"></i>
+                    </div>
+                    <span class="sa-stat-badge sa-badge-sky">{{ $notStartedPct }}% pending</span>
                 </div>
-            @endif
+                <div class="sa-stat-title">Not Started</div>
+                <div class="sa-stat-number" style="color: var(--sa-sky);">{{ $notStartedCount }}</div>
+                <div class="sa-stat-hint">Awaiting Phase 1 initiation</div>
+            </div>
+            <div class="sa-stat-progress-bar">
+                <div class="sa-stat-progress-fill sa-fill-sky" style="width: {{ $notStartedPct }}%;"></div>
+            </div>
+        </div>
+
+        <div class="sa-stat-card sa-card-accent-amber">
+            <div>
+                <div class="sa-stat-header">
+                    <div class="sa-stat-icon-wrap sa-icon-amber">
+                        <i class="mdi mdi-progress-clock"></i>
+                    </div>
+                    <span class="sa-stat-badge sa-badge-amber">{{ $ongoingPct }}% active</span>
+                </div>
+                <div class="sa-stat-title">Ongoing Phases</div>
+                <div class="sa-stat-number" style="color: var(--sa-amber);">{{ $ongoingCount }}</div>
+                <div class="sa-stat-hint">Phases 1 to 4 in progress</div>
+            </div>
+            <div class="sa-stat-progress-bar">
+                <div class="sa-stat-progress-fill sa-fill-amber" style="width: {{ $ongoingPct }}%;"></div>
+            </div>
+        </div>
+
+        <div class="sa-stat-card sa-card-accent-royal">
+            <div>
+                <div class="sa-stat-header">
+                    <div class="sa-stat-icon-wrap sa-icon-royal">
+                        <i class="mdi mdi-check-decagram"></i>
+                    </div>
+                    <span class="sa-stat-badge sa-badge-royal">{{ $completedPct }}% completed</span>
+                </div>
+                <div class="sa-stat-title">Completed</div>
+                <div class="sa-stat-number" style="color: var(--sa-royal);">{{ $completedCount }}</div>
+                <div class="sa-stat-hint">All 5 RCSP phases cleared</div>
+            </div>
+            <div class="sa-stat-progress-bar">
+                <div class="sa-stat-progress-fill sa-fill-royal" style="width: {{ $completedPct }}%;"></div>
+            </div>
         </div>
     </div>
 
-    {{-- Modern Register RCSP Barangay Modal --}}
-    <div class="modal fade" id="addRcspModal" tabindex="-1" aria-labelledby="addRcspModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-md">
-            <div class="modal-content rcsp-modal-content">
-                <div class="modal-header rcsp-modal-header d-flex align-items-center justify-content-between">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="rcsp-modal-icon-badge">
-                            <i class="ti-plus"></i>
-                        </div>
-                        <div>
-                            <h5 class="modal-title rcsp-modal-title" id="addRcspModalLabel">Register RCSP Barangay</h5>
-                            <p class="modal-subtitle rcsp-modal-subtitle">Enroll an identified barangay into the RCSP monitoring framework.</p>
+    {{-- Registered RCSP Barangays Table Card --}}
+    <div class="sa-card">
+        <div class="sa-card-header lgu-rcsp-toolbar">
+            <div class="lgu-rcsp-toolbar-meta">
+                <h2 class="sa-card-title">
+                    <i class="mdi mdi-format-list-bulleted"></i>
+                    <span>Registered RCSP Barangays</span>
+                </h2>
+                <p class="sa-card-subtitle mb-0">
+                    @if(request('search'))
+                        Showing {{ $rcspBarangays->total() }} result(s) for "{{ request('search') }}"
+                    @else
+                        Select a barangay row to open its RCSP monitoring form and phase checklist.
+                    @endif
+                </p>
+            </div>
+
+            <div class="lgu-rcsp-toolbar-controls">
+                <form action="{{ route('lgu.rcsp.index') }}" method="GET" class="lgu-rcsp-search-form">
+                    <div class="sa-search-box">
+                        <i class="mdi mdi-magnify"></i>
+                        <input type="text"
+                               name="search"
+                               class="form-control"
+                               placeholder="Search barangay name..."
+                               value="{{ request('search') }}"
+                               aria-label="Search RCSP barangays">
+                    </div>
+                    @if(request('search'))
+                        <a href="{{ route('lgu.rcsp.index') }}" class="sa-btn-clear">
+                            <i class="mdi mdi-close"></i>
+                            <span>Clear</span>
+                        </a>
+                    @endif
+                </form>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table sa-table">
+                <thead>
+                    <tr>
+                        <th>Barangay</th>
+                        <th>Municipality / City</th>
+                        <th>Province</th>
+                        <th>Implementation Progress</th>
+                        <th>Enrolled On</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($rcspBarangays as $rb)
+                        @php
+                            $pct = $progressPct($rb);
+                            $sClass = $statusClass($rb);
+                            $sText = $statusText($rb);
+                        @endphp
+                        <tr>
+                            <td>
+                                <div class="lgu-rcsp-brgy-cell">
+                                    <span class="lgu-rcsp-brgy-icon">
+                                        <i class="mdi mdi-home-map-marker"></i>
+                                    </span>
+                                    <div>
+                                        <div class="lgu-rcsp-brgy-name">{{ $rb->barangay?->name ?? '—' }}</div>
+                                        <div class="lgu-rcsp-brgy-sub">Phase {{ (int) $rb->current_phase }} of 5</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="lgu-rcsp-muni-pill">
+                                    <i class="mdi mdi-domain"></i>
+                                    <span>{{ $rb->municipality?->name ?? $municipalName }}</span>
+                                </span>
+                            </td>
+                            <td>
+                                <span class="lgu-rcsp-province-text">{{ config('shield.jurisdiction.province_label') }}</span>
+                            </td>
+                            <td>
+                                <div class="lgu-progress-box">
+                                    <div class="lgu-progress-meta">
+                                        <span class="lgu-progress-status-badge status-{{ $sClass }}">
+                                            @if($sClass === 'completed')
+                                                <i class="mdi mdi-check-decagram"></i>
+                                            @elseif($sClass === 'not-started')
+                                                <i class="mdi mdi-alert-circle-outline"></i>
+                                            @else
+                                                <i class="mdi mdi-progress-clock"></i>
+                                            @endif
+                                            <span>{{ $sText }}</span>
+                                        </span>
+                                        <span class="lgu-progress-pct">{{ $pct }}%</span>
+                                    </div>
+                                    <div class="lgu-progress-track">
+                                        <div class="lgu-progress-fill fill-{{ $sClass }}" style="width: {{ $pct }}%;"></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="lgu-rcsp-date">
+                                    <i class="mdi mdi-calendar-blank-outline"></i>
+                                    <span>{{ $rb->created_at?->format('M d, Y') ?? '—' }}</span>
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <div class="lgu-rcsp-actions">
+                                    <a href="{{ route('lgu.monitoring.show', $rb) }}"
+                                       class="lgu-rcsp-view-btn"
+                                       title="Manage RCSP Monitoring Form">
+                                        <i class="mdi mdi-clipboard-check-outline"></i>
+                                        <span>View Form</span>
+                                        <i class="mdi mdi-chevron-right"></i>
+                                    </a>
+
+                                    <form method="POST"
+                                          action="{{ route('lgu.rcsp.destroy', $rb) }}"
+                                          class="d-inline"
+                                          data-confirm="Remove RCSP barangay?"
+                                          data-confirm-text="All recorded RCSP activities and documents for this barangay will be permanently deleted."
+                                          data-confirm-button="Yes, remove">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit"
+                                                class="sa-icon-btn sa-icon-btn-delete"
+                                                title="Remove RCSP Barangay"
+                                                aria-label="Remove {{ $rb->barangay?->name ?? 'barangay' }}">
+                                            <i class="mdi mdi-trash-can-outline"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6">
+                                <div class="sa-empty-state">
+                                    <i class="mdi mdi-folder-open-outline"></i>
+                                    <h5>No RCSP Barangays Found</h5>
+                                    @if(request('search'))
+                                        <p class="mb-3">No registered barangays matched "{{ request('search') }}" in {{ $municipalName }}.</p>
+                                        <a href="{{ route('lgu.rcsp.index') }}" class="sa-btn-clear">
+                                            <i class="mdi mdi-close"></i>
+                                            <span>Reset Search</span>
+                                        </a>
+                                    @else
+                                        <p class="mb-3">Get started by enrolling priority barangays within {{ $municipalName }} for RCSP implementation tracking.</p>
+                                        <button type="button"
+                                                class="sa-header-btn-primary"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#addRcspModal">
+                                            <i class="mdi mdi-plus-circle-outline"></i>
+                                            <span>Register First Barangay</span>
+                                        </button>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        @if($rcspBarangays->total() > 0)
+            <div class="lgu-rcsp-footer">
+                <div class="lgu-rcsp-footer-info">
+                    Showing {{ $rcspBarangays->firstItem() }}–{{ $rcspBarangays->lastItem() }} of {{ $rcspBarangays->total() }} registered barangays
+                </div>
+                @if($rcspBarangays->hasPages())
+                    {{ $rcspBarangays->links() }}
+                @endif
+            </div>
+        @endif
+    </div>
+</div>
+
+{{-- Register RCSP Barangay Modal --}}
+<div class="modal fade" id="addRcspModal" tabindex="-1" aria-labelledby="addRcspModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered clean-modal-dialog">
+        <div class="modal-content clean-modal-content">
+            <div class="modal-header clean-modal-header">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="clean-modal-icon">
+                        <i class="mdi mdi-home-map-marker"></i>
+                    </div>
+                    <div>
+                        <h5 class="clean-modal-title" id="addRcspModalLabel">Register RCSP Barangay</h5>
+                        <p class="clean-modal-subtitle">Enroll a barangay in {{ $municipalName }} for RCSP tracking.</p>
+                    </div>
+                </div>
+                <button type="button" class="lgu-rcsp-modal-close" data-bs-dismiss="modal" aria-label="Close">
+                    <i class="mdi mdi-close"></i>
+                </button>
+            </div>
+
+            <form method="POST" action="{{ route('lgu.rcsp.store') }}">
+                @csrf
+                <div class="modal-body clean-modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-uppercase text-muted mb-1">Jurisdiction Municipality</label>
+                        <div class="lgu-rcsp-readonly-box">
+                            <i class="mdi mdi-map-marker-radius"></i>
+                            <span>{{ $municipalName }}, {{ config('shield.jurisdiction.province_label') }}</span>
                         </div>
                     </div>
-                    <button type="button" class="rcsp-modal-close-btn" data-bs-dismiss="modal" aria-label="Close">
-                        <i class="ti-close"></i>
+
+                    <div>
+                        <label for="rcspBarangaySelect" class="form-label small fw-bold text-uppercase text-muted mb-1">
+                            Select Barangay <span class="text-danger">*</span>
+                        </label>
+                        <select id="rcspBarangaySelect"
+                                name="barangay_id"
+                                class="form-select modern-input @error('barangay_id') is-invalid @enderror"
+                                required
+                                {{ $available->isEmpty() ? 'disabled' : '' }}>
+                            <option value="">Choose an unregistered barangay...</option>
+                            @foreach($available as $b)
+                                <option value="{{ $b->id }}" {{ old('barangay_id') == $b->id ? 'selected' : '' }}>
+                                    {{ $b->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('barangay_id')
+                            <div class="invalid-feedback d-block mt-1">{{ $message }}</div>
+                        @enderror
+
+                        @if($available->isEmpty())
+                            <div class="lgu-rcsp-modal-alert">
+                                <i class="mdi mdi-information-outline"></i>
+                                <span>All barangays in {{ $municipalName }} are currently registered under the RCSP tracking program.</span>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="modal-footer clean-modal-footer">
+                    <button type="button" class="lgu-rcsp-btn-cancel" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="sa-header-btn-primary" {{ $available->isEmpty() ? 'disabled' : '' }}>
+                        <i class="mdi mdi-check"></i>
+                        <span>Register Barangay</span>
                     </button>
                 </div>
-                <div class="modal-body rcsp-modal-body">
-                    <form method="POST" action="{{ route('lgu.rcsp.store') }}">
-                        @csrf
-                        <div class="mb-3">
-                            <label class="rcsp-form-label">Province Jurisdiction</label>
-                            <input type="text" value="{{ config('shield.jurisdiction.province') }}" readonly class="form-control rcsp-form-control-readonly">
-                        </div>
-                        <div class="mb-3">
-                            <label class="rcsp-form-label">Municipality / City</label>
-                            <input type="text" value="{{ $municipalName }}" readonly class="form-control rcsp-form-control-readonly">
-                        </div>
-                        <div class="mb-4">
-                            <label class="rcsp-form-label">Select Barangay <span class="text-danger">*</span></label>
-                            <select name="barangay_id" required class="rcsp-form-select">
-                                <option value="">— Select from available barangays —</option>
-                                @foreach ($available as $b)
-                                    <option value="{{ $b->id }}">{{ $b->name }}</option>
-                                @endforeach
-                            </select>
-                            @error('barangay_id')
-                                <p class="mt-1 text-danger small mb-0">{{ $message }}</p>
-                            @enderror
-                            @if ($available->isEmpty())
-                                <div class="alert alert-warning py-2 px-3 mt-2 mb-0 small rounded-3">
-                                    <i class="ti-info-alt me-1"></i> All barangays in your municipality are already enrolled.
-                                </div>
-                            @endif
-                        </div>
-                        <div>
-                            <button type="submit" class="btn-rcsp-modal-submit" @disabled($available->isEmpty())>
-                                <i class="ti-check me-1"></i> Confirm &amp; Register Barangay
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
+            </form>
         </div>
     </div>
 </div>
 @endsection
 
-@if ($errors->any())
-    @push('scripts')
-        <script>
-            document.addEventListener('DOMContentLoaded', () => {
-                const modalEl = document.getElementById('addRcspModal');
-                if (modalEl) {
-                    new bootstrap.Modal(modalEl).show();
-                }
-            });
-        </script>
-    @endpush
+@push('scripts')
+@if($errors->any())
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var modalEl = document.getElementById('addRcspModal');
+        if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+            window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+    });
+</script>
 @endif
-
+@endpush

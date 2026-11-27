@@ -35,7 +35,7 @@ class RcspTimelineController extends Controller
             'timelineData' => $timelineData,
             'canEdit' => $canEdit,
             'editPhase' => $editPhase,
-            'layout' => $role === 'lgu' ? 'layouts.skydash-v' : 'layouts.skydash-h',
+            'layout' => 'layouts.skydash-v',
             'backRoute' => match ($role) {
                 'lgu' => route('lgu.monitoring.show', $rcspBarangay),
                 'admin' => route('admin.rcsp.show', $rcspBarangay),

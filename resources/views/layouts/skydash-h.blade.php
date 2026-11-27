@@ -15,10 +15,11 @@
     <link rel="stylesheet" href="{{ asset('assets/vendors/mdi/css/materialdesignicons.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/horizontal-layout-light/style.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/custom.css') }}">
-    <link rel="shortcut icon" href="{{ asset('assets/img/SHEILD.png') }}">
+    <link rel="shortcut icon" href="{{ asset('landing/img/allshield_crest_center.png') }}">
     @stack('styles')
 </head>
 <body>
+<x-system-loader :min-display-ms="200" />
 @php
     $role = auth()->user()->role;
     $meta = config("shield.roles.$role");
@@ -33,10 +34,10 @@
             <div class="container">
                 <div class="text-center navbar-brand-wrapper d-flex align-items-center justify-content-center">
                     <a class="navbar-brand brand-logo" href="{{ route(auth()->user()->homeRoute()) }}">
-                        <img src="{{ asset('assets/img/SHIELD horizontal.png') }}" alt="logo" style="width:130px;height:auto;" />
+                        <img src="{{ asset('landing/img/allshield_logo_horizontal.png') }}" alt="ALLSHIELD" style="width:155px;max-width:100%;height:auto;object-fit:contain;" />
                     </a>
                     <a class="navbar-brand brand-logo-mini" href="{{ route(auth()->user()->homeRoute()) }}">
-                        <img src="{{ asset('assets/img/SHEILD.png') }}" alt="logo" />
+                        <img src="{{ asset('landing/img/allshield_crest_center.png') }}" alt="ALLSHIELD" style="width:38px;height:auto;object-fit:contain;" />
                     </a>
                 </div>
                 <div class="navbar-menu-wrapper d-flex align-items-center justify-content-end">

@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="utf-8">
-    <title>Welcome to SHIELD Program</title>
+    <title>Welcome to ALL SHIELD Program</title>
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <meta content="" name="keywords">
     <meta content="" name="description">
@@ -30,11 +30,14 @@
     <!-- Template Stylesheet -->
     <link href="/landing/css/style.css" rel="stylesheet">
 
-    <link rel="shortcut icon" href="../assets/img/SHEILD.png" />
+    <link rel="shortcut icon" href="/landing/img/allshield_crest_center.png" />
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/simplebar@latest/dist/simplebar.css" />
 
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,700;1,800;1,900&display=swap" rel="stylesheet">
+
+    <!-- Modern Hero Stylesheet (Image 2) -->
+    <link href="/landing/css/hero-modern.css" rel="stylesheet">
 
     <style>
         /* Modern Slim Scrollbar */
@@ -141,152 +144,172 @@
             /* font-family: 'Nunito', sans-serif !important; */
         }
 
-        /* Base navbar styles */
-        .container-fluid.bg-white.sticky-top {
-            background-color: transparent !important;
+        /* Smooth scrolling for anchor links */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* Critical System Loader styles for immediate first paint */
+        #systemLoader {
             position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            z-index: 1030;
-            padding: 0.5rem 0;
-            /* Reduced vertical padding */
-            transition: all 0.3s ease;
-            min-height: 60px;
-            /* Set minimum height */
+            inset: 0;
+            z-index: 99999;
+            background: radial-gradient(circle at 50% 42%, #FFFFFF 0%, #EFF5FC 58%, #DFECFA 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+                        visibility 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+                        transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        /* When scrolled state */
-        .container-fluid.bg-white.sticky-top.scrolled {
-            background-color: rgba(255, 255, 255, 0.9) !important;
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-        }
-
-        /* Style for nav links */
-        .navbar-nav .nav-link {
-            padding-top: 0.5rem;
-            padding-bottom: 0.5rem;
-            color: white !important;
-            transition: color 0.3s ease;
-        }
-
-        .scrolled .navbar-nav .nav-link {
-            color: #000 !important;
-        }
-
-        .scrolled .login-btn {
-            border: 1px solid #000;
-            color: #000 !important;
-        }
-
-        /* Update navbar padding */
-        .navbar {
-            padding-top: 0.25rem;
-            padding-bottom: 0.25rem;
-        }
-
-        /* Update logo sizing */
-        .img-holder img {
-            height: 50px;
-            /* Reduced logo height */
-            width: auto;
-            object-fit: contain;
-            margin-right: 15px;
+        #systemLoader.is-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: scale(1.015);
         }
     </style>
 
 </head>
 
 <body>
-    <!-- Navbar Start -->
-    <div class="container-fluid bg-white sticky-top py-0">
-        <div>
-            <nav class="navbar px-5 navbar-expand-lg navbar-light py-0">
-                <figure class="img-holder has-before">
-                    <img src="/landing/img/SHIELD horizontal.png" alt="Katuparan Center" class="img-cover" style="height: 60px; width: auto;">
-                </figure>
-                <button type="button" class="navbar-toggler ms-auto me-0" data-bs-toggle="collapse" data-bs-target="#navbarCollapse">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="collapse navbar-collapse" id="navbarCollapse">
-                    <div class="navbar-nav ms-auto">
-                        <a href="/" class="nav-item nav-link active">Home</a>
-                        <a href="#about" class="nav-item nav-link">About the Project</a>
-                        <a href="#features" class="nav-item nav-link">Features</a>
-                        <a href="/login" class="nav-item nav-link login-btn">
-                            Log in <i class="fas fa-arrow-right"></i>
-                        </a>
-                    </div>
+    <!-- System Loading UI Start -->
+    <div id="systemLoader" class="system-loader" role="status" aria-live="polite" aria-label="Loading ALLSHIELD">
+        <div class="system-loader__card">
+            <div class="system-loader__emblem">
+                <svg class="system-loader__ring" viewBox="0 0 100 100" aria-hidden="true">
+                    <circle class="system-loader__ring-track" cx="50" cy="50" r="45"></circle>
+                    <circle class="system-loader__ring-arc" cx="50" cy="50" r="45"></circle>
+                </svg>
+                <div class="system-loader__crest-bg">
+                    <img src="/landing/img/allshield_crest_center.png" alt="ALLSHIELD Crest" class="system-loader__crest">
                 </div>
-            </nav>
+            </div>
+            <div class="system-loader__brand">
+                <span class="brand-all">ALL</span><span class="brand-shield">SHIELD</span>
+            </div>
+            <div class="system-loader__bar" aria-hidden="true">
+                <span class="system-loader__bar-fill"></span>
+            </div>
+            <p class="system-loader__text">Loading system&hellip;</p>
         </div>
     </div>
-    <!-- Navbar End -->
-    <!-- Carousel Start -->
-    <div class="container-fluid px-0 mb-n5">
-        <div class="position-relative">
-            <div class="">
-                <div class="active" style="height: 100vh; margin: 0; overflow: hidden; position: relative;">
-                    <!-- Video background -->
-                    <video class="w-100" autoplay muted loop playsinline style="
-                        height: 100vh;
-                        object-fit: cover;
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        width: 100%;
-                        margin: 0;
-                        z-index: 1;
-                        min-width: 100%;
-                        min-height: 100%;
-                        transform: translateY(0);
-                        bottom: 0;
-                        display: block;
-                    ">
-                        <source src="../assets/video/landingpage1.mp4" type="video/mp4">
-                        Your browser does not support the video tag.
-                    </video>
+    <!-- System Loading UI End -->
 
-                    <!-- Overlay and content -->
-                    <div class="carousel-caption position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center" style="z-index: 2;">
-                        <div class="container">
-                            <div class="row justify-content-center">
-                                <div class="col-12 text-center">
-                                    <p class="fs-4 text-white animated zoomIn">Welcome to <strong class="text-dark">SHIELD Program</strong></p>
-                                    <h1 class="display-1 text-white mb-4 animated zoomIn">
-                                        <div style="display: flex; justify-content: center; align-items: center; white-space: nowrap; font-size: 2.4vw;">
-                                            <span style="font-size: 3.5vw;">S</span>treng
-                                            <span style="font-size: 3.5vw;">H</span>tening&nbsp;&nbsp;
-                                            <span style="font-size: 3.5vw;">I</span>nstitutions and&nbsp;&nbsp;
-                                            <span style="font-size: 3.5vw;">E</span>mpowering&nbsp;&nbsp;
-                                            <span style="font-size: 3.5vw;">L</span>ocalities against&nbsp;&nbsp;
-                                            <span style="font-size: 3.5vw;">D</span>iscrimination&nbsp;&nbsp;
-                                        </div>
-                                        <div style="font-size: 1.5vw; margin-top: 20px;">
-                                            Program for Former Rebels
-                                        </div>
-                                    </h1>
-                                    <a href="" class="btn btn-light rounded-pill py-3 px-5 animated zoomIn">Explore More</a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+    <!-- Navbar Start -->
+    <nav class="navbar navbar-expand-lg navbar-allshield">
+        <div class="container-fluid px-lg-5 px-3">
+            <a href="/" class="brand-wrapper">
+                <img src="/landing/img/allshield_logo_horizontal.png" alt="ALLSHIELD" class="brand-logo-img">
+            </a>
+            <span class="brand-divider d-none d-lg-inline-block"></span>
+            <button type="button" class="navbar-toggler ms-auto me-0 border-0 shadow-none" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <div class="navbar-nav me-auto">
+                    <a href="#home" class="nav-item nav-link active">
+                        <span>Home</span>
+                    </a>
+                    <a href="#about" class="nav-item nav-link">
+                        <span>About</span>
+                    </a>
+                    <a href="#features" class="nav-item nav-link">
+                        <span>Features</span>
+                    </a>
+                    <a href="#agencies" class="nav-item nav-link">
+                        <span>Agencies</span>
+                    </a>
+                    <a href="#team" class="nav-item nav-link">
+                        <span>Team</span>
+                    </a>
+                    <a href="#contact" class="nav-item nav-link">
+                        <span>Contact</span>
+                    </a>
+                </div>
+                <div class="d-flex align-items-center mt-3 mt-lg-0">
+                    <a href="/login" class="btn-nav-login">
+                        <i class="bi bi-person fs-5"></i>
+                        <span>Login to Portal</span>
+                    </a>
                 </div>
             </div>
         </div>
-    </div>
-    <!-- Carousel End -->
+    </nav>
+    <!-- Navbar End -->
 
+    <!-- Hero Section Start -->
+    <section class="hero-section position-relative" id="home">
+        <!-- Background Artwork Canvas -->
+        <div class="hero-bg-canvas">
+            <!-- Right-Side Background Video (First Page Only - Unobstructed) -->
+            <div class="hero-bg-video-right">
+                <video autoplay muted loop playsinline class="hero-bg-video-elem" preload="auto">
+                    <source src="/assets/video/landingpage1.mp4" type="video/mp4">
+                    <source src="/landing/videos/shield.mp4" type="video/mp4">
+                </video>
+            </div>
+
+
+        </div>
+
+        <!-- Main Hero Content -->
+        <div class="container hero-container position-relative">
+            <div class="row align-items-center g-4 g-lg-5 pt-2 pt-lg-3">
+                <!-- Left Column: Copy & Actions -->
+                <div class="col-lg-6 hero-copy-col">
+                    <!-- Eyebrow -->
+                    <div class="hero-eyebrow">
+                        <span class="hero-gold-bar"></span>
+                        <span class="hero-eyebrow-text">WELCOME TO</span>
+                    </div>
+
+                    <!-- Main Brand Title -->
+                    <h1 class="hero-brand-title">
+                        <span class="brand-all">ALL</span><span class="brand-shield">SHIELD</span>
+                    </h1>
+
+                    <!-- Full Acronym Subtitle -->
+                    <h2 class="hero-subtitle">
+                        Alliance for Local Leadership: StrengtHtening Institutions and Empowering Localities against Discrimination
+                    </h2>
+
+                    <!-- Description -->
+                    <p class="hero-description">
+                        A unified multi-agency platform for monitoring former rebel reintegration, coordinating government initiatives, and empowering communities across Davao del Sur.
+                    </p>
+
+                    <!-- Action Buttons -->
+                    <div class="hero-actions d-flex flex-wrap align-items-center gap-3">
+                        <a href="/login" class="btn btn-hero-portal">
+                            <i class="bi bi-box-arrow-up-right me-2"></i>
+                            <span>Access the Portal</span>
+                            <i class="bi bi-arrow-right ms-2"></i>
+                        </a>
+                        <button type="button" class="btn btn-hero-overview" id="btnWatchOverview">
+                            <i class="bi bi-play-circle me-2 fs-5"></i>
+                            <span>Watch Overview</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Column: Clean Open Space for Unobstructed Background Video -->
+                <div class="col-lg-6 hero-media-col d-none d-lg-block"></div>
+            </div>
+
+
+        </div>
+    </section>
+    <!-- Hero Section End -->
 
     <!-- About Start -->
-    <section class="section about" id="about" aria-label="about" style="margin-top: -3rem;">
+    <section class="section about" id="about" aria-label="about">
         <div class="container-xxl py-0 pb-5">
             <div class="container">
                 <div class="row g-5">
                     <div class="col-lg-5 wow fadeIn d-flex justify-content-center align-items-center" data-wow-delay="0.1s">
-                        <img src="/landing/img/SHIELD vertical.png" alt="" style="width: 600px; height: 500px; object-fit: contain;">
+                        <img src="/landing/img/allshield_logo_vertical.png" alt="ALLSHIELD Logo" class="img-fluid" style="max-height: 460px; width: auto; object-fit: contain; filter: drop-shadow(0 10px 25px rgba(11, 37, 69, 0.12));">
                     </div>
                     <div class="col-lg-6 wow fadeIn" data-wow-delay="0.5s">
                         <div class="section-title">
@@ -555,7 +578,7 @@
                 </div>
 
                 <div class="center-logo">
-                    <img src="/landing/img/SHIELD.png" alt="Katuparan Center Logo" style="width: 150px; height: 150px; object-fit: contain;">
+                    <img src="/landing/img/allshield_crest_center.png" alt="ALLSHIELD Crest Logo" style="width: 155px; height: 155px; object-fit: contain; filter: drop-shadow(0 6px 16px rgba(0,0,0,0.25));">
                 </div>
 
                 <div class="logo-circle">
@@ -732,185 +755,327 @@
 
 
     <!-- Store Start -->
-    <div class="container-fluid product py-3 my-3">
-        <div class="container py-3">
+    <div class="container-fluid product py-3 my-3" id="agencies">
+        <div class="container py-2">
             <div class="section-title text-center mx-auto wow fadeInUp" data-wow-delay="0.1s" style="max-width: 500px;">
                 <p class="fs-5 fw-medium fst-italic text-primary">Government Agencies</p>
                 <h1 class="display-6">12 Cluster Implementation Plan</h1>
             </div>
-            <div class="owl-carousel product-carousel wow fadeInUp" data-wow-delay="0.5s">
-                <a href="" class="d-block product-item rounded">
-                    <img src="/landing/images/DILG.png" alt="">
-                    <div class="text-center p-4 position-relative mt-n5 mx-4">
-                        <h4 class="text-dark">Department of Local and Good Governance</h4>
-                        <!-- <span class="text-body">Diam dolor diam ipsum sit diam amet diam et eos. Clita erat ipsum</span> -->
-                    </div>
-                </a>
-
-                <a href="" class="d-block product-item rounded">
-                    <img src="/landing/images/DEPED.png" alt="">
-                    <div class=" text-center p-4 position-relative mt-n5 mx-4">
-                        <h4 class="text-primary">Department of Education</h4>
-                        <!-- <span class="text-body">Diam dolor diam ipsum sit diam amet diam et eos. Clita erat ipsum</span> -->
-                    </div>
-                </a>
-
-                <a href="" class="d-block product-item rounded">
-                    <img src="/landing/images/DOH.png" alt="">
-                    <div class=" text-center p-4 position-relative mt-n5 mx-4">
-                        <h4 class="text-green">Department of Health</h4>
-                        <!-- <span class="text-body">Diam dolor diam ipsum sit diam amet diam et eos. Clita erat ipsum</span> -->
-                    </div>
-                </a>
-
-                <a href="" class="d-block product-item rounded">
-                    <img src="/landing/images/DA.png" alt="">
-                    <div class=" text-center p-4 position-relative mt-n5 mx-4">
-                        <h4 class="text-yellow">Department of Agriculture</h4>
-                        <!-- <span class="text-body">Diam dolor diam ipsum sit diam amet diam et eos. Clita erat ipsum</span> -->
-                    </div>
-                </a>
-
-                <a href="" class="d-block product-item rounded">
-                    <img src="/landing/images/DENR.png" alt="">
-                    <div class=" text-center p-4 position-relative mt-n5 mx-4">
-                        <h4 class="text-primary">Department of Environment and Natural Resources</h4>
-                        <!-- <span class="text-body">Diam dolor diam ipsum sit diam amet diam et eos. Clita erat ipsum</span> -->
-                    </div>
-                </a>
-
-                <a href="" class="d-block product-item rounded">
-                    <img src="/landing/images/DOE.png" alt="">
-                    <div class=" text-center p-4 position-relative mt-n5 mx-4">
-                        <h4 class="text-yellow">Department of Energy</h4>
-                        <!-- <span class="text-body">Diam dolor diam ipsum sit diam amet diam et eos. Clita erat ipsum</span> -->
-                    </div>
-                </a>
-
-                <a href="" class="d-block product-item rounded">
-                    <img src="/landing/images/NEDA.png" alt="">
-                    <div class=" text-center p-4 position-relative mt-n5 mx-4">
-                        <h4 class="text-primary">The National Economic and Development Authority</h4>
-                        <!-- <span class="text-body">Diam dolor diam ipsum sit diam amet diam et eos. Clita erat ipsum</span> -->
-                    </div>
-                </a>
-
-                <a href="" class="d-block product-item rounded">
-                    <img src="/landing/images/NHA.png" alt="">
-                    <div class=" text-center p-4 position-relative mt-n5 mx-4">
-                        <h4 class="text-green">National Housing Authority</h4>
-                        <!-- <span class="text-body">Diam dolor diam ipsum sit diam amet diam et eos. Clita erat ipsum</span> -->
-                    </div>
-                </a>
-
-
-                <a href="" class="d-block product-item rounded">
-                    <img src="/landing/images/DSWD.png" alt="">
-                    <div class=" text-center p-4 position-relative mt-n5 mx-4">
-                        <h4 class="text-red">Department of Social Welfare and Development</h4>
-                        <!-- <span class="text-body">Diam dolor diam ipsum sit diam amet diam et eos. Clita erat ipsum</span> -->
-                    </div>
-                </a>
-
-            </div>
         </div>
+        <!-- Infinite Horizontal Logo Marquee -->
+        <div class="agencies-marquee-wrapper">
+                <div class="agencies-marquee-track">
+                    <!-- Set 1 -->
+                    <div class="agency-marquee-item">
+                        <div class="agency-card">
+                            <div class="agency-logo-box">
+                                <img src="/landing/images/DILG.png" alt="DILG Logo" class="agency-logo">
+                            </div>
+                            <h4 class="agency-title agency-dilg">Department of Local and Good Governance</h4>
+                        </div>
+                    </div>
+                    <div class="agency-marquee-item">
+                        <div class="agency-card">
+                            <div class="agency-logo-box">
+                                <img src="/landing/images/DEPED.png" alt="DEPED Logo" class="agency-logo">
+                            </div>
+                            <h4 class="agency-title agency-deped">Department of Education</h4>
+                        </div>
+                    </div>
+                    <div class="agency-marquee-item">
+                        <div class="agency-card">
+                            <div class="agency-logo-box">
+                                <img src="/landing/images/DOH.png" alt="DOH Logo" class="agency-logo">
+                            </div>
+                            <h4 class="agency-title agency-doh">Department of Health</h4>
+                        </div>
+                    </div>
+                    <div class="agency-marquee-item">
+                        <div class="agency-card">
+                            <div class="agency-logo-box">
+                                <img src="/landing/images/DA.png" alt="DA Logo" class="agency-logo">
+                            </div>
+                            <h4 class="agency-title agency-da">Department of Agriculture</h4>
+                        </div>
+                    </div>
+                    <div class="agency-marquee-item">
+                        <div class="agency-card">
+                            <div class="agency-logo-box">
+                                <img src="/landing/images/DENR.png" alt="DENR Logo" class="agency-logo">
+                            </div>
+                            <h4 class="agency-title agency-denr">Department of Environment and Natural Resources</h4>
+                        </div>
+                    </div>
+                    <div class="agency-marquee-item">
+                        <div class="agency-card">
+                            <div class="agency-logo-box">
+                                <img src="/landing/images/DOE.png" alt="DOE Logo" class="agency-logo">
+                            </div>
+                            <h4 class="agency-title agency-doe">Department of Energy</h4>
+                        </div>
+                    </div>
+                    <div class="agency-marquee-item">
+                        <div class="agency-card">
+                            <div class="agency-logo-box">
+                                <img src="/landing/images/NEDA.png" alt="NEDA Logo" class="agency-logo">
+                            </div>
+                            <h4 class="agency-title agency-neda">National Economic and Development Authority</h4>
+                        </div>
+                    </div>
+                    <div class="agency-marquee-item">
+                        <div class="agency-card">
+                            <div class="agency-logo-box">
+                                <img src="/landing/images/NHA.png" alt="NHA Logo" class="agency-logo">
+                            </div>
+                            <h4 class="agency-title agency-nha">National Housing Authority</h4>
+                        </div>
+                    </div>
+                    <div class="agency-marquee-item">
+                        <div class="agency-card">
+                            <div class="agency-logo-box">
+                                <img src="/landing/images/DSWD.png" alt="DSWD Logo" class="agency-logo">
+                            </div>
+                            <h4 class="agency-title agency-dswd">Department of Social Welfare and Development</h4>
+                        </div>
+                    </div>
+                    <div class="agency-marquee-item">
+                        <div class="agency-card">
+                            <div class="agency-logo-box">
+                                <img src="/landing/images/DAR.png" alt="DAR Logo" class="agency-logo">
+                            </div>
+                            <h4 class="agency-title agency-dar">Department of Agrarian Reform</h4>
+                        </div>
+                    </div>
+
+                    <!-- Set 2 (Exact Duplicate for Continuous Seamless Looping) -->
+                    <div class="agency-marquee-item" aria-hidden="true">
+                        <div class="agency-card">
+                            <div class="agency-logo-box">
+                                <img src="/landing/images/DILG.png" alt="DILG Logo" class="agency-logo">
+                            </div>
+                            <h4 class="agency-title agency-dilg">Department of Local and Good Governance</h4>
+                        </div>
+                    </div>
+                    <div class="agency-marquee-item" aria-hidden="true">
+                        <div class="agency-card">
+                            <div class="agency-logo-box">
+                                <img src="/landing/images/DEPED.png" alt="DEPED Logo" class="agency-logo">
+                            </div>
+                            <h4 class="agency-title agency-deped">Department of Education</h4>
+                        </div>
+                    </div>
+                    <div class="agency-marquee-item" aria-hidden="true">
+                        <div class="agency-card">
+                            <div class="agency-logo-box">
+                                <img src="/landing/images/DOH.png" alt="DOH Logo" class="agency-logo">
+                            </div>
+                            <h4 class="agency-title agency-doh">Department of Health</h4>
+                        </div>
+                    </div>
+                    <div class="agency-marquee-item" aria-hidden="true">
+                        <div class="agency-card">
+                            <div class="agency-logo-box">
+                                <img src="/landing/images/DA.png" alt="DA Logo" class="agency-logo">
+                            </div>
+                            <h4 class="agency-title agency-da">Department of Agriculture</h4>
+                        </div>
+                    </div>
+                    <div class="agency-marquee-item" aria-hidden="true">
+                        <div class="agency-card">
+                            <div class="agency-logo-box">
+                                <img src="/landing/images/DENR.png" alt="DENR Logo" class="agency-logo">
+                            </div>
+                            <h4 class="agency-title agency-denr">Department of Environment and Natural Resources</h4>
+                        </div>
+                    </div>
+                    <div class="agency-marquee-item" aria-hidden="true">
+                        <div class="agency-card">
+                            <div class="agency-logo-box">
+                                <img src="/landing/images/DOE.png" alt="DOE Logo" class="agency-logo">
+                            </div>
+                            <h4 class="agency-title agency-doe">Department of Energy</h4>
+                        </div>
+                    </div>
+                    <div class="agency-marquee-item" aria-hidden="true">
+                        <div class="agency-card">
+                            <div class="agency-logo-box">
+                                <img src="/landing/images/NEDA.png" alt="NEDA Logo" class="agency-logo">
+                            </div>
+                            <h4 class="agency-title agency-neda">National Economic and Development Authority</h4>
+                        </div>
+                    </div>
+                    <div class="agency-marquee-item" aria-hidden="true">
+                        <div class="agency-card">
+                            <div class="agency-logo-box">
+                                <img src="/landing/images/NHA.png" alt="NHA Logo" class="agency-logo">
+                            </div>
+                            <h4 class="agency-title agency-nha">National Housing Authority</h4>
+                        </div>
+                    </div>
+                    <div class="agency-marquee-item" aria-hidden="true">
+                        <div class="agency-card">
+                            <div class="agency-logo-box">
+                                <img src="/landing/images/DSWD.png" alt="DSWD Logo" class="agency-logo">
+                            </div>
+                            <h4 class="agency-title agency-dswd">Department of Social Welfare and Development</h4>
+                        </div>
+                    </div>
+                    <div class="agency-marquee-item" aria-hidden="true">
+                        <div class="agency-card">
+                            <div class="agency-logo-box">
+                                <img src="/landing/images/DAR.png" alt="DAR Logo" class="agency-logo">
+                            </div>
+                            <h4 class="agency-title agency-dar">Department of Agrarian Reform</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
     </div>
     <!-- Store End -->
 
 
     <!-- Team Section Start -->
-    <div class="container-fluid py-5" style="margin: 5rem 0;">
-        <div class="container">
-            <div class="text-center mx-auto wow fadeInUp" data-wow-delay="0.1s" style="max-width: 800px;">
-                <h1 class="display-6">About The Team</h1>
-                <p class="mt-4">Meet the team behind SHIELD! Our team is composed of skilled and dedicated individuals who have worked together to create SHIELD A Program for Former Rebels through Katuparan Center.</p>
+    <section class="container-fluid team-modern-section" id="team">
+        <!-- Pine Trees & Mountain Horizon across Bottom -->
+        <div class="team-decor-bottom-mountains" aria-hidden="true">
+            <img src="/landing/img/team_bottom_mountains.png" alt="" class="team-mountains-img">
+        </div>
+
+        <div class="container position-relative" style="z-index: 3;">
+            <!-- Header with ALLSHIELD Logo, Title, and Description -->
+            <div class="text-center mx-auto team-header-block">
+                <div class="team-brand-header">
+                    <span class="team-brand-pill">
+                        <img src="/landing/img/allshield_logo_horizontal.png" alt="ALLSHIELD" class="team-brand-logo">
+                    </span>
+                </div>
+                <h2 class="team-title">About the <span class="team-title-gold">Team</span></h2>
+                <p class="team-subtitle-desc">
+                    Meet the skilled and dedicated individuals behind ALLSHIELD &mdash; a program supporting Former Rebels through the Katuparan Center.
+                </p>
             </div>
 
-            <!-- Advisers Section -->
-            <div class="text-center mb-4">
-                <h3 class="text-primary fw-bold mb-4">Project Advisers</h3>
-                <div class="row justify-content-center" style="max-width: 1000px; margin: 3rem auto;">
-                    <div class="col-lg-4 col-md-6 mb-3 text-center">
-                        <div class="team-member p-4 bg-light rounded-3 shadow-sm hover-shadow">
-                            <img class="img-fluid rounded-circle mb-4 border border-5 border-white shadow"
-                                src="/landing/img/devteam/joanne.JPG" alt=""
-                                style="width: 200px; height: 200px; object-fit: cover; object-position: center center;">
-                            <h4 class="mb-2">Joane May B. Delima, MIT</h4>
-                            <p class="text-primary fw-bold mb-3">Internal Adviser</p>
-                            <div class="team-social">
-                                <a class="btn btn-square btn-light m-1" href=""><i class="fab fa-facebook-f"></i></a>
-                                <a class="btn btn-square btn-light m-1" href=""><i class="fab fa-linkedin-in"></i></a>
+            <!-- Project Advisers Group -->
+            <div class="text-center mb-5">
+                <div class="team-group-header">
+                    <span class="team-group-line"></span>
+                    <div class="team-pill-badge">
+                        <span class="team-pill-icon"><i class="bi bi-people-fill"></i></span>
+                        <span>Project Advisers</span>
+                    </div>
+                    <span class="team-group-line"></span>
+                </div>
+
+                <div class="row justify-content-center g-4 team-grid-advisers">
+                    <!-- Adviser 1: Joane May B. Delima, MIT -->
+                    <div class="col-12 col-sm-10 col-md-6">
+                        <div class="team-member-card team-member-card--adviser">
+                            <div class="team-avatar-wrap">
+                                <img src="/landing/img/devteam/joanne.JPG" alt="Joane May B. Delima, MIT" class="team-avatar-img">
+                            </div>
+                            <h4 class="team-member-name">Joane May B. Delima, MIT</h4>
+                            <span class="team-role-pill team-role-pill--adviser">Internal Adviser</span>
+                            <div class="team-card-footer">
+                                <div class="team-social-links">
+                                    <button type="button" class="team-social-btn team-social-btn--fb" aria-label="Joane May B. Delima Facebook"><i class="fab fa-facebook-f"></i></button>
+                                    <button type="button" class="team-social-btn team-social-btn--in" aria-label="Joane May B. Delima LinkedIn"><i class="fab fa-linkedin-in"></i></button>
+                                </div>
                             </div>
                         </div>
                     </div>
-                    <div class="col-lg-4 col-md-6 mb-3 text-center">
-                        <div class="team-member p-4 bg-light rounded-3 shadow-sm hover-shadow">
-                            <img class="img-fluid rounded-circle mb-4 border border-5 border-white shadow"
-                                src="/landing/img/devteam/kish.jpg" alt=""
-                                style="width: 200px; height: 200px; object-fit: cover; object-position: center top;">
-                            <h4 class="mb-2">Dr. Giovanni Kish Basilgo, LCBM</h4>
-                            <p class="text-primary fw-bold mb-3">External Adviser</p>
-                            <div class="team-social">
-                                <a class="btn btn-square btn-light m-1" href=""><i class="fab fa-facebook-f"></i></a>
-                                <a class="btn btn-square btn-light m-1" href=""><i class="fab fa-linkedin-in"></i></a>
+
+                    <!-- Adviser 2: Dr. Giovanni Kish Basilgo, LCBM -->
+                    <div class="col-12 col-sm-10 col-md-6">
+                        <div class="team-member-card team-member-card--adviser">
+                            <div class="team-avatar-wrap">
+                                <img src="/landing/img/devteam/kish.jpg" alt="Dr. Giovanni Kish Basilgo, LCBM" class="team-avatar-img">
+                            </div>
+                            <h4 class="team-member-name">Dr. Giovanni Kish Basilgo, LCBM</h4>
+                            <span class="team-role-pill team-role-pill--adviser">External Adviser</span>
+                            <div class="team-card-footer">
+                                <div class="team-social-links">
+                                    <button type="button" class="team-social-btn team-social-btn--fb" aria-label="Dr. Giovanni Kish Basilgo Facebook"><i class="fab fa-facebook-f"></i></button>
+                                    <button type="button" class="team-social-btn team-social-btn--in" aria-label="Dr. Giovanni Kish Basilgo LinkedIn"><i class="fab fa-linkedin-in"></i></button>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Team Members Section -->
+            <!-- Development Team Group -->
             <div class="text-center">
-                <h3 class="text-primary fw-bold mb-4">Development Team</h3>
-                <div class="row justify-content-center" style="max-width: 1000px; margin: 0 auto;">
-                    <div class="col-lg-4 col-md-6 mb-3 text-center">
-                        <div class="team-member p-4 bg-light rounded-3 shadow-sm hover-shadow">
-                            <img class="img-fluid rounded-circle mb-4 border border-5 border-white shadow"
-                                src="/landing/img/devteam/gendrix.webp" alt=""
-                                style="width: 200px; height: 200px; object-fit: cover; object-position: center top;">
-                            <h4 class="mb-2">Gendrix Rollon</h4>
-                            <p class="text-primary fw-bold mb-3">Project Staff</p>
-                            <div class="team-social">
-                                <a class="btn btn-square btn-light m-1" href=""><i class="fab fa-facebook-f"></i></a>
-                                <a class="btn btn-square btn-light m-1" href=""><i class="fab fa-linkedin-in"></i></a>
+                <div class="team-group-header pt-2">
+                    <span class="team-group-line"></span>
+                    <div class="team-pill-badge">
+                        <span class="team-pill-icon"><i class="bi bi-code-slash"></i></span>
+                        <span>Development Team</span>
+                    </div>
+                    <span class="team-group-line"></span>
+                </div>
+
+                <div class="row justify-content-center g-4 team-grid-devs">
+                    <!-- Member 1: Kevin Clark M. Baba -->
+                    <div class="col-12 col-sm-10 col-md-6 col-lg-4">
+                        <div class="team-member-card">
+                            <div class="team-avatar-wrap">
+                                <img src="/landing/img/devteam/kevin.png" alt="Kevin Clark M. Baba" class="team-avatar-img">
+                            </div>
+                            <h4 class="team-member-name">Kevin Clark M. Baba</h4>
+                            <span class="team-role-pill team-role-pill--staff">Project Staff</span>
+                            <div class="team-card-footer">
+                                <div class="team-social-links">
+                                    <button type="button" class="team-social-btn team-social-btn--fb" aria-label="Kevin Clark M. Baba Facebook"><i class="fab fa-facebook-f"></i></button>
+                                    <button type="button" class="team-social-btn team-social-btn--in" aria-label="Kevin Clark M. Baba LinkedIn"><i class="fab fa-linkedin-in"></i></button>
+                                </div>
                             </div>
                         </div>
                     </div>
-                    <div class="col-lg-4 col-md-6 mb-3 text-center">
-                        <div class="team-member p-4 bg-light rounded-3 shadow-sm hover-shadow">
-                            <img class="img-fluid rounded-circle mb-4 border border-5 border-white shadow"
-                                src="/landing/img/devteam/neil.webp" alt=""
-                                style="width: 200px; height: 200px; object-fit: cover; object-position: center top;">
-                            <h4 class="mb-2">Neil Bryan Escaner</h4>
-                            <p class="text-primary fw-bold mb-3">Project Leader</p>
-                            <div class="team-social">
-                                <a class="btn btn-square btn-light m-1" href=""><i class="fab fa-facebook-f"></i></a>
-                                <a class="btn btn-square btn-light m-1" href=""><i class="fab fa-linkedin-in"></i></a>
+
+                    <!-- Member 2: Lori Jane D. Jumawan -->
+                    <div class="col-12 col-sm-10 col-md-6 col-lg-4">
+                        <div class="team-member-card team-member-card--leader">
+                            <div class="team-avatar-wrap">
+                                <img src="/landing/img/devteam/lori.png" alt="Lori Jane D. Jumawan" class="team-avatar-img">
+                            </div>
+                            <h4 class="team-member-name">Lori Jane D. Jumawan</h4>
+                            <span class="team-role-pill team-role-pill--leader">
+                                <i class="bi bi-star-fill me-1"></i>Project Leader
+                            </span>
+                            <div class="team-card-footer">
+                                <div class="team-social-links">
+                                    <button type="button" class="team-social-btn team-social-btn--fb" aria-label="Lori Jane D. Jumawan Facebook"><i class="fab fa-facebook-f"></i></button>
+                                    <button type="button" class="team-social-btn team-social-btn--in" aria-label="Lori Jane D. Jumawan LinkedIn"><i class="fab fa-linkedin-in"></i></button>
+                                </div>
                             </div>
                         </div>
                     </div>
-                    <div class="col-lg-4 col-md-6 mb-3 text-center">
-                        <div class="team-member p-4 bg-light rounded-3 shadow-sm hover-shadow">
-                            <img class="img-fluid rounded-circle mb-4 border border-5 border-white shadow"
-                                src="/landing/img/devteam/angelika.webp" alt=""
-                                style="width: 200px; height: 200px; object-fit: cover; object-position: center top;">
-                            <h4 class="mb-2">Angelika Libanan</h4>
-                            <p class="text-primary fw-bold mb-3">Project Staff</p>
-                            <div class="team-social">
-                                <a class="btn btn-square btn-light m-1" href=""><i class="fab fa-facebook-f"></i></a>
-                                <a class="btn btn-square btn-light m-1" href=""><i class="fab fa-linkedin-in"></i></a>
+
+                    <!-- Member 3: Princess Mae H. Albiso -->
+                    <div class="col-12 col-sm-10 col-md-6 col-lg-4">
+                        <div class="team-member-card">
+                            <div class="team-avatar-wrap">
+                                <img src="/landing/img/devteam/princess.png" alt="Princess Mae H. Albiso" class="team-avatar-img">
+                            </div>
+                            <h4 class="team-member-name">Princess Mae H. Albiso</h4>
+                            <span class="team-role-pill team-role-pill--staff">Project Staff</span>
+                            <div class="team-card-footer">
+                                <div class="team-social-links">
+                                    <button type="button" class="team-social-btn team-social-btn--fb" aria-label="Princess Mae H. Albiso Facebook"><i class="fab fa-facebook-f"></i></button>
+                                    <button type="button" class="team-social-btn team-social-btn--in" aria-label="Princess Mae H. Albiso LinkedIn"><i class="fab fa-linkedin-in"></i></button>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
+    </section>
     <!-- Team Section End -->
 
 
     <!-- Contact Start -->
-    <div class="container-xxl contact py-5">
+    <div class="container-xxl contact py-5" id="contact">
         <div class="container">
             <div class="section-title text-center mx-auto wow fadeInUp" data-wow-delay="0.1s" style="max-width: 500px;">
                 <p class="fs-5 fw-medium fst-italic text-primary">Contact Us</p>
@@ -953,7 +1118,7 @@
     <div class="container-fluid footer mt-5 py-3" style="background-color: white; box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);">
         <div class="container text-center">
             <div class="mb-3">
-                <img src="/landing/img/SHIELD horizontal.png" alt="SHIELD Program" style="height: 100px;">
+                <img src="/landing/img/allshield_logo_horizontal.png" alt="ALLSHIELD" style="height: 52px; width: auto; object-fit: contain;">
             </div>
             <p class="text-dark mb-0">Copyright © 2024. Powered By SHIELD Program</p>
         </div>
@@ -961,7 +1126,13 @@
     <!-- Footer End -->
 
     <!-- Back to Top -->
-    <a href="#" class="btn btn-lg btn-primary btn-lg-square rounded-circle back-to-top"><i class="bi bi-arrow-up"></i></a>
+    <a href="#" class="btn btn-lg btn-primary btn-lg-square rounded-circle back-to-top" aria-label="Back to Top">
+        <svg class="back-to-top-ring" viewBox="0 0 48 48" aria-hidden="true">
+            <circle class="back-to-top-track" cx="24" cy="24" r="22"></circle>
+            <circle class="back-to-top-progress" cx="24" cy="24" r="22"></circle>
+        </svg>
+        <i class="bi bi-arrow-up"></i>
+    </a>
 
 
     <!-- JavaScript Libraries -->
@@ -1186,19 +1357,196 @@
         });
     </script>
 
-    <!-- Add this JavaScript before the closing body tag -->
+    <!-- ALLSHIELD Video Player & Navbar Interactivity -->
     <script>
-        // Simplified scroll event listener that only handles color transition
-        window.addEventListener('scroll', function() {
-            const navbar = document.querySelector('.container-fluid.bg-white.sticky-top');
-            const scrollPosition = window.scrollY;
+        document.addEventListener('DOMContentLoaded', function () {
+            // Background Video & Sound Control
+            const bgVideo = document.querySelector('.hero-bg-video-elem');
+            const audioToggle = document.getElementById('heroAudioToggle');
+            const btnWatchOverview = document.getElementById('btnWatchOverview');
 
-            if (scrollPosition > 0) { // Changed from 50 to 0
-                navbar.classList.add('scrolled');
-            } else {
-                navbar.classList.remove('scrolled');
+            if (audioToggle && bgVideo) {
+                audioToggle.addEventListener('click', function () {
+                    bgVideo.muted = !bgVideo.muted;
+                    if (bgVideo.muted) {
+                        audioToggle.innerHTML = '<i class="bi bi-volume-mute fs-6"></i>';
+                        audioToggle.setAttribute('title', 'Unmute Sound');
+                    } else {
+                        audioToggle.innerHTML = '<i class="bi bi-volume-up fs-6"></i>';
+                        audioToggle.setAttribute('title', 'Mute Sound');
+                    }
+                });
             }
+
+            if (btnWatchOverview && bgVideo) {
+                btnWatchOverview.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    if (bgVideo.muted) {
+                        bgVideo.muted = false;
+                        if (audioToggle) audioToggle.innerHTML = '<i class="bi bi-volume-up fs-6"></i>';
+                    }
+                    bgVideo.play();
+                });
+            }
+
+            // =========================================================
+            // Dynamic Navbar ScrollSpy & Smooth Scroll with Offset
+            // =========================================================
+            const navLinks = document.querySelectorAll('.navbar-allshield .nav-link[href^="#"]');
+            const sectionIds = ['home', 'about', 'features', 'agencies', 'team', 'contact'];
+
+            // Click Handler: Smooth scrolling with navbar offset
+            navLinks.forEach(function (link) {
+                link.addEventListener('click', function (e) {
+                    const href = this.getAttribute('href');
+                    if (!href || href === '#') return;
+                    const targetId = href.substring(1);
+                    const targetEl = document.getElementById(targetId);
+
+                    if (targetEl) {
+                        e.preventDefault();
+                        const navbarHeight = 74;
+                        const elementPosition = targetEl.getBoundingClientRect().top + window.scrollY;
+                        const offsetPosition = elementPosition - navbarHeight;
+
+                        window.scrollTo({
+                            top: offsetPosition,
+                            behavior: 'smooth'
+                        });
+
+                        // Set active link immediately on click
+                        navLinks.forEach(function (l) { l.classList.remove('active'); });
+                        this.classList.add('active');
+
+                        // Auto-collapse mobile navbar if open
+                        const navbarCollapse = document.getElementById('navbarCollapse');
+                        if (navbarCollapse && navbarCollapse.classList.contains('show')) {
+                            const bsCollapse = bootstrap.Collapse.getInstance(navbarCollapse);
+                            if (bsCollapse) bsCollapse.hide();
+                        }
+                    }
+                });
+            });
+
+            // ScrollSpy: Automatically update active link on scroll
+            function updateActiveNavLink() {
+                const navbarHeight = 85;
+                const scrollPos = window.scrollY + navbarHeight;
+                let activeId = 'home';
+
+                for (let i = 0; i < sectionIds.length; i++) {
+                    const sec = document.getElementById(sectionIds[i]);
+                    if (sec) {
+                        const top = sec.offsetTop;
+                        const height = sec.offsetHeight;
+                        if (scrollPos >= top - 20) {
+                            activeId = sectionIds[i];
+                        }
+                    }
+                }
+
+                // If scrolled to bottom of the page, activate the last section ('contact')
+                if ((window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 50)) {
+                    activeId = 'contact';
+                }
+
+                navLinks.forEach(function (link) {
+                    const href = link.getAttribute('href');
+                    if (href === '#' + activeId) {
+                        link.classList.add('active');
+                    } else {
+                        link.classList.remove('active');
+                    }
+                });
+            }
+
+            window.addEventListener('scroll', updateActiveNavLink, { passive: true });
+            updateActiveNavLink();
+
+            // Back to top button smooth slide toggle & circular scroll progress
+            const backToTopBtn = document.querySelector('.back-to-top');
+            const progressCircle = backToTopBtn ? backToTopBtn.querySelector('.back-to-top-progress') : null;
+            const ringRadius = progressCircle ? progressCircle.r.baseVal.value : 22;
+            const ringCircumference = 2 * Math.PI * ringRadius;
+
+            if (progressCircle) {
+                progressCircle.style.strokeDasharray = `${ringCircumference} ${ringCircumference}`;
+                progressCircle.style.strokeDashoffset = `${ringCircumference}`;
+            }
+
+            function updateBackToTop() {
+                if (!backToTopBtn) return;
+                const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+                const scrollableHeight = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+                const progress = scrollableHeight > 0 ? Math.min(1, Math.max(0, scrollTop / scrollableHeight)) : 0;
+
+                if (progressCircle) {
+                    progressCircle.style.strokeDashoffset = `${ringCircumference * (1 - progress)}`;
+                }
+
+                if (scrollTop > 300) {
+                    backToTopBtn.classList.add('show');
+                } else {
+                    backToTopBtn.classList.remove('show');
+                }
+            }
+            window.addEventListener('scroll', updateBackToTop, { passive: true });
+            window.addEventListener('resize', updateBackToTop, { passive: true });
+            updateBackToTop();
         });
+
+        // System Loading UI lifecycle
+        (function () {
+            const loader = document.getElementById('systemLoader');
+            if (!loader) return;
+
+            const startTime = performance.now();
+            const minDisplayMs = 450;
+            let dismissed = false;
+
+            function hideLoader(immediate) {
+                if (dismissed) return;
+                dismissed = true;
+
+                if (immediate) {
+                    loader.classList.add('is-hidden');
+                    loader.setAttribute('aria-hidden', 'true');
+                    loader.style.display = 'none';
+                    return;
+                }
+
+                const elapsed = performance.now() - startTime;
+                const delay = Math.max(0, minDisplayMs - elapsed);
+
+                window.setTimeout(function () {
+                    loader.classList.add('is-hidden');
+                    loader.setAttribute('aria-hidden', 'true');
+                    window.setTimeout(function () {
+                        loader.style.display = 'none';
+                    }, 480);
+                }, delay);
+            }
+
+            if (document.readyState === 'complete') {
+                hideLoader(false);
+            } else {
+                window.addEventListener('load', function () {
+                    hideLoader(false);
+                }, { once: true });
+            }
+
+            // Safety fallback if external resources stall
+            window.setTimeout(function () {
+                hideLoader(false);
+            }, 4000);
+
+            // Prevent stuck loader when navigating back via bfcache
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted) {
+                    hideLoader(true);
+                }
+            });
+        })();
     </script>
 
     <!-- Add these styles to your existing CSS -->

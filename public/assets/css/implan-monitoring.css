@@ -1,224 +1,32 @@
-/**
- * SHIELD Executive IMPLAN Monitoring Stylesheet
- */
+/* ==========================================================================
+   SHIELD Executive IMPLAN Monitoring (ALLSHIELD Crest Palette)
+   ========================================================================== */
 
-:root {
-    --implan-primary: #1e3a8a;
-    --implan-blue: #2563eb;
-    --implan-indigo: #4f46e5;
-    --implan-sky: #0284c7;
-    --implan-amber: #d97706;
-    --implan-emerald: #059669;
-    --implan-rose: #e11d48;
-    --implan-slate: #0f172a;
-    --implan-card-border: rgba(226, 232, 240, 0.85);
-}
-
-.implan-monitoring-wrapper {
-    width: 100%;
-    max-width: 1520px;
-    margin: 0 auto;
-    padding: 0.5rem 2rem 3rem 2rem;
-}
-
-@media (min-width: 1600px) {
-    .implan-monitoring-wrapper {
-        padding-left: 2.5rem;
-        padding-right: 2.5rem;
-    }
-}
-
-@media (max-width: 992px) {
-    .implan-monitoring-wrapper {
-        padding-left: 1.25rem;
-        padding-right: 1.25rem;
-    }
-}
-
-@media (max-width: 576px) {
-    .implan-monitoring-wrapper {
-        padding-left: 0.85rem;
-        padding-right: 0.85rem;
-    }
-}
-
-/* 1. Page Header */
-.implan-page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 1.25rem;
-    margin-bottom: 1.5rem;
-}
-
-.implan-header-content {
-    display: flex;
-    align-items: center;
+.implan-muni-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1rem;
 }
 
-.implan-header-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 14px;
-    background: rgba(37, 99, 235, 0.08);
-    color: #2563eb;
-    border: 1px solid rgba(37, 99, 235, 0.18);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.5rem;
-    flex-shrink: 0;
-    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.06);
+@media (max-width: 1199px) {
+    .implan-muni-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
-.implan-title {
-    font-size: 1.45rem;
-    font-weight: 800;
-    color: #0f172a;
-    letter-spacing: -0.02em;
-    margin-bottom: 0.15rem;
-    line-height: 1.25;
+@media (max-width: 640px) {
+    .implan-muni-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
-.implan-subtitle {
-    font-size: 0.85rem;
-    color: #64748b;
-    margin-bottom: 0;
-    line-height: 1.45;
-}
-
-/* Header Search */
-.implan-search-wrap {
-    position: relative;
-    min-width: 270px;
-}
-
-.implan-search-wrap i {
-    position: absolute;
-    left: 0.9rem;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #94a3b8;
-    font-size: 1.1rem;
-    pointer-events: none;
-}
-
-.implan-search-input {
-    width: 100%;
-    height: 40px;
-    padding: 0.45rem 1rem 0.45rem 2.45rem;
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    border-radius: 10px;
-    font-size: 0.85rem;
-    color: #0f172a;
-    outline: none;
-    transition: all 0.2s ease;
-}
-
-.implan-search-input:focus {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-}
-
-/* 2. Top Metric Cards */
-.implan-stat-card {
-    background: #ffffff;
-    border: 1px solid var(--implan-card-border);
-    border-radius: 16px;
-    padding: 1.25rem 1.4rem;
-    box-shadow: 0 4px 18px -2px rgba(15, 23, 42, 0.04);
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    height: 100%;
-    position: relative;
-    overflow: hidden;
-}
-
-.implan-stat-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 12px 26px -4px rgba(15, 23, 42, 0.09);
-    border-color: rgba(37, 99, 235, 0.35);
-}
-
-.implan-stat-card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 4px;
-    height: 100%;
-    border-radius: 16px 0 0 16px;
-}
-
-.implan-stat-card.stat-primary::before { background: #2563eb; }
-.implan-stat-card.stat-indigo::before { background: #4f46e5; }
-.implan-stat-card.stat-emerald::before { background: #059669; }
-.implan-stat-card.stat-amber::before { background: #d97706; }
-
-.implan-stat-icon-wrap {
-    width: 46px;
-    height: 46px;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.35rem;
-    flex-shrink: 0;
-}
-
-.implan-stat-icon-wrap.icon-primary {
-    background: rgba(37, 99, 235, 0.09);
-    color: #2563eb;
-    border: 1px solid rgba(37, 99, 235, 0.18);
-}
-
-.implan-stat-icon-wrap.icon-indigo {
-    background: rgba(79, 70, 229, 0.09);
-    color: #4f46e5;
-    border: 1px solid rgba(79, 70, 229, 0.18);
-}
-
-.implan-stat-icon-wrap.icon-emerald {
-    background: rgba(5, 150, 105, 0.09);
-    color: #059669;
-    border: 1px solid rgba(5, 150, 105, 0.18);
-}
-
-.implan-stat-icon-wrap.icon-amber {
-    background: rgba(217, 119, 6, 0.09);
-    color: #d97706;
-    border: 1px solid rgba(217, 119, 6, 0.18);
-}
-
-.implan-stat-value {
-    font-size: 1.75rem;
-    font-weight: 800;
-    line-height: 1.15;
-    color: #0f172a;
-    margin-bottom: 0.15rem;
-    letter-spacing: -0.02em;
-    font-feature-settings: "tnum";
-}
-
-.implan-stat-label {
-    font-size: 0.76rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: #64748b;
-    margin: 0;
-}
-
-/* 3. Municipality Cards Grid */
 .municipality-implan-card {
     background: #ffffff;
-    border: 1px solid var(--implan-card-border);
-    border-radius: 18px;
-    padding: 1.4rem;
-    box-shadow: 0 4px 18px -2px rgba(15, 23, 42, 0.04);
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 1px solid var(--sa-slate-200);
+    border-radius: 14px;
+    padding: 1.2rem 1.25rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -227,37 +35,48 @@
     overflow: hidden;
 }
 
+.municipality-implan-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #002858 0%, #0b4da2 65%, #f8a000 100%);
+    opacity: 0.85;
+}
+
 .municipality-implan-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 16px 32px -4px rgba(15, 23, 42, 0.09);
-    border-color: rgba(37, 99, 235, 0.35);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px -10px rgba(0, 40, 88, 0.16);
+    border-color: rgba(11, 77, 162, 0.35);
 }
 
 .muni-card-top {
     display: flex;
-    align-items: flex-start;
-    gap: 1.1rem;
-    margin-bottom: 1.1rem;
+    align-items: center;
+    gap: 0.9rem;
+    margin-bottom: 1rem;
 }
 
 .muni-seal-container {
-    width: 64px;
-    height: 64px;
+    width: 54px;
+    height: 54px;
     border-radius: 50%;
     background: #ffffff;
-    border: 2px solid #e2e8f0;
+    border: 1.5px solid var(--sa-slate-200);
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
-    transition: transform 0.25s ease, border-color 0.25s ease;
-    padding: 3px;
+    padding: 4px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    transition: transform 0.2s ease, border-color 0.2s ease;
 }
 
 .municipality-implan-card:hover .muni-seal-container {
-    transform: scale(1.06);
-    border-color: #2563eb;
+    transform: scale(1.05);
+    border-color: var(--sa-royal);
 }
 
 .muni-seal-img {
@@ -273,63 +92,63 @@
 }
 
 .muni-name {
-    font-size: 1.12rem;
-    font-weight: 800;
-    color: #0f172a;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--sa-slate-900);
     line-height: 1.3;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.25rem;
 }
 
 .muni-type-badge {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    font-size: 0.72rem;
+    font-size: 0.69rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: 0.2rem 0.6rem;
+    letter-spacing: 0.03em;
+    padding: 0.16rem 0.55rem;
     border-radius: 6px;
-    background: #f1f5f9;
-    color: #475569;
-    border: 1px solid #e2e8f0;
+    background: var(--sa-slate-100);
+    color: var(--sa-slate-600);
+    border: 1px solid var(--sa-slate-200);
 }
 
 .muni-type-badge.city {
-    background: rgba(37, 99, 235, 0.08);
-    color: #1e40af;
-    border-color: rgba(37, 99, 235, 0.2);
+    background: var(--sa-primary-light);
+    color: var(--sa-primary);
+    border-color: rgba(0, 40, 88, 0.18);
 }
 
-/* Submission Metrics Bar */
 .muni-metrics-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #f8fafc;
-    border: 1px solid #f1f5f9;
-    border-radius: 12px;
-    padding: 0.75rem 1rem;
-    margin-bottom: 1.25rem;
+    background: var(--sa-slate-50);
+    border: 1px solid var(--sa-slate-200);
+    border-radius: 10px;
+    padding: 0.6rem 0.85rem;
+    margin-bottom: 1rem;
 }
 
 .muni-metric-label {
-    font-size: 0.8rem;
+    font-size: 0.76rem;
     font-weight: 600;
-    color: #64748b;
-    display: flex;
+    color: var(--sa-slate-600);
+    display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.35rem;
 }
 
 .muni-submission-pill {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    font-size: 0.78rem;
+    font-size: 0.74rem;
     font-weight: 700;
-    padding: 0.25rem 0.65rem;
+    padding: 0.22rem 0.62rem;
     border-radius: 9999px;
+    font-variant-numeric: tabular-nums;
 }
 
 .muni-submission-pill .pill-dot {
@@ -339,72 +158,88 @@
 }
 
 .muni-submission-pill.active {
-    background: #ecfdf5;
-    color: #047857;
-    border: 1px solid #a7f3d0;
+    background: var(--sa-royal-light);
+    color: var(--sa-royal);
+    border: 1px solid #bfd7f5;
 }
-.muni-submission-pill.active .pill-dot { background: #10b981; }
+
+.muni-submission-pill.active .pill-dot {
+    background: var(--sa-royal);
+}
 
 .muni-submission-pill.empty {
-    background: #f1f5f9;
-    color: #64748b;
-    border: 1px solid #e2e8f0;
+    background: var(--sa-slate-100);
+    color: var(--sa-slate-500);
+    border: 1px solid var(--sa-slate-200);
 }
-.muni-submission-pill.empty .pill-dot { background: #94a3b8; }
 
-/* Action Button */
+.muni-submission-pill.empty .pill-dot {
+    background: var(--sa-slate-400);
+}
+
 .muni-action-btn {
     display: flex;
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    padding: 0.65rem 1rem;
+    padding: 0.58rem 0.95rem;
     border-radius: 10px;
-    font-size: 0.84rem;
+    font-size: 0.8rem;
     font-weight: 700;
-    background: #eff6ff;
-    color: #1d4ed8;
-    border: 1px solid rgba(37, 99, 235, 0.2);
+    background: var(--sa-primary-light);
+    color: var(--sa-primary);
+    border: 1px solid rgba(0, 40, 88, 0.16);
     text-decoration: none !important;
-    transition: all 0.2s ease;
+    transition: all 0.18s ease;
 }
 
-.municipality-implan-card:hover .muni-action-btn {
-    background: #2563eb;
-    color: #ffffff;
-    border-color: #2563eb;
-    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28);
+.municipality-implan-card:hover .muni-action-btn,
+.muni-action-btn:hover {
+    background: linear-gradient(135deg, var(--sa-primary), var(--sa-royal));
+    color: #ffffff !important;
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgba(0, 40, 88, 0.25);
 }
 
 .muni-action-btn i {
-    font-size: 1.05rem;
-    transition: transform 0.2s ease;
+    font-size: 1rem;
+    transition: transform 0.18s ease;
 }
 
 .municipality-implan-card:hover .muni-action-btn i {
     transform: translateX(3px);
 }
 
-/* Empty State */
-.muni-empty-search {
-    text-align: center;
-    padding: 3.5rem 1.5rem;
-    background: #ffffff;
-    border: 1px solid var(--implan-card-border);
-    border-radius: 18px;
-    width: 100%;
+/* Municipality IMPLAN Detail Page */
+.implan-mov-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
 }
 
-.muni-empty-icon {
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    background: #f1f5f9;
-    border: 1px solid #e2e8f0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.85rem;
-    color: #94a3b8;
-    margin-bottom: 1rem;
+@media (max-width: 767px) {
+    .implan-mov-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.implan-mov-thumb {
+    display: block;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--sa-slate-200);
+    background: var(--sa-slate-50);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.implan-mov-thumb:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px -6px rgba(0, 40, 88, 0.22);
+}
+
+.implan-mov-thumb img {
+    height: 120px;
+    width: 100%;
+    object-fit: cover;
+    display: block;
 }

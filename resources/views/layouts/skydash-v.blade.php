@@ -14,10 +14,9 @@
     <link rel="stylesheet" href="{{ asset('assets/vendors/mdi/css/materialdesignicons.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/vertical-layout-light/style.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/custom.css') }}">
-    <link rel="shortcut icon" href="{{ asset('assets/img/SHEILD.png') }}">
+    <link rel="shortcut icon" href="{{ asset('landing/img/allshield_crest_center.png') }}">
     @stack('styles')
 </head>
-<body class="sidebar-fixed">
 @php
     $role = auth()->user()->role;
     $meta = config("shield.roles.$role");
@@ -25,15 +24,18 @@
         ->concat(config('shield.shared_nav', []))
         ->filter(fn ($i) => \Illuminate\Support\Facades\Route::has($i['route']));
 @endphp
+<body class="sidebar-fixed sa-shield-shell">
+<x-system-loader :min-display-ms="200" />
 <div class="container-scroller">
     {{-- Top navbar --}}
     <nav class="navbar default-layout-navbar col-lg-12 col-12 p-0 fixed-top d-flex flex-row">
         <div class="text-center navbar-brand-wrapper d-flex align-items-center justify-content-center">
             <a class="navbar-brand brand-logo" href="{{ route(auth()->user()->homeRoute()) }}">
-                <img src="{{ asset('assets/img/SHIELD horizontal.png') }}" alt="logo" style="width:120px;height:auto;" />
+                <img src="{{ asset('landing/img/allshield_crest_center.png') }}" alt="" class="sidebar-brand-crest" />
+                <span class="sidebar-brand-wordmark"><span class="brand-all">ALL</span><span class="brand-shield">SHIELD</span></span>
             </a>
             <a class="navbar-brand brand-logo-mini" href="{{ route(auth()->user()->homeRoute()) }}">
-                <img src="{{ asset('assets/img/SHEILD.png') }}" alt="logo" />
+                <img src="{{ asset('landing/img/allshield_crest_center.png') }}" alt="ALLSHIELD" class="sidebar-brand-crest-mini" />
             </a>
         </div>
         <div class="navbar-menu-wrapper d-flex align-items-stretch">
@@ -116,8 +118,8 @@
                     @endphp
                     @if ($itemGroup && $itemGroup !== $currentNavGroup)
                         @php $currentNavGroup = $itemGroup; @endphp
-                        <li class="nav-item nav-category text-uppercase px-4 pt-3 pb-1" style="font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; color: #94a3b8;">
-                            {{ $itemGroup }}
+                        <li class="nav-item nav-category">
+                            <span>{{ $itemGroup }}</span>
                         </li>
                     @endif
                     <li class="nav-item {{ $isActive ? 'active' : '' }}">
@@ -126,7 +128,7 @@
                             <i class="{{ $item['skyicon'] ?? 'icon-grid' }} menu-icon"></i>
                             <span class="menu-title">{{ $item['label'] }}</span>
                             @if ($item['route'] === 'chat.index')
-                                <span class="badge badge-danger ml-2 {{ ($chatUnread['total'] ?? 0) > 0 ? '' : 'd-none' }}"
+                                <span class="badge badge-danger {{ ($chatUnread['total'] ?? 0) > 0 ? '' : 'd-none' }}"
                                       data-chat-nav-badge aria-label="{{ $chatUnread['total'] ?? 0 }} unread messages">
                                     {{ $chatUnread['total_text'] ?? '0' }}
                                 </span>

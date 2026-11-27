@@ -1,6 +1,12 @@
-@extends('layouts.skydash-h')
+@extends('layouts.skydash-v')
 @section('title', 'Locations')
 @section('heading', 'RCSP Locations & GIS Coverage')
+
+@push('styles')
+<link rel="stylesheet" href="{{ asset('assets/vendors/leaflet/leaflet.css') }}" />
+<link rel="stylesheet" href="{{ asset('assets/css/superadmin-dashboard.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/locations-overview.css') }}">
+@endpush
 
 @php
     $totalMunicipalities = count($municipalities);
@@ -22,343 +28,226 @@
             $statusCounts['Active']++;
         }
     }
+
+    $activeReintegrated = $statusCounts['Active'] + $statusCounts['Reintegrated'];
+    $activePct = $totalBeneficiaries > 0 ? round(($activeReintegrated / $totalBeneficiaries) * 100) : 0;
+
+    $allBarangays = $municipalities->flatMap(fn ($m) => $m['barangays']);
+    $avgOverallProgress = $allBarangays->isNotEmpty() ? round($allBarangays->avg('progress')) : 0;
+
+    $seals = [
+        'Digos City' => 'digos.png',
+        'Digos' => 'digos.png',
+        'Kiblawan' => 'kiblawan.png',
+        'Magsaysay' => 'magsaysay.png',
+        'Malalag' => 'malalag.png',
+        'Hagonoy' => 'hagonoy.png',
+        'Bansalan' => 'bansalan.png',
+        'Matanao' => 'matanao.png',
+        'Padada' => 'padada.jpg',
+        'Sulop' => 'sulop.png',
+        'Santa Cruz' => 'sta cruz.png',
+        'Sta. Cruz' => 'sta cruz.png',
+        'Sta Cruz' => 'sta cruz.png',
+    ];
 @endphp
 
-@push('styles')
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<style>
-    .locations-page-wrapper { width: 100%; max-width: 1520px; margin: 0 auto; padding: 0.5rem 2rem 3rem 2rem; }
-    @media (max-width: 992px) { .locations-page-wrapper { padding-left: 1.25rem; padding-right: 1.25rem; } }
-    @media (max-width: 576px) { .locations-page-wrapper { padding-left: 0.85rem; padding-right: 0.85rem; } }
-
-    /* Stat Cards */
-    .loc-stat-card {
-        background: #ffffff;
-        border: 1px solid rgba(226, 232, 240, 0.9);
-        border-radius: 16px;
-        padding: 1.25rem 1.5rem;
-        box-shadow: 0 4px 18px -2px rgba(15, 23, 42, 0.04);
-        transition: all 0.25s ease;
-        height: 100%;
-        position: relative;
-        overflow: hidden;
-    }
-    .loc-stat-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 12px 28px -4px rgba(15, 23, 42, 0.09);
-        border-color: rgba(37, 99, 235, 0.35);
-    }
-    .loc-stat-card::before {
-        content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; border-radius: 16px 0 0 16px;
-    }
-    .loc-stat-card.stat-blue::before { background: #2563eb; }
-    .loc-stat-card.stat-indigo::before { background: #4f46e5; }
-    .loc-stat-card.stat-sky::before { background: #0284c7; }
-    .loc-stat-card.stat-amber::before { background: #d97706; }
-
-    .loc-icon-wrap {
-        width: 48px; height: 48px; border-radius: 12px;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 1.45rem; flex-shrink: 0;
-    }
-    .loc-icon-wrap.icon-blue { background: rgba(37, 99, 235, 0.09); color: #2563eb; border: 1px solid rgba(37, 99, 235, 0.18); }
-    .loc-icon-wrap.icon-indigo { background: rgba(79, 70, 229, 0.09); color: #4f46e5; border: 1px solid rgba(79, 70, 229, 0.18); }
-    .loc-icon-wrap.icon-sky { background: rgba(2, 132, 199, 0.09); color: #0284c7; border: 1px solid rgba(2, 132, 199, 0.18); }
-    .loc-icon-wrap.icon-amber { background: rgba(217, 119, 6, 0.09); color: #d97706; border: 1px solid rgba(217, 119, 6, 0.18); }
-
-    .loc-stat-value {
-        font-size: 1.85rem; font-weight: 800; line-height: 1.15; color: #0f172a; margin-bottom: 0.15rem; letter-spacing: -0.02em;
-    }
-    .loc-stat-label {
-        font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; margin: 0;
-    }
-
-    /* GIS Map Command Card */
-    .gis-map-card {
-        background: #ffffff;
-        border: 1px solid rgba(226, 232, 240, 0.9);
-        border-radius: 20px;
-        box-shadow: 0 6px 24px -4px rgba(15, 23, 42, 0.05);
-        overflow: hidden;
-        margin-bottom: 2rem;
-    }
-    .gis-map-header {
-        padding: 1.2rem 1.5rem;
-        background: #ffffff;
-        border-bottom: 1px solid #f1f5f9;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-    .gis-header-left { display: flex; align-items: center; gap: 0.85rem; }
-    .gis-header-icon {
-        width: 44px; height: 44px; border-radius: 12px;
-        background: rgba(37, 99, 235, 0.08); color: #2563eb;
-        border: 1px solid rgba(37, 99, 235, 0.15);
-        display: flex; align-items: center; justify-content: center;
-        font-size: 1.35rem; flex-shrink: 0;
-    }
-    .gis-map-title { font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0 0 0.15rem 0; }
-    .gis-map-subtitle { font-size: 0.82rem; color: #64748b; margin: 0; }
-
-    .gis-map-canvas-wrap { position: relative; height: 520px; width: 100%; background: #f1f5f9; }
-    #locationsMap { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
-
-    /* Map Legend */
-    .map-floating-legend {
-        position: absolute; bottom: 20px; left: 20px; z-index: 1000;
-        background: rgba(255, 255, 255, 0.94);
-        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-        border: 1px solid rgba(226, 232, 240, 0.95);
-        border-radius: 12px; padding: 0.65rem 1rem;
-        box-shadow: 0 10px 25px -4px rgba(15, 23, 42, 0.15);
-        display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
-    }
-    .legend-item { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; font-weight: 600; color: #1e293b; }
-    .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-    .legend-dot.dot-active { background: #2563eb; box-shadow: 0 0 8px rgba(37, 99, 235, 0.5); }
-    .legend-dot.dot-reintegrated { background: #4f46e5; box-shadow: 0 0 8px rgba(79, 70, 229, 0.5); }
-    .legend-dot.dot-review { background: #d97706; box-shadow: 0 0 8px rgba(217, 119, 6, 0.5); }
-    .legend-dot.dot-inactive { background: #64748b; }
-
-    /* Leaflet Popups */
-    .leaflet-popup-content-wrapper {
-        background: #ffffff !important; border-radius: 14px !important;
-        box-shadow: 0 12px 30px -4px rgba(15, 23, 42, 0.22) !important;
-        border: 1px solid rgba(226, 232, 240, 0.9) !important; padding: 0 !important; overflow: hidden;
-    }
-    .leaflet-popup-content { margin: 0 !important; line-height: 1.4 !important; }
-    .gis-popup-card { padding: 1rem 1.15rem; min-width: 220px; }
-    .gis-popup-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; gap: 0.5rem; }
-    .gis-popup-name { font-size: 0.95rem; font-weight: 800; color: #0f172a; margin: 0; }
-    .gis-popup-badge { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; padding: 2px 8px; border-radius: 9999px; letter-spacing: 0.04em; white-space: nowrap; }
-    .gis-popup-badge.badge-active { background: rgba(37, 99, 235, 0.1); color: #1e40af; }
-    .gis-popup-badge.badge-reintegrated { background: rgba(79, 70, 229, 0.1); color: #4338ca; }
-    .gis-popup-badge.badge-review { background: rgba(217, 119, 6, 0.1); color: #b45309; }
-    .gis-popup-badge.badge-inactive { background: rgba(100, 116, 139, 0.1); color: #475569; }
-    .gis-popup-address { font-size: 0.8rem; color: #64748b; display: flex; align-items: flex-start; gap: 0.35rem; margin: 0; }
-
-    /* Municipality Directory */
-    .muni-directory-header {
-        display: flex; justify-content: space-between; align-items: center;
-        margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem;
-    }
-    .muni-directory-title { font-size: 1.25rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 0.5rem; margin: 0; }
-    .muni-search-box { position: relative; min-width: 280px; }
-    .muni-search-box input {
-        width: 100%; padding: 0.55rem 1rem 0.55rem 2.4rem;
-        background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px;
-        font-size: 0.85rem; color: #1e293b; outline: none; transition: all 0.2s ease;
-    }
-    .muni-search-box input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
-    .muni-search-box i { position: absolute; left: 0.85rem; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 1.1rem; }
-
-    .muni-card {
-        background: #ffffff; border: 1px solid rgba(226, 232, 240, 0.9);
-        border-radius: 18px; box-shadow: 0 4px 18px -2px rgba(15, 23, 42, 0.04);
-        margin-bottom: 1.5rem; overflow: hidden; transition: all 0.25s ease;
-    }
-    .muni-card:hover { box-shadow: 0 10px 28px -4px rgba(15, 23, 42, 0.08); border-color: rgba(37, 99, 235, 0.28); }
-    .muni-card-header {
-        padding: 1.25rem 1.5rem; background: #ffffff; border-bottom: 1px solid #f1f5f9;
-        display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;
-    }
-    .muni-name-wrap { display: flex; align-items: center; gap: 0.85rem; }
-    .muni-icon-seal {
-        width: 44px; height: 44px; border-radius: 12px;
-        background: rgba(37, 99, 235, 0.08); color: #2563eb;
-        border: 1px solid rgba(37, 99, 235, 0.15);
-        display: flex; align-items: center; justify-content: center; font-size: 1.35rem; flex-shrink: 0;
-    }
-    .muni-title { font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0 0 0.15rem 0; }
-    .muni-badge-count { font-size: 0.76rem; font-weight: 700; padding: 0.3rem 0.85rem; border-radius: 20px; background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
-
-    .muni-barangays-grid { padding: 1.25rem 1.5rem; }
-    .barangay-node-card {
-        background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px;
-        padding: 1.1rem 1.25rem; transition: all 0.22s ease;
-        text-decoration: none !important; display: flex; flex-direction: column;
-        justify-content: space-between; height: 100%; color: inherit !important;
-    }
-    .barangay-node-card:hover {
-        background: #ffffff; border-color: #2563eb; transform: translateY(-3px);
-        box-shadow: 0 10px 22px -3px rgba(37, 99, 235, 0.14); text-decoration: none !important; color: inherit !important;
-    }
-    .barangay-node-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.75rem; }
-    .barangay-node-name { font-size: 0.92rem; font-weight: 700; color: #0f172a !important; margin: 0; line-height: 1.35; text-decoration: none !important; transition: color 0.2s ease; }
-    .barangay-node-card:hover .barangay-node-name { color: #2563eb !important; }
-
-    .barangay-phase-badge {
-        font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 6px;
-        white-space: nowrap; text-transform: uppercase; letter-spacing: 0.02em; text-decoration: none !important;
-    }
-    .phase-p0 { background: #e2e8f0; color: #475569; }
-    .phase-p1 { background: rgba(2, 132, 199, 0.12); color: #0369a1; }
-    .phase-p2 { background: rgba(79, 70, 229, 0.12); color: #4338ca; }
-    .phase-p3 { background: rgba(37, 99, 235, 0.12); color: #1d4ed8; }
-    .phase-p4 { background: rgba(217, 119, 6, 0.12); color: #b45309; }
-    .phase-p5 { background: rgba(30, 58, 138, 0.15); color: #1e3a8a; }
-
-    .barangay-progress-bar-wrap { margin-top: 0.5rem; text-decoration: none !important; }
-    .barangay-progress-track { height: 6px; background: #e2e8f0; border-radius: 9999px; overflow: hidden; }
-    .barangay-progress-fill { height: 100%; border-radius: 9999px; background: linear-gradient(90deg, #2563eb, #4f46e5); transition: width 0.3s ease; }
-    .barangay-progress-label { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; color: #64748b; margin-top: 0.4rem; font-weight: 600; text-decoration: none !important; }
-</style>
-@endpush
-
 @section('content')
-<div class="locations-page-wrapper">
-    {{-- Top Operational Metrics --}}
-    <div class="row mb-4">
-        <div class="col-sm-6 col-lg-3 mb-3 mb-lg-0">
-            <div class="loc-stat-card stat-blue">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="loc-stat-value">{{ number_format($totalMunicipalities) }}</div>
-                        <div class="loc-stat-label">Municipalities</div>
-                    </div>
-                    <div class="loc-icon-wrap icon-blue">
+<div class="sa-dashboard-wrapper sa-dashboard-clean sa-dashboard-shield">
+    {{-- Executive Page Header --}}
+    <div class="sa-page-header">
+        <div>
+            <h1 class="sa-hero-title">RCSP Locations &amp; GIS Coverage</h1>
+            <p class="sa-hero-subtitle">Spatial distribution of geotagged Former Rebels and RCSP priority barangays across Davao del Sur</p>
+        </div>
+        <div class="sa-header-chips">
+            <span class="sa-header-chip">
+                <i class="mdi mdi-city-variant-outline"></i>
+                <strong>{{ number_format($totalMunicipalities) }}</strong>
+                <span>Municipalities</span>
+            </span>
+            <span class="sa-header-chip">
+                <i class="mdi mdi-map-marker-multiple"></i>
+                <strong>{{ number_format($totalBarangays) }}</strong>
+                <span>Barangays</span>
+            </span>
+            <span class="sa-header-chip">
+                <span class="sa-pulse-dot"></span>
+                <span>{{ number_format($totalBeneficiaries) }} Geotagged</span>
+            </span>
+        </div>
+    </div>
+
+    {{-- Top Operational Metrics (4 Pillars) --}}
+    <div class="sa-stat-grid">
+        <div class="sa-stat-card sa-card-accent-primary">
+            <div>
+                <div class="sa-stat-header">
+                    <div class="sa-stat-icon-wrap sa-icon-primary">
                         <i class="mdi mdi-city"></i>
                     </div>
+                    <span class="sa-stat-badge sa-badge-primary">Davao del Sur</span>
                 </div>
+                <div class="sa-stat-title">Municipalities</div>
+                <div class="sa-stat-number" style="color: var(--sa-primary);">{{ number_format($totalMunicipalities) }}</div>
+                <div class="sa-stat-hint">Covered local government units</div>
+            </div>
+            <div class="sa-stat-progress-bar">
+                <div class="sa-stat-progress-fill sa-fill-primary" style="width: {{ $totalMunicipalities > 0 ? 100 : 0 }}%;"></div>
             </div>
         </div>
 
-        <div class="col-sm-6 col-lg-3 mb-3 mb-lg-0">
-            <div class="loc-stat-card stat-indigo">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="loc-stat-value">{{ number_format($totalBarangays) }}</div>
-                        <div class="loc-stat-label">RCSP Priority Barangays</div>
-                    </div>
-                    <div class="loc-icon-wrap icon-indigo">
+        <div class="sa-stat-card sa-card-accent-royal">
+            <div>
+                <div class="sa-stat-header">
+                    <div class="sa-stat-icon-wrap sa-icon-royal">
                         <i class="mdi mdi-map-marker-multiple"></i>
                     </div>
+                    <span class="sa-stat-badge sa-badge-royal">{{ $avgOverallProgress }}% avg</span>
                 </div>
+                <div class="sa-stat-title">RCSP Priority Barangays</div>
+                <div class="sa-stat-number" style="color: var(--sa-royal);">{{ number_format($totalBarangays) }}</div>
+                <div class="sa-stat-hint">Average phase completion across LGUs</div>
+            </div>
+            <div class="sa-stat-progress-bar">
+                <div class="sa-stat-progress-fill sa-fill-royal" style="width: {{ $avgOverallProgress }}%;"></div>
             </div>
         </div>
 
-        <div class="col-sm-6 col-lg-3 mb-3 mb-lg-0">
-            <div class="loc-stat-card stat-sky">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="loc-stat-value">{{ number_format($totalBeneficiaries) }}</div>
-                        <div class="loc-stat-label">Mapped Beneficiaries</div>
-                    </div>
-                    <div class="loc-icon-wrap icon-sky">
+        <div class="sa-stat-card sa-card-accent-sky">
+            <div>
+                <div class="sa-stat-header">
+                    <div class="sa-stat-icon-wrap sa-icon-sky">
                         <i class="mdi mdi-account-group"></i>
                     </div>
+                    <span class="sa-stat-badge sa-badge-sky">GIS Markers</span>
                 </div>
+                <div class="sa-stat-title">Mapped Beneficiaries</div>
+                <div class="sa-stat-number" style="color: var(--sa-sky);">{{ number_format($totalBeneficiaries) }}</div>
+                <div class="sa-stat-hint">With recorded placement coordinates</div>
+            </div>
+            <div class="sa-stat-progress-bar">
+                <div class="sa-stat-progress-fill sa-fill-sky" style="width: {{ $totalBeneficiaries > 0 ? 100 : 0 }}%;"></div>
             </div>
         </div>
 
-        <div class="col-sm-6 col-lg-3 mb-3 mb-lg-0">
-            <div class="loc-stat-card stat-amber">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="loc-stat-value">{{ number_format($statusCounts['Active'] + $statusCounts['Reintegrated']) }}</div>
-                        <div class="loc-stat-label">Active &bull; Reintegrated</div>
+        <div class="sa-stat-card sa-card-accent-amber">
+            <div>
+                <div class="sa-stat-header">
+                    <div class="sa-stat-icon-wrap sa-icon-amber">
+                        <i class="mdi mdi-shield-check-outline"></i>
                     </div>
-                    <div class="loc-icon-wrap icon-amber">
-                        <i class="mdi mdi-shield-check"></i>
-                    </div>
+                    <span class="sa-stat-badge sa-badge-amber">{{ $activePct }}% of mapped</span>
                 </div>
+                <div class="sa-stat-title">Active &amp; Reintegrated</div>
+                <div class="sa-stat-number" style="color: var(--sa-amber);">{{ number_format($activeReintegrated) }}</div>
+                <div class="sa-stat-hint">{{ $statusCounts['Active'] }} active &middot; {{ $statusCounts['Reintegrated'] }} reintegrated</div>
+            </div>
+            <div class="sa-stat-progress-bar">
+                <div class="sa-stat-progress-fill sa-fill-amber" style="width: {{ $activePct }}%;"></div>
             </div>
         </div>
     </div>
 
-    {{-- GIS Operational Map Command Card --}}
-    <div class="gis-map-card">
-        <div class="gis-map-header">
-            <div class="gis-header-left">
-                <div class="gis-header-icon">
+    {{-- GIS Operational Map Card --}}
+    <div class="sa-card">
+        <div class="sa-card-header">
+            <div class="sa-card-header-left">
+                <div class="sa-card-header-icon">
                     <i class="mdi mdi-crosshairs-gps"></i>
                 </div>
                 <div>
-                    <h4 class="gis-map-title">Geographic Information System (GIS) Monitoring</h4>
-                    <p class="gis-map-subtitle">Live spatial distribution of geotagged Former Rebels and RCSP priority operational areas.</p>
+                    <h3 class="sa-card-title">Geographic Information System (GIS) Monitoring</h3>
+                    <p class="sa-card-subtitle">Live spatial distribution of geotagged Former Rebels and operational areas</p>
                 </div>
             </div>
-            <div class="gis-map-controls">
-                <button type="button" class="btn btn-sm btn-outline-secondary bg-white px-3" id="btnResetMap" style="border-radius: 8px; font-weight: 600;">
-                    <i class="mdi mdi-refresh mr-1"></i> Reset View
-                </button>
-            </div>
+            <button type="button" class="sa-btn-clear" id="btnResetMap">
+                <i class="mdi mdi-refresh"></i>
+                <span>Reset View</span>
+            </button>
         </div>
+        <div class="sa-card-body">
+            <div class="gis-map-canvas-wrap">
+                <div id="locationsMap"></div>
 
-        <div class="gis-map-canvas-wrap">
-            <div id="locationsMap"></div>
-
-            {{-- Floating Glassmorphic Map Legend --}}
-            <div class="map-floating-legend">
-                <div class="legend-item">
-                    <span class="legend-dot dot-active"></span>
-                    <span>Active ({{ $statusCounts['Active'] }})</span>
-                </div>
-                <div class="legend-item">
-                    <span class="legend-dot dot-reintegrated"></span>
-                    <span>Reintegrated ({{ $statusCounts['Reintegrated'] }})</span>
-                </div>
-                <div class="legend-item">
-                    <span class="legend-dot dot-review"></span>
-                    <span>Under Review ({{ $statusCounts['Under Review'] }})</span>
-                </div>
-                <div class="legend-item">
-                    <span class="legend-dot dot-inactive"></span>
-                    <span>Inactive ({{ $statusCounts['Inactive'] }})</span>
+                {{-- Floating Map Legend --}}
+                <div class="map-floating-legend">
+                    <div class="gis-legend-item">
+                        <span class="gis-legend-dot dot-active"></span>
+                        <span>Active ({{ $statusCounts['Active'] }})</span>
+                    </div>
+                    <div class="gis-legend-item">
+                        <span class="gis-legend-dot dot-reintegrated"></span>
+                        <span>Reintegrated ({{ $statusCounts['Reintegrated'] }})</span>
+                    </div>
+                    <div class="gis-legend-item">
+                        <span class="gis-legend-dot dot-review"></span>
+                        <span>Under Review ({{ $statusCounts['Under Review'] }})</span>
+                    </div>
+                    <div class="gis-legend-item">
+                        <span class="gis-legend-dot dot-inactive"></span>
+                        <span>Inactive ({{ $statusCounts['Inactive'] }})</span>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    {{-- Municipality & RCSP Barangay Directory --}}
-    <div class="muni-directory-section">
-        <div class="muni-directory-header">
-            <div>
-                <h3 class="muni-directory-title">
-                    <i class="mdi mdi-home-map-marker" style="color: #2563eb;"></i>
-                    Municipality &amp; Priority Barangay Coverage
-                </h3>
-                <p class="text-muted small mb-0">Operational implementation phase progress across covered local government units.</p>
+    {{-- Municipality & RCSP Barangay Directory Card --}}
+    <div class="sa-card mb-0">
+        <div class="sa-card-header">
+            <div class="sa-card-header-left">
+                <div class="sa-card-header-icon" style="background: var(--sa-amber-light); color: var(--sa-amber); border-color: rgba(248, 160, 0, 0.24);">
+                    <i class="mdi mdi-home-map-marker"></i>
+                </div>
+                <div>
+                    <h3 class="sa-card-title">Municipality &amp; Priority Barangay Coverage</h3>
+                    <p class="sa-card-subtitle">Operational implementation phase progress across covered local government units</p>
+                </div>
             </div>
-            <div class="muni-search-box">
+            <div class="sa-search-box" style="width: 300px;">
                 <i class="mdi mdi-magnify"></i>
                 <input type="text" id="muniFilterInput" placeholder="Filter municipality or barangay..." autocomplete="off">
             </div>
         </div>
 
-        <div id="muniCardsContainer">
-            @forelse ($municipalities as $m)
-                @php
-                    $bCount = $m['barangays']->count();
-                    $avgProgress = $bCount > 0 ? round($m['barangays']->avg('progress')) : 0;
-                @endphp
-                <div class="muni-card muni-search-item" data-search-text="{{ strtolower($m['name'] . ' ' . $m['barangays']->pluck('barangay.name')->implode(' ')) }}">
-                    <div class="muni-card-header">
-                        <div class="muni-name-wrap">
-                            <div class="muni-icon-seal">
-                                <i class="mdi mdi-city-variant-outline"></i>
-                            </div>
-                            <div>
-                                <h4 class="muni-title">{{ $m['name'] }}</h4>
-                                <span class="text-muted small">Davao del Sur &bull; {{ $bCount }} Priority {{ Str::plural('Barangay', $bCount) }}</span>
-                            </div>
-                        </div>
-                        <div class="d-flex align-items-center" style="gap: 0.75rem;">
-                            <div class="text-right d-none d-sm-block">
-                                <div class="small font-weight-bold text-dark">{{ $avgProgress }}% Average RCSP Completion</div>
-                                <div class="progress" style="height: 6px; width: 140px; border-radius: 9999px; background: #e2e8f0;">
-                                    <div class="progress-bar" style="width: {{ $avgProgress }}%; background: linear-gradient(90deg, #2563eb, #4f46e5); border-radius: 9999px;"></div>
+        <div class="sa-card-body">
+            <div class="loc-muni-list" id="muniCardsContainer">
+                @forelse ($municipalities as $m)
+                    @php
+                        $bCount = $m['barangays']->count();
+                        $avgProgress = $bCount > 0 ? round($m['barangays']->avg('progress')) : 0;
+                        $sealFile = $seals[$m['name']] ?? null;
+                    @endphp
+                    <div class="loc-muni-block muni-search-item" data-search-text="{{ strtolower($m['name'] . ' ' . $m['barangays']->pluck('barangay.name')->implode(' ')) }}">
+                        <div class="loc-muni-header">
+                            <div class="loc-muni-name-wrap">
+                                <div class="loc-muni-seal">
+                                    @if ($sealFile)
+                                        <img src="{{ asset('assets/LGUS/'.$sealFile) }}"
+                                             alt="{{ $m['name'] }}"
+                                             onerror="this.style.display='none';this.parentElement.innerHTML='<i class=\'mdi mdi-city-variant-outline\'></i>';">
+                                    @else
+                                        <i class="mdi mdi-city-variant-outline"></i>
+                                    @endif
+                                </div>
+                                <div>
+                                    <h4 class="loc-muni-title">{{ $m['name'] }}</h4>
+                                    <div class="loc-muni-sub">Davao del Sur &middot; {{ $bCount }} Priority {{ Str::plural('Barangay', $bCount) }}</div>
                                 </div>
                             </div>
-                            <span class="muni-badge-count">{{ $bCount }} {{ Str::plural('Barangay', $bCount) }}</span>
+                            <div class="loc-muni-progress-wrap">
+                                <div class="loc-muni-avg-box d-none d-sm-block">
+                                    <div class="loc-muni-avg-label">{{ $avgProgress }}% Average Completion</div>
+                                    <div class="sa-mini-progress-track">
+                                        <div class="sa-mini-progress-fill" style="width: {{ $avgProgress }}%;"></div>
+                                    </div>
+                                </div>
+                                <span class="sa-stat-badge sa-badge-primary">{{ $bCount }} {{ Str::plural('Barangay', $bCount) }}</span>
+                            </div>
                         </div>
-                    </div>
 
-                    <div class="muni-barangays-grid">
-                        <div class="row">
+                        <div class="loc-barangays-grid">
                             @foreach ($m['barangays'] as $b)
                                 @php
                                     $bName = $b->barangay?->name ?? 'Barangay #'.$b->barangay_id;
@@ -366,7 +255,7 @@
                                     $progress = $b->progress ?? 0;
                                     $phaseLabel = match((int)$phase) {
                                         0 => 'P0 · Immersion',
-                                        1 => 'P1 · Needs Assessment',
+                                        1 => 'P1 · Assessment',
                                         2 => 'P2 · Formulation',
                                         3 => 'P3 · Implementation',
                                         4 => 'P4 · Monitoring',
@@ -375,34 +264,38 @@
                                     };
                                     $phaseClass = 'phase-p' . min(5, max(0, (int)$phase));
                                 @endphp
-                                <div class="col-xl-3 col-lg-4 col-md-6 col-12 mb-3">
-                                    <a href="{{ route('admin.rcsp.show', $b->id) }}" class="barangay-node-card">
-                                        <div>
-                                            <div class="barangay-node-top">
-                                                <h5 class="barangay-node-name">{{ $bName }}</h5>
-                                                <span class="barangay-phase-badge {{ $phaseClass }}">{{ $phaseLabel }}</span>
-                                            </div>
+                                <a href="{{ route('admin.rcsp.show', $b->id) }}" class="barangay-node-card">
+                                    <div class="barangay-node-top">
+                                        <h5 class="barangay-node-name">{{ $bName }}</h5>
+                                        <span class="barangay-phase-badge {{ $phaseClass }}">{{ $phaseLabel }}</span>
+                                    </div>
+                                    <div>
+                                        <div class="sa-mini-progress-track">
+                                            <div class="sa-mini-progress-fill" style="width: {{ $progress }}%;"></div>
                                         </div>
-                                        <div class="barangay-progress-bar-wrap">
-                                            <div class="barangay-progress-track">
-                                                <div class="barangay-progress-fill" style="width: {{ $progress }}%;"></div>
-                                            </div>
-                                            <div class="barangay-progress-label">
-                                                <span>Phase {{ $phase }}/5</span>
-                                                <span class="font-weight-bold">{{ $progress }}% Complete</span>
-                                            </div>
+                                        <div class="barangay-progress-label">
+                                            <span>Phase {{ $phase }}/5</span>
+                                            <span>{{ $progress }}% Complete</span>
                                         </div>
-                                    </a>
-                                </div>
+                                    </div>
+                                </a>
                             @endforeach
                         </div>
                     </div>
-                </div>
-            @empty
-                <div class="card p-5 text-center">
-                    <p class="text-muted mb-0">No RCSP locations currently assigned.</p>
-                </div>
-            @endforelse
+                @empty
+                    <div class="sa-empty-state">
+                        <div class="sa-empty-icon"><i class="mdi mdi-map-marker-off"></i></div>
+                        <div class="sa-empty-title">No RCSP Locations Assigned</div>
+                        <p class="sa-empty-subtitle">No RCSP priority barangays are currently registered in the system.</p>
+                    </div>
+                @endforelse
+            </div>
+
+            <div class="sa-empty-state d-none" id="muniEmptyState">
+                <div class="sa-empty-icon"><i class="mdi mdi-magnify"></i></div>
+                <div class="sa-empty-title">No Matching Municipalities or Barangays</div>
+                <p class="sa-empty-subtitle">Try another municipality or barangay name.</p>
+            </div>
         </div>
     </div>
 </div>
@@ -412,6 +305,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (function () {
+    if (typeof L === 'undefined') return;
+
     const map = L.map('locationsMap', { zoomControl: false }).setView([6.7497, 125.3572], 10);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
@@ -422,11 +317,18 @@
 
     setTimeout(() => map.invalidateSize(), 250);
 
+    const escapeHtml = (value) => String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
     const points = @json($frPoints);
     const colors = {
-        'Active': '#2563eb',
-        'Reintegrated': '#4f46e5',
-        'Under Review': '#d97706',
+        'Active': '#002858',
+        'Reintegrated': '#0b4da2',
+        'Under Review': '#f8a000',
         'Inactive': '#64748b'
     };
 
@@ -441,29 +343,29 @@
 
     points.forEach(p => {
         const st = p.status || 'Active';
-        const c = colors[st] || '#2563eb';
+        const c = colors[st] || '#002858';
         const badgeCls = badgeClasses[st] || 'badge-active';
 
         const marker = L.circleMarker([p.lat, p.lng], {
             radius: 7,
             color: '#ffffff',
             fillColor: c,
-            fillOpacity: 0.9,
+            fillOpacity: 0.92,
             weight: 2
         });
 
         const popupContent = `
             <div class="gis-popup-card">
                 <div class="gis-popup-header">
-                    <span class="gis-popup-name">${p.name}</span>
-                    <span class="gis-popup-badge ${badgeCls}">${st}</span>
+                    <span class="gis-popup-name">${escapeHtml(p.name)}</span>
+                    <span class="gis-popup-badge ${badgeCls}">${escapeHtml(st)}</span>
                 </div>
                 <p class="gis-popup-address">
-                    <i class="mdi mdi-map-marker" style="color: #2563eb; font-size: 1rem;"></i>
-                    ${p.address || 'Location Coordinates Logged'}
+                    <i class="mdi mdi-map-marker" style="color: #0b4da2; font-size: 1rem;"></i>
+                    <span>${escapeHtml(p.address || 'Location Coordinates Logged')}</span>
                 </p>
-                <div class="mt-2 pt-2 border-top text-muted" style="font-size: 0.7rem;">
-                    Lat: ${p.lat.toFixed(5)} &bull; Lng: ${p.lng.toFixed(5)}
+                <div class="gis-popup-coords">
+                    Lat: ${Number(p.lat).toFixed(5)} &bull; Lng: ${Number(p.lng).toFixed(5)}
                 </div>
             </div>
         `;
@@ -476,29 +378,36 @@
         map.fitBounds(bounds, { padding: [50, 50] });
     }
 
-    // Reset Map View Button
     const btnReset = document.getElementById('btnResetMap');
-    if (btnReset && bounds.length) {
+    if (btnReset) {
         btnReset.addEventListener('click', () => {
-            map.fitBounds(bounds, { padding: [50, 50] });
+            if (bounds.length) {
+                map.fitBounds(bounds, { padding: [50, 50] });
+            } else {
+                map.setView([6.7497, 125.3572], 10);
+            }
         });
     }
 
-    // Client-side search filter for municipalities and barangays
     const filterInput = document.getElementById('muniFilterInput');
     const searchItems = document.querySelectorAll('.muni-search-item');
+    const emptyState = document.getElementById('muniEmptyState');
 
     if (filterInput) {
-        filterInput.addEventListener('input', function(e) {
+        filterInput.addEventListener('input', function (e) {
             const term = e.target.value.toLowerCase().trim();
-            searchItems.forEach(function(item) {
+            let visible = 0;
+
+            searchItems.forEach(function (item) {
                 const text = item.getAttribute('data-search-text') || '';
-                if (!term || text.includes(term)) {
-                    item.style.display = '';
-                } else {
-                    item.style.display = 'none';
-                }
+                const match = !term || text.includes(term);
+                item.classList.toggle('d-none', !match);
+                if (match) visible++;
             });
+
+            if (emptyState) {
+                emptyState.classList.toggle('d-none', visible > 0 || searchItems.length === 0);
+            }
         });
     }
 })();

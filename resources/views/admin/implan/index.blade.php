@@ -1,4 +1,4 @@
-@extends('layouts.skydash-h')
+@extends('layouts.skydash-v')
 @section('title', 'IMPLAN')
 @section('heading', 'Implementation Plans')
 

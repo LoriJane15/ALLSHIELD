@@ -33,7 +33,23 @@ class RcspBarangayController extends Controller
             ->whereNotIn('id', $usedIds)
             ->orderBy('name')->get();
 
-        return view('lgu.rcsp.index', compact('rcspBarangays', 'available'));
+        $totals = RcspBarangay::query()
+            ->when($muniId, fn ($q) => $q->where('municipality_id', $muniId))
+            ->selectRaw('COUNT(*) as enrolled')
+            ->selectRaw('SUM(CASE WHEN current_phase = 0 THEN 1 ELSE 0 END) as not_started')
+            ->selectRaw('SUM(CASE WHEN current_phase BETWEEN 1 AND 4 THEN 1 ELSE 0 END) as ongoing')
+            ->selectRaw('SUM(CASE WHEN current_phase >= 5 THEN 1 ELSE 0 END) as completed')
+            ->first();
+
+        $summary = [
+            'enrolled' => (int) ($totals->enrolled ?? 0),
+            'not_started' => (int) ($totals->not_started ?? 0),
+            'ongoing' => (int) ($totals->ongoing ?? 0),
+            'completed' => (int) ($totals->completed ?? 0),
+            'available' => $available->count(),
+        ];
+
+        return view('lgu.rcsp.index', compact('rcspBarangays', 'available', 'summary'));
     }
 
     public function store(StoreRcspBarangayRequest $request, RcspWorkflowService $workflow): RedirectResponse

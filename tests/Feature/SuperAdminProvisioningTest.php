@@ -446,6 +446,39 @@ class SuperAdminProvisioningTest extends TestCase
             ->assertSee('role=admin', false);
     }
 
+    public function test_user_directory_defaults_to_ten_per_page_and_honors_allowed_per_page_values(): void
+    {
+        $superAdmin = User::factory()->role('super_admin')->create();
+        User::factory()->count(15)->role('admin')->sequence(
+            fn ($sequence): array => [
+                'name' => 'Directory Page User '.str_pad((string) $sequence->index, 2, '0', STR_PAD_LEFT),
+            ]
+        )->create();
+
+        // 16 total users with default 10/page -> Page 1 shows 10 rows and links to page 2.
+        $this->actingAs($superAdmin)
+            ->get(route('super_admin.users.index'))
+            ->assertOk()
+            ->assertSee('Showing')
+            ->assertSee('page=2', false);
+
+        // Selecting 15/page preserves per_page=15 in page=2 links.
+        $this->get(route('super_admin.users.index', ['per_page' => 15]))
+            ->assertOk()
+            ->assertSee('per_page=15', false)
+            ->assertSee('page=2', false);
+
+        // Selecting 25/page fits all 16 users on page 1.
+        $this->get(route('super_admin.users.index', ['per_page' => 25]))
+            ->assertOk()
+            ->assertDontSee('page=2', false);
+
+        // Arbitrary invalid per_page falls back to default 10/page.
+        $this->get(route('super_admin.users.index', ['per_page' => 999]))
+            ->assertOk()
+            ->assertSee('page=2', false);
+    }
+
     public function test_failed_create_validation_reopens_the_add_modal(): void
     {
         $superAdmin = User::factory()->role('super_admin')->create();

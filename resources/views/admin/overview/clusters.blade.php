@@ -1,6 +1,11 @@
-@extends('layouts.skydash-h')
+@extends('layouts.skydash-v')
 @section('title', 'Clusters')
 @section('heading', 'SHIELD Clusters')
+
+@push('styles')
+<link rel="stylesheet" href="{{ asset('assets/css/superadmin-dashboard.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/clusters-overview.css') }}">
+@endpush
 
 @php
     $clustersConfig = config('shield_clusters') ?? [];
@@ -80,185 +85,289 @@
             'desc'     => 'Disseminates verified information, public advocacy campaigns, and peace narratives nationwide.',
         ],
     ];
+
+    $totalImplans = (int) ($rollup['total'] ?? 0);
+    $verifiedImplans = (int) ($rollup['verified'] ?? 0);
+    $ongoingImplans = (int) ($rollup['ongoing'] ?? 0);
+    $pendingImplans = (int) ($rollup['for_verification'] ?? 0);
+
+    $verifiedPct = $totalImplans > 0 ? round(($verifiedImplans / $totalImplans) * 100) : 0;
+    $ongoingPct = $totalImplans > 0 ? round(($ongoingImplans / $totalImplans) * 100) : 0;
+    $pendingPct = $totalImplans > 0 ? round(($pendingImplans / $totalImplans) * 100) : 0;
 @endphp
 
 @section('content')
-<div class="clusters-overview-wrapper">
-    {{-- Top Metric Summary Cards --}}
-    <div class="row mb-4">
-        @php
-            $metrics = [
-                ['label' => 'Total IMPLANs', 'val' => $rollup['total'], 'icon' => 'mdi-file-document-box-multiple', 'class' => 'stat-primary', 'iconClass' => 'icon-primary'],
-                ['label' => 'Verified IMPLANs', 'val' => $rollup['verified'], 'icon' => 'mdi-shield-check', 'class' => 'stat-indigo', 'iconClass' => 'icon-indigo'],
-                ['label' => 'Ongoing Execution', 'val' => $rollup['ongoing'], 'icon' => 'mdi-progress-clock', 'class' => 'stat-sky', 'iconClass' => 'icon-sky'],
-                ['label' => 'For Verification', 'val' => $rollup['for_verification'], 'icon' => 'mdi-alert-circle-outline', 'class' => 'stat-amber', 'iconClass' => 'icon-amber'],
-            ];
-        @endphp
+<div class="sa-dashboard-wrapper sa-dashboard-clean sa-dashboard-shield">
+    {{-- Executive Header --}}
+    <div class="sa-page-header">
+        <div>
+            <h1 class="sa-hero-title">12 Inter-Agency Clusters</h1>
+            <p class="sa-hero-subtitle">Whole-of-Nation coordination across Katuparan Center's specialized ELCAC clusters and member agencies</p>
+        </div>
+        <div class="sa-header-chips">
+            <span class="sa-header-chip">
+                <i class="mdi mdi-view-grid"></i>
+                <strong>{{ count($wheel) }}</strong>
+                <span>Clusters</span>
+            </span>
+            <a href="{{ route('admin.implan.index') }}" class="sa-header-chip">
+                <i class="mdi mdi-clipboard-text-outline"></i>
+                <strong>{{ number_format($totalImplans) }}</strong>
+                <span>IMPLANs</span>
+            </a>
+            <span class="sa-header-chip">
+                <span class="sa-pulse-dot"></span>
+                <span>National Plan ELCAC</span>
+            </span>
+        </div>
+    </div>
 
-        @foreach ($metrics as $m)
-            <div class="col-sm-6 col-lg-3 mb-3 mb-lg-0">
-                <div class="cluster-stat-card {{ $m['class'] }}">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <div class="stat-value">{{ number_format($m['val']) }}</div>
-                            <div class="stat-label">{{ $m['label'] }}</div>
+    {{-- Top Executive Metric Cards (4 Pillars) --}}
+    <div class="sa-stat-grid">
+        <div class="sa-stat-card sa-card-accent-primary">
+            <div>
+                <div class="sa-stat-header">
+                    <div class="sa-stat-icon-wrap sa-icon-primary">
+                        <i class="mdi mdi-file-document-box-multiple-outline"></i>
+                    </div>
+                    <span class="sa-stat-badge sa-badge-primary">All clusters</span>
+                </div>
+                <div class="sa-stat-title">Total IMPLANs</div>
+                <div class="sa-stat-number" style="color: var(--sa-primary);">{{ number_format($totalImplans) }}</div>
+                <div class="sa-stat-hint">Harmonized across {{ count($wheel) }} clusters</div>
+            </div>
+            <div class="sa-stat-progress-bar">
+                <div class="sa-stat-progress-fill sa-fill-primary" style="width: {{ $totalImplans > 0 ? 100 : 0 }}%;"></div>
+            </div>
+        </div>
+
+        <div class="sa-stat-card sa-card-accent-royal">
+            <div>
+                <div class="sa-stat-header">
+                    <div class="sa-stat-icon-wrap sa-icon-royal">
+                        <i class="mdi mdi-shield-check-outline"></i>
+                    </div>
+                    <span class="sa-stat-badge sa-badge-royal">{{ $verifiedPct }}% verified</span>
+                </div>
+                <div class="sa-stat-title">Verified IMPLANs</div>
+                <div class="sa-stat-number" style="color: var(--sa-royal);">{{ number_format($verifiedImplans) }}</div>
+                <div class="sa-stat-hint">Confirmed implementation plans</div>
+            </div>
+            <div class="sa-stat-progress-bar">
+                <div class="sa-stat-progress-fill sa-fill-royal" style="width: {{ $verifiedPct }}%;"></div>
+            </div>
+        </div>
+
+        <div class="sa-stat-card sa-card-accent-sky">
+            <div>
+                <div class="sa-stat-header">
+                    <div class="sa-stat-icon-wrap sa-icon-sky">
+                        <i class="mdi mdi-progress-clock"></i>
+                    </div>
+                    <span class="sa-stat-badge sa-badge-sky">{{ $ongoingPct }}% active</span>
+                </div>
+                <div class="sa-stat-title">Ongoing Execution</div>
+                <div class="sa-stat-number" style="color: var(--sa-sky);">{{ number_format($ongoingImplans) }}</div>
+                <div class="sa-stat-hint">Active inter-agency programs</div>
+            </div>
+            <div class="sa-stat-progress-bar">
+                <div class="sa-stat-progress-fill sa-fill-sky" style="width: {{ $ongoingPct }}%;"></div>
+            </div>
+        </div>
+
+        <div class="sa-stat-card sa-card-accent-amber">
+            <div>
+                <div class="sa-stat-header">
+                    <div class="sa-stat-icon-wrap sa-icon-amber">
+                        <i class="mdi mdi-alert-circle-outline"></i>
+                    </div>
+                    <span class="sa-stat-badge sa-badge-amber">{{ $pendingPct }}% queue</span>
+                </div>
+                <div class="sa-stat-title">For Verification</div>
+                <div class="sa-stat-number" style="color: var(--sa-amber);">{{ number_format($pendingImplans) }}</div>
+                <div class="sa-stat-hint">Awaiting verification review</div>
+            </div>
+            <div class="sa-stat-progress-bar">
+                <div class="sa-stat-progress-fill sa-fill-amber" style="width: {{ $pendingPct }}%;"></div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Main Clusters Workspace Card --}}
+    <div class="sa-card mb-0">
+        <div class="sa-card-header">
+            <div class="sa-card-header-left">
+                <div class="sa-card-header-icon">
+                    <i class="mdi mdi-domain"></i>
+                </div>
+                <div>
+                    <h3 class="sa-card-title">Cluster Directory &amp; Ecosystem</h3>
+                    <p class="sa-card-subtitle">Browse cluster mandates, member agencies, or explore the 12-cluster ecosystem wheel</p>
+                </div>
+            </div>
+            <div class="cluster-view-tabs" role="tablist" aria-label="Cluster view mode">
+                <button type="button" class="cluster-view-tab is-active" data-cluster-tab="directory" aria-selected="true">
+                    <i class="mdi mdi-view-grid"></i>
+                    <span>Directory (12)</span>
+                </button>
+                <button type="button" class="cluster-view-tab" data-cluster-tab="orbital" aria-selected="false">
+                    <i class="mdi mdi-radar"></i>
+                    <span>Orbital Ecosystem</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="sa-card-body">
+            {{-- Panel 1: Cluster Directory (Default) --}}
+            <div data-cluster-panel="directory">
+                <div class="cluster-toolbar">
+                    <div class="sa-search-box" style="width: 340px;">
+                        <i class="mdi mdi-magnify"></i>
+                        <input type="text" id="clusterFilterInput" placeholder="Filter clusters by name, agency, or mandate..." autocomplete="off">
+                    </div>
+                    <span class="cluster-count-note" id="clusterMatchCount">Showing {{ count($wheel) }} of {{ count($wheel) }} clusters</span>
+                </div>
+
+                <div class="cluster-cards-grid" id="clusterGridContainer">
+                    @foreach ($wheel as $slug => $data)
+                        @php
+                            $agencies = $clustersConfig[$slug]['agencies'] ?? [];
+                            $agencyCount = count($agencies);
+                            $agencyAcronyms = collect($agencies)->pluck('acro')->filter()->values();
+                            $searchTokens = strtolower(
+                                $data['fullName'] . ' ' . $data['name'] . ' ' . $data['desc'] . ' ' . $agencyAcronyms->implode(' ')
+                            );
+                        @endphp
+                        <div class="cluster-grid-item" data-cluster-name="{{ $searchTokens }}">
+                            <a href="{{ route('admin.clusters.show', $slug) }}" class="cluster-directory-card">
+                                <div class="cluster-card-top">
+                                    <div class="cluster-card-emblem">
+                                        <img src="{{ asset('assets/img/cluster/'.$data['img']) }}" alt="{{ $data['name'] }}">
+                                    </div>
+                                    <div class="cluster-card-title-wrap">
+                                        <h4 class="cluster-card-name" title="{{ $data['fullName'] }}">{{ $data['name'] }}</h4>
+                                        <span class="cluster-agency-pill">
+                                            <i class="mdi mdi-bank"></i> {{ $agencyCount }} {{ Str::plural('Agency', $agencyCount) }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <p class="cluster-card-desc">{{ $data['desc'] }}</p>
+
+                                @if ($agencyAcronyms->isNotEmpty())
+                                    <div class="cluster-agency-preview">
+                                        @foreach ($agencyAcronyms->take(4) as $acro)
+                                            <span class="cluster-agency-chip">{{ $acro }}</span>
+                                        @endforeach
+                                        @if ($agencyAcronyms->count() > 4)
+                                            <span class="cluster-agency-chip is-more">+{{ $agencyAcronyms->count() - 4 }}</span>
+                                        @endif
+                                    </div>
+                                @endif
+
+                                <div class="cluster-card-footer">
+                                    <span>View Cluster Profile</span>
+                                    <i class="mdi mdi-arrow-right"></i>
+                                </div>
+                            </a>
                         </div>
-                        <div class="stat-icon-wrap {{ $m['iconClass'] }}">
-                            <i class="mdi {{ $m['icon'] }}"></i>
-                        </div>
+                    @endforeach
+                </div>
+
+                <div class="sa-empty-state d-none" id="clusterEmptyState">
+                    <div class="sa-empty-icon"><i class="mdi mdi-domain"></i></div>
+                    <div class="sa-empty-title">No Matching Clusters</div>
+                    <p class="sa-empty-subtitle">Try another keyword, cluster name, or agency acronym.</p>
+                </div>
+            </div>
+
+            {{-- Panel 2: Orbital Ecosystem Wheel --}}
+            <div data-cluster-panel="orbital" class="d-none">
+                <div class="orbital-stage-card" id="orbitalView">
+                    <div class="orbital-radar-ring ring-outer"></div>
+                    <div class="orbital-radar-ring ring-track"></div>
+                    <div class="orbital-radar-ring ring-inner"></div>
+
+                    <div class="central-hub" title="Katuparan Center">
+                        <img src="{{ asset('landing/img/allshield_crest_center.png') }}" alt="ALLSHIELD Crest">
+                    </div>
+
+                    <div class="orbit-nodes-container">
+                        @foreach ($wheel as $slug => $data)
+                            @php
+                                $agencyCount = isset($clustersConfig[$slug]['agencies']) ? count($clustersConfig[$slug]['agencies']) : 0;
+                            @endphp
+                            <div class="orbit-node" style="--i: {{ $loop->index }};" title="{{ $data['fullName'] }}">
+                                <a href="{{ route('admin.clusters.show', $slug) }}">
+                                    <img src="{{ asset('assets/img/cluster/'.$data['img']) }}" alt="{{ $data['name'] }}">
+                                    <div class="orbit-node-tooltip">
+                                        {{ $data['name'] }}
+                                        @if ($agencyCount > 0)
+                                            &bull; {{ $agencyCount }} {{ Str::plural('Agency', $agencyCount) }}
+                                        @endif
+                                    </div>
+                                </a>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <div class="orbital-stage-caption">
+                        <span class="orbital-stage-hint">
+                            <i class="mdi mdi-cursor-default-click-outline"></i>
+                            Select any cluster emblem to open its agency roster
+                        </span>
                     </div>
                 </div>
             </div>
-        @endforeach
-    </div>
-
-    {{-- Executive Header --}}
-    <div class="clusters-hero-header">
-        <div class="cluster-eyebrow-badge">
-            <i class="mdi mdi-view-dashboard-outline"></i> Whole-of-Nation Approach
-        </div>
-        <h1 class="cluster-hero-title">
-            12 Clusters of <span class="highlight-gold">Katuparan Center</span>
-        </h1>
-        <p class="cluster-hero-subtitle">
-            The Katuparan Center harmonizes 12 dedicated inter-agency clusters, orchestrating national and local government agencies into a unified front for peace, community development, and sustainable reintegration.
-        </p>
-
-        {{-- Section Quick Navigation --}}
-        <div class="view-mode-nav">
-            <a href="#orbitalView" class="view-mode-btn active" id="btnOrbitalView">
-                <i class="mdi mdi-radar"></i> Orbital Ecosystem View
-            </a>
-            <a href="#directoryView" class="view-mode-btn" id="btnDirectoryView">
-                <i class="mdi mdi-view-grid"></i> Cluster Directory (12)
-            </a>
-        </div>
-    </div>
-
-    {{-- Interactive Orbital Wheel Canvas --}}
-    <div class="orbital-stage-card" id="orbitalView">
-        <div class="orbital-stage-bg" style="background-image: url('{{ asset('assets/img/circlebg.png') }}');"></div>
-        <div class="orbital-stage-overlay"></div>
-
-        {{-- Futuristic Orbital Guide Rings --}}
-        <div class="orbital-radar-ring ring-outer"></div>
-        <div class="orbital-radar-ring ring-track"></div>
-        <div class="orbital-radar-ring ring-inner"></div>
-
-        {{-- Central Hub --}}
-        <div class="central-hub" title="Katuparan Center">
-            <img src="{{ asset('assets/img/SHEILD.png') }}" alt="Katuparan Center Logo">
-        </div>
-
-        {{-- 12 Orbital Cluster Nodes --}}
-        <div class="orbit-nodes-container">
-            @foreach ($wheel as $slug => $data)
-                @php
-                    $agencyCount = isset($clustersConfig[$slug]['agencies']) ? count($clustersConfig[$slug]['agencies']) : 0;
-                @endphp
-                <div class="orbit-node" style="--i: {{ $loop->index }};" title="{{ $data['fullName'] }}">
-                    <a href="{{ route('admin.clusters.show', $slug) }}">
-                        <img src="{{ asset('assets/img/cluster/'.$data['img']) }}" alt="{{ $data['name'] }}">
-                        <div class="orbit-node-tooltip">
-                            {{ $data['name'] }}
-                            @if ($agencyCount > 0)
-                                &bull; {{ $agencyCount }} Agencies
-                            @endif
-                        </div>
-                    </a>
-                </div>
-            @endforeach
-        </div>
-    </div>
-
-    {{-- Cluster Directory Section --}}
-    <div class="cluster-directory-section" id="directoryView">
-        <div class="directory-header-bar">
-            <div>
-                <h3 class="directory-title">
-                    <i class="mdi mdi-domain" style="color: #2563eb;"></i>
-                    Directory of Clusters &amp; Inter-Agency Mandates
-                </h3>
-                <p class="text-muted small mb-0">Browse cluster objectives, member agencies, and dedicated implementation plans.</p>
-            </div>
-            <div class="directory-search-box">
-                <i class="mdi mdi-magnify"></i>
-                <input type="text" id="clusterFilterInput" placeholder="Filter clusters by name or keywords..." autocomplete="off">
-            </div>
-        </div>
-
-        <div class="row" id="clusterGridContainer">
-            @foreach ($wheel as $slug => $data)
-                @php
-                    $agencies = $clustersConfig[$slug]['agencies'] ?? [];
-                    $agencyCount = count($agencies);
-                @endphp
-                <div class="col-xl-3 col-lg-4 col-md-6 col-12 mb-4 cluster-grid-item" data-cluster-name="{{ strtolower($data['fullName'] . ' ' . $data['name'] . ' ' . $data['desc']) }}">
-                    <a href="{{ route('admin.clusters.show', $slug) }}" class="cluster-directory-card">
-                        <div class="cluster-card-top">
-                            <div class="cluster-card-emblem">
-                                <img src="{{ asset('assets/img/cluster/'.$data['img']) }}" alt="{{ $data['name'] }}">
-                            </div>
-                            <div class="cluster-card-title-wrap">
-                                <h4 class="cluster-card-name">{{ $data['name'] }}</h4>
-                                <span class="cluster-agency-pill">
-                                    <i class="mdi mdi-bank"></i> {{ $agencyCount }} Member {{ Str::plural('Agency', $agencyCount) }}
-                                </span>
-                            </div>
-                        </div>
-                        <p class="cluster-card-desc">
-                            {{ $data['desc'] }}
-                        </p>
-                        <div class="cluster-card-footer">
-                            <span>Explore Cluster Profile</span>
-                            <i class="mdi mdi-arrow-right"></i>
-                        </div>
-                    </a>
-                </div>
-            @endforeach
         </div>
     </div>
 </div>
 @endsection
 
-@push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/clusters-overview.css') }}">
-@endpush
-
 @push('scripts')
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        // Quick interactive search filter for cluster cards
-        const filterInput = document.getElementById('clusterFilterInput');
-        const clusterItems = document.querySelectorAll('.cluster-grid-item');
+    document.addEventListener('DOMContentLoaded', function () {
+        const tabs = document.querySelectorAll('[data-cluster-tab]');
+        const panels = document.querySelectorAll('[data-cluster-panel]');
 
-        if (filterInput) {
-            filterInput.addEventListener('input', function(e) {
-                const term = e.target.value.toLowerCase().trim();
-                clusterItems.forEach(function(item) {
-                    const text = item.getAttribute('data-cluster-name') || '';
-                    if (!term || text.includes(term)) {
-                        item.style.display = '';
-                    } else {
-                        item.style.display = 'none';
-                    }
+        tabs.forEach(function (tab) {
+            tab.addEventListener('click', function () {
+                const target = tab.getAttribute('data-cluster-tab');
+                tabs.forEach(function (btn) {
+                    const active = btn === tab;
+                    btn.classList.toggle('is-active', active);
+                    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
+                panels.forEach(function (panel) {
+                    panel.classList.toggle('d-none', panel.getAttribute('data-cluster-panel') !== target);
                 });
             });
-        }
+        });
 
-        // Smooth scroll and active button toggle
-        const btnOrbital = document.getElementById('btnOrbitalView');
-        const btnDirectory = document.getElementById('btnDirectoryView');
+        const filterInput = document.getElementById('clusterFilterInput');
+        const clusterItems = document.querySelectorAll('.cluster-grid-item');
+        const matchCount = document.getElementById('clusterMatchCount');
+        const emptyState = document.getElementById('clusterEmptyState');
+        const total = clusterItems.length;
 
-        if (btnOrbital && btnDirectory) {
-            btnOrbital.addEventListener('click', function(e) {
-                btnOrbital.classList.add('active');
-                btnDirectory.classList.remove('active');
-            });
+        if (filterInput) {
+            filterInput.addEventListener('input', function (e) {
+                const term = e.target.value.toLowerCase().trim();
+                let visible = 0;
 
-            btnDirectory.addEventListener('click', function(e) {
-                btnDirectory.classList.add('active');
-                btnOrbital.classList.remove('active');
+                clusterItems.forEach(function (item) {
+                    const text = item.getAttribute('data-cluster-name') || '';
+                    const match = !term || text.includes(term);
+                    item.classList.toggle('d-none', !match);
+                    if (match) visible++;
+                });
+
+                if (matchCount) {
+                    matchCount.textContent = 'Showing ' + visible + ' of ' + total + ' clusters';
+                }
+                if (emptyState) {
+                    emptyState.classList.toggle('d-none', visible > 0);
+                }
             });
         }
     });

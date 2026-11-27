@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="{{ asset('assets/vendors/font-awesome/css/font-awesome.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/vendors/css/vendor.bundle.base.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/vertical-layout-light/style.css') }}">
-    <link rel="shortcut icon" href="{{ asset('assets/img/SHEILD.png') }}" />
+    <link rel="shortcut icon" href="{{ asset('landing/img/allshield_crest_center.png') }}" />
     <style>
         .back-to-landing {
             color: #6c757d;
@@ -34,6 +34,7 @@
 </head>
 
 <body class="sidebar-icon-only">
+    <x-system-loader :min-display-ms="350" />
     <div class="container-scroller">
         <div class="container-fluid page-body-wrapper full-page-wrapper">
             <div class="content-wrapper d-flex align-items-stretch auth auth-img-bg">
@@ -47,7 +48,7 @@
                             </div>
 
                             <div class="brand-logo">
-                                <img src="{{ asset('assets/img/SHIELD horizontal.png') }}" alt="logo">
+                                <img src="{{ asset('landing/img/allshield_logo_horizontal.png') }}" alt="ALLSHIELD" style="width: 210px; max-width: 100%; height: auto;">
                             </div>
                             <h2 class="font-weight-bold">Login<span class="text-warning">.</span></h2>
                             <h5 class="font-weight-light">Happy to see you again!</h5>

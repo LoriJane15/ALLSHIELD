@@ -1,4 +1,4 @@
-@extends('layouts.skydash-h')
+@extends('layouts.skydash-v')
 @section('title', 'RCSP Barangays')
 @section('heading', 'RCSP Barangay Monitoring')
 

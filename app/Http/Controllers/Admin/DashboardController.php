@@ -54,6 +54,30 @@ class DashboardController extends Controller
             ];
         });
 
+        // Form verification & IMPLAN summary for the executive KPI cards.
+        $formCounts = RcspForm::selectRaw('LOWER(status) as status_key, COUNT(*) as total')
+            ->groupBy('status_key')
+            ->pluck('total', 'status_key');
+
+        $formStats = [
+            'total' => (int) $formCounts->sum(),
+            'approved' => (int) ($formCounts['approved'] ?? 0),
+            'pending' => (int) (($formCounts['submitted'] ?? 0) + ($formCounts['updated'] ?? 0)),
+            'disapproved' => (int) ($formCounts['disapproved'] ?? 0),
+        ];
+
+        $implanStats = [
+            'total' => Implementation::count(),
+            'verified' => Implementation::where('status', 'verified')->count(),
+            'for_verification' => $stats['for_verification'],
+        ];
+
+        $rcspSummary = [
+            'total' => $stats['rcsp_barangays'],
+            'completed' => (int) $municipalities->sum('recognized'),
+            'in_progress' => (int) $municipalities->sum('in_progress'),
+        ];
+
         // Former-rebel points for the operational map.
         $frPoints = FormerRebel::whereNotNull('latitude')->whereNotNull('longitude')
             ->get(['firstname', 'lastname', 'latitude', 'longitude', 'status', 'placement_address'])
@@ -65,7 +89,7 @@ class DashboardController extends Controller
                 'address' => $fr->placement_address,
             ]);
 
-        return view('admin.dashboard', compact('stats', 'municipalities', 'frPoints'));
+        return view('admin.dashboard', compact('stats', 'municipalities', 'frPoints', 'formStats', 'implanStats', 'rcspSummary'));
     }
 
     /**

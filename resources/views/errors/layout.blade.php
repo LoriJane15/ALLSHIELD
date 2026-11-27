@@ -6,7 +6,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title') - SHIELD Program</title>
-    <link rel="icon" href="{{ asset('assets/img/SHEILD.png') }}">
+    <link rel="icon" href="{{ asset('landing/img/allshield_crest_center.png') }}">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -111,7 +111,7 @@
         </p>
 
         <div class="shield-logo">
-            <img src="{{ asset('assets/img/SHIELD horizontal.png') }}" alt="SHIELD Program">
+            <img src="{{ asset('landing/img/allshield_logo_horizontal.png') }}" alt="ALLSHIELD">
         </div>
     </div>
 

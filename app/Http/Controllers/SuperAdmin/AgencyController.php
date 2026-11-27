@@ -27,9 +27,17 @@ class AgencyController extends Controller
 
     public function index(Request $request): View
     {
+        $requestedPerPage = (int) $request->integer('per_page', 10);
+        $perPage = in_array($requestedPerPage, [10, 15, 25, 50], true) ? $requestedPerPage : 10;
+
+        $totalAgencies = GovAgency::count();
+        $withActiveUsers = GovAgency::whereHas('users', fn ($query) => $query->where('is_active', true))->count();
+
         $stats = [
-            'total' => GovAgency::count(),
+            'total' => $totalAgencies,
             'active_users' => User::whereNotNull('gov_agency_id')->where('is_active', true)->count(),
+            'with_active_users' => $withActiveUsers,
+            'without_active_users' => max(0, $totalAgencies - $withActiveUsers),
         ];
 
         return view('super_admin.agencies.index', [
@@ -39,8 +47,11 @@ class AgencyController extends Controller
                 'responses',
                 'implementationTaggings',
             ])
-                ->when($request->search, fn ($q, $s) => $q->where('acronym', 'like', "%{$s}%")->orWhere('name', 'like', "%{$s}%"))
-                ->orderBy('acronym')->paginate(15)->withQueryString(),
+                ->when($request->search, fn ($q, $s) => $q->where(fn ($search) => $search
+                    ->where('acronym', 'like', "%{$s}%")
+                    ->orWhere('name', 'like', "%{$s}%")))
+                ->orderBy('acronym')->paginate($perPage)->withQueryString(),
+            'perPage' => $perPage,
             'stats' => $stats,
             'agencyLogos' => $this->availableAgencyLogos(),
         ]);

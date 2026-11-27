@@ -19,133 +19,521 @@
 @endphp
 
 @push('styles')
+<link rel="stylesheet" href="{{ asset('assets/css/superadmin-dashboard.css') }}">
 <style>
-    .rcsp-timeline .timeline-status-muted { --timeline-color: #858796; --timeline-soft: #f2f3f5; }
-    .rcsp-timeline .timeline-status-scheduled { --timeline-color: #6985a7; --timeline-soft: #edf3f8; }
-    .rcsp-timeline .timeline-status-blue { --timeline-color: #3569c8; --timeline-soft: #edf3ff; }
-    .rcsp-timeline .timeline-status-amber { --timeline-color: #a86f00; --timeline-soft: #fff5dd; }
-    .rcsp-timeline .timeline-status-green { --timeline-color: #18845d; --timeline-soft: #e9f8f1; }
-    .rcsp-timeline .timeline-status-orange { --timeline-color: #b85516; --timeline-soft: #fff1e7; }
-    .rcsp-timeline .timeline-status-red { --timeline-color: #c53c30; --timeline-soft: #fff0ee; }
-    .rcsp-timeline .status-pill { display: inline-block; padding: .25rem .55rem; border: 1px solid var(--timeline-color); border-radius: 999px; color: var(--timeline-color); font-size: .75rem; font-weight: 700; line-height: 1.35; }
-    .rcsp-timeline .timeline-legend { display: flex; flex-wrap: wrap; gap: .55rem 1rem; }
-    .rcsp-timeline .legend-item { display: inline-flex; align-items: center; gap: .35rem; color: #55576b; font-size: .78rem; }
-    .rcsp-timeline .legend-swatch { width: .75rem; height: .75rem; border-radius: .2rem; background: var(--timeline-color); }
+    .rcsp-timeline .sa-page-header h3.font-weight-bold {
+        font-size: 1.45rem;
+        font-weight: 800;
+        color: var(--sa-slate-900);
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+    }
+    .rcsp-timeline .timeline-header-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 0.75rem;
+        margin-top: 0.35rem;
+    }
+    .rcsp-timeline .timeline-muni-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.24rem 0.7rem;
+        border-radius: 9999px;
+        background: var(--sa-primary-light);
+        color: var(--sa-primary);
+        border: 1px solid rgba(11, 77, 162, 0.18);
+        font-size: 0.78rem;
+        font-weight: 700;
+    }
+    .rcsp-timeline .timeline-range-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.24rem 0.7rem;
+        border-radius: 9999px;
+        background: #fffbeb;
+        color: #92400e;
+        border: 1px solid rgba(217, 130, 0, 0.25);
+        font-size: 0.76rem;
+        font-weight: 600;
+    }
+
+    /* Status Palette Tokens */
+    .rcsp-timeline .timeline-status-muted { --timeline-color: #64748b; --timeline-soft: #f1f5f9; --timeline-border: #cbd5e1; }
+    .rcsp-timeline .timeline-status-scheduled { --timeline-color: #0b4da2; --timeline-soft: #eef4fc; --timeline-border: rgba(11, 77, 162, 0.26); }
+    .rcsp-timeline .timeline-status-blue { --timeline-color: #1a6fc4; --timeline-soft: #eff6ff; --timeline-border: rgba(26, 111, 196, 0.28); }
+    .rcsp-timeline .timeline-status-amber { --timeline-color: #d98200; --timeline-soft: #fffbeb; --timeline-border: rgba(217, 130, 0, 0.28); }
+    .rcsp-timeline .timeline-status-green { --timeline-color: #059669; --timeline-soft: #ecfdf5; --timeline-border: rgba(5, 150, 105, 0.26); }
+    .rcsp-timeline .timeline-status-orange { --timeline-color: #c2410c; --timeline-soft: #fff7ed; --timeline-border: rgba(194, 65, 12, 0.25); }
+    .rcsp-timeline .timeline-status-red { --timeline-color: #dc2626; --timeline-soft: #fef2f2; --timeline-border: rgba(220, 38, 38, 0.24); }
+
+    .rcsp-timeline .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.25rem 0.68rem;
+        background: var(--timeline-soft);
+        border: 1px solid var(--timeline-border);
+        border-radius: 999px;
+        color: var(--timeline-color);
+        font-size: 0.73rem;
+        font-weight: 700;
+        line-height: 1.3;
+        white-space: nowrap;
+    }
+    .rcsp-timeline .status-pill::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--timeline-color);
+        flex-shrink: 0;
+    }
+
+    /* Legend Toolbar */
+    .rcsp-timeline .timeline-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem 0.85rem;
+        padding: 0.7rem 0.95rem;
+        border-radius: 12px;
+        background: var(--sa-slate-50);
+        border: 1px solid var(--sa-slate-200);
+    }
+    .rcsp-timeline .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        color: var(--sa-slate-700);
+        font-size: 0.76rem;
+        font-weight: 600;
+    }
+    .rcsp-timeline .legend-swatch {
+        width: 0.68rem;
+        height: 0.68rem;
+        border-radius: 999px;
+        background: var(--timeline-color);
+        box-shadow: 0 0 0 2px var(--timeline-soft);
+    }
+
+    /* Gantt Board */
     .rcsp-timeline .gantt-scroll { overflow-x: auto; overscroll-behavior-inline: contain; }
-    .rcsp-timeline .gantt-board { min-width: max(58rem, calc(22rem + (var(--week-count) * 7rem))); border: 1px solid #e4e4ee; border-radius: .7rem; background: #fff; }
+    .rcsp-timeline .gantt-board {
+        min-width: max(58rem, calc(23rem + (var(--week-count) * 7rem)));
+        border: 1px solid var(--sa-slate-200);
+        border-radius: 14px;
+        background: #fff;
+        overflow: hidden;
+    }
+    .rcsp-timeline .gantt-board.gantt-board-unscheduled {
+        min-width: 100%;
+    }
     .rcsp-timeline .gantt-axis,
-    .rcsp-timeline .gantt-phase-main { display: grid; grid-template-columns: 22rem minmax(calc(var(--week-count) * 7rem), 1fr); }
+    .rcsp-timeline .gantt-phase-main {
+        display: grid;
+        grid-template-columns: 23rem minmax(calc(var(--week-count) * 7rem), 1fr);
+    }
+    .rcsp-timeline .gantt-board.gantt-board-unscheduled .gantt-phase-main {
+        grid-template-columns: 1fr;
+    }
     .rcsp-timeline .phase-axis-heading,
-    .rcsp-timeline .gantt-phase-summary { position: sticky; left: 0; z-index: 3; border-right: 1px solid #dedee8; background: #fff; }
-    .rcsp-timeline .phase-axis-heading { display: flex; align-items: center; padding: .75rem 1rem; color: #56586b; font-size: .76rem; font-weight: 700; text-transform: uppercase; }
-    .rcsp-timeline .week-grid { display: grid; grid-template-columns: repeat(var(--week-count), minmax(7rem, 1fr)); }
-    .rcsp-timeline .week-heading { border-left: 1px solid #e5e5ee; padding: .55rem .35rem; color: #34345e; text-align: center; }
-    .rcsp-timeline .week-heading strong { display: block; font-size: .76rem; }
-    .rcsp-timeline .week-heading small { display: block; color: #77798d; font-size: .68rem; white-space: nowrap; }
-    .rcsp-timeline .gantt-phase { border-top: 1px solid #e7e7ef; }
-    .rcsp-timeline .gantt-phase-summary { padding: .7rem .8rem; }
-    .rcsp-timeline .phase-heading { display: flex; align-items: flex-start; gap: .55rem; }
+    .rcsp-timeline .gantt-phase-summary {
+        position: sticky;
+        left: 0;
+        z-index: 3;
+        border-right: 1px solid var(--sa-slate-200);
+        background: #fff;
+    }
+    .rcsp-timeline .gantt-board.gantt-board-unscheduled .gantt-phase-summary {
+        position: static;
+        border-right: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.75rem 1.5rem;
+        padding: 1rem 1.25rem;
+    }
+    .rcsp-timeline .phase-axis-heading {
+        display: flex;
+        align-items: center;
+        padding: 0.75rem 1.1rem;
+        background: var(--sa-slate-50);
+        color: var(--sa-slate-600);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+    .rcsp-timeline .week-grid {
+        display: grid;
+        grid-template-columns: repeat(var(--week-count), minmax(7rem, 1fr));
+        background: var(--sa-slate-50);
+    }
+    .rcsp-timeline .week-heading {
+        border-left: 1px solid var(--sa-slate-200);
+        padding: 0.6rem 0.4rem;
+        color: var(--sa-primary);
+        text-align: center;
+    }
+    .rcsp-timeline .week-heading strong { display: block; font-size: 0.75rem; font-weight: 700; }
+    .rcsp-timeline .week-heading small { display: block; color: var(--sa-slate-500); font-size: 0.68rem; white-space: nowrap; }
+
+    .rcsp-timeline .gantt-phase { border-top: 1px solid var(--sa-slate-200); transition: background-color 0.15s ease; }
+    .rcsp-timeline .gantt-phase:first-child { border-top: 0; }
+    .rcsp-timeline .gantt-phase:hover .gantt-phase-summary { background: #fbfdff; }
+    .rcsp-timeline .gantt-phase-summary { padding: 0.85rem 1rem; }
+
+    .rcsp-timeline .phase-heading { display: flex; align-items: flex-start; gap: 0.6rem; }
+    .rcsp-timeline .phase-heading-actions { display: inline-flex; align-items: center; gap: 0.35rem; flex-shrink: 0; }
     .rcsp-timeline .phase-heading-text { min-width: 0; flex: 1; }
-    .rcsp-timeline .phase-name { color: #29275f; font-size: .9rem; font-weight: 700; line-height: 1.3; }
-    .rcsp-timeline .phase-objective-brief { display: -webkit-box; margin-top: .18rem; overflow: hidden; color: #66687a; font-size: .73rem; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-    .rcsp-timeline .phase-plan { margin-top: .35rem; color: #56586b; font-size: .73rem; line-height: 1.4; }
-    .rcsp-timeline .phase-status-line { display: flex; align-items: center; gap: .45rem; margin-top: .42rem; }
-    .rcsp-timeline .view-activities-btn { flex: 0 0 auto; width: 2rem; height: 2rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; padding: 0; }
+    .rcsp-timeline .phase-name {
+        color: var(--sa-primary);
+        font-size: 0.9rem;
+        font-weight: 700;
+        line-height: 1.35;
+    }
+    .rcsp-timeline .phase-objective-brief {
+        display: -webkit-box;
+        margin-top: 0.2rem;
+        overflow: hidden;
+        color: var(--sa-slate-600);
+        font-size: 0.76rem;
+        line-height: 1.45;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+    .rcsp-timeline .gantt-board.gantt-board-unscheduled .phase-objective-brief {
+        -webkit-line-clamp: 3;
+    }
+    .rcsp-timeline .phase-meta-side {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+    }
+    .rcsp-timeline .gantt-board.gantt-board-unscheduled .phase-meta-side {
+        align-items: flex-end;
+        text-align: right;
+    }
+    .rcsp-timeline .phase-plan {
+        margin-top: 0.45rem;
+        color: var(--sa-slate-600);
+        font-size: 0.75rem;
+        font-weight: 500;
+        line-height: 1.4;
+    }
+    .rcsp-timeline .gantt-board.gantt-board-unscheduled .phase-plan {
+        margin-top: 0;
+    }
+    .rcsp-timeline .phase-status-line {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        margin-top: 0.15rem;
+    }
+    .rcsp-timeline .view-activities-btn {
+        flex: 0 0 auto;
+        width: 2.05rem;
+        height: 2.05rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9px;
+        padding: 0;
+        border: 1px solid var(--sa-slate-200);
+        background: #ffffff;
+        color: var(--sa-slate-600);
+        transition: all 0.18s ease;
+    }
+    .rcsp-timeline .view-activities-btn:hover {
+        background: var(--sa-primary-light);
+        border-color: rgba(11, 77, 162, 0.35);
+        color: var(--sa-primary);
+        transform: translateY(-1px);
+    }
+    .rcsp-timeline .view-activities-btn[data-timeline-phase-edit] {
+        border-color: rgba(11, 77, 162, 0.25);
+        color: var(--sa-royal);
+        background: #f5f9ff;
+    }
+    .rcsp-timeline .view-activities-btn[data-timeline-phase-edit]:hover {
+        background: var(--sa-primary);
+        border-color: var(--sa-primary);
+        color: #ffffff;
+    }
     .rcsp-timeline .view-activities-btn i { font-size: 1rem; line-height: 1; }
-    .rcsp-timeline .week-lane { display: grid; grid-template-columns: repeat(var(--week-count), minmax(7rem, 1fr)); align-items: stretch; background: #fbfbfd; }
-    .rcsp-timeline .week-cell { grid-row: 1; min-height: 5.25rem; border-left: 1px solid #ebebf2; }
-    .rcsp-timeline .planned-bar { grid-row: 1; z-index: 2; align-self: center; min-height: 2.25rem; margin: .55rem .2rem; border-radius: .45rem; background: var(--timeline-color); color: #fff; display: flex; align-items: center; justify-content: center; padding: .3rem .5rem; font-size: .73rem; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
-    .rcsp-timeline .unscheduled-lane { grid-column: 1 / -1; grid-row: 1; z-index: 2; align-self: center; justify-self: start; margin-left: 1rem; color: #77798d; font-size: .8rem; }
-    .rcsp-timeline .activities-modal-dialog { width: 96vw; max-width: 1600px; }
-    .rcsp-timeline .activities-modal-dialog .modal-content { max-height: 88vh; }
-    .rcsp-timeline .activities-modal-header { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) 2.25rem; align-items: center; min-height: 4.25rem; padding: .7rem 1rem; background: #4e73df; color: #fff; }
-    .rcsp-timeline .activities-modal-heading { grid-column: 2; min-width: 0; text-align: center; }
-    .rcsp-timeline .activities-modal-heading .modal-title { color: #fff !important; line-height: 1.3; overflow-wrap: anywhere; }
-    .rcsp-timeline .activities-modal-heading small { color: rgba(255, 255, 255, .82) !important; }
-    .rcsp-timeline .activities-modal-header .btn-close { grid-column: 3; justify-self: end; margin: 0; }
-    .rcsp-timeline .activities-table-wrap { width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+
+    .rcsp-timeline .week-lane {
+        display: grid;
+        grid-template-columns: repeat(var(--week-count), minmax(7rem, 1fr));
+        align-items: stretch;
+        background: #fafcff;
+    }
+    .rcsp-timeline .week-cell { grid-row: 1; min-height: 5.5rem; border-left: 1px solid #eef2f7; }
+    .rcsp-timeline .planned-bar {
+        grid-row: 1;
+        z-index: 2;
+        align-self: center;
+        min-height: 2.2rem;
+        margin: 0.55rem 0.25rem;
+        border-radius: 8px;
+        background: var(--timeline-color);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.3rem 0.6rem;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-align: center;
+        box-shadow: 0 4px 10px -4px rgba(15, 23, 42, 0.35);
+        overflow-wrap: anywhere;
+    }
+    .rcsp-timeline .unscheduled-lane {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        z-index: 2;
+        align-self: center;
+        justify-self: start;
+        margin-left: 1rem;
+        padding: 0.25rem 0.7rem;
+        border-radius: 999px;
+        background: var(--sa-slate-100);
+        border: 1px dashed var(--sa-slate-300);
+        color: var(--sa-slate-500);
+        font-size: 0.74rem;
+        font-weight: 600;
+    }
+
+    /* Modals */
+    .rcsp-timeline .activities-modal-dialog { width: 96vw; max-width: 1600px; padding: 0 1.25rem; box-sizing: border-box; }
+    .rcsp-timeline .activities-modal-dialog .modal-content,
+    .rcsp-timeline .timeline-phase-modal-dialog .modal-content {
+        width: 100%;
+        max-height: 88vh;
+        max-height: min(88vh, calc(100vh - 2.5rem)) !important;
+        display: flex !important;
+        flex-direction: column !important;
+        border-radius: 18px;
+        border: 1px solid var(--sa-slate-200);
+        overflow: hidden !important;
+        background: #ffffff;
+        box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.25);
+    }
+    .rcsp-timeline .activities-modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        height: auto !important;
+        min-height: 0;
+        flex-shrink: 0;
+        padding: 1.15rem 1.4rem;
+        background: linear-gradient(135deg, #ffffff 0%, #f8fbff 70%, #fffaf0 100%);
+        border-bottom: 1px solid var(--sa-slate-200);
+        position: relative;
+    }
+    .rcsp-timeline .activities-modal-header::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--sa-primary) 0%, var(--sa-royal) 68%, var(--sa-gold) 100%);
+    }
+    .rcsp-timeline .activities-modal-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        min-width: 0;
+    }
+    .rcsp-timeline .activities-modal-heading { min-width: 0; text-align: left; }
+    .rcsp-timeline .activities-modal-heading .modal-title {
+        color: var(--sa-slate-900) !important;
+        font-size: 1.12rem;
+        font-weight: 800;
+        letter-spacing: -0.015em;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+    }
+    .rcsp-timeline .activities-modal-status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        margin-top: 0.32rem;
+        padding: 0.2rem 0.65rem;
+        border-radius: 9999px;
+        background: var(--sa-primary-light);
+        border: 1px solid rgba(11, 77, 162, 0.16);
+        color: var(--sa-primary);
+        font-size: 0.74rem;
+        font-weight: 600;
+        line-height: 1.25;
+    }
+    .rcsp-timeline .timeline-modal-close-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: var(--sa-slate-100);
+        border: 1px solid var(--sa-slate-200);
+        color: var(--sa-slate-600);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.05rem;
+        flex-shrink: 0;
+        cursor: pointer;
+        transition: all 0.18s ease;
+    }
+    .rcsp-timeline .timeline-modal-close-btn:hover {
+        background: #fee2e2;
+        border-color: #fecaca;
+        color: #dc2626;
+    }
+    .rcsp-timeline .activities-modal-body {
+        padding: 1.1rem 1.35rem;
+        background: #f8fafc;
+        overflow-y: auto;
+        flex: 1 1 auto;
+    }
+    .rcsp-timeline .activities-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        overscroll-behavior-inline: contain;
+        background: #ffffff;
+        border: 1px solid var(--sa-slate-200);
+        border-radius: 14px;
+        box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.06);
+    }
     .rcsp-timeline .activities-modal-table { width: 100%; min-width: 1350px; table-layout: fixed; }
     .rcsp-timeline .activities-modal-table th,
-    .rcsp-timeline .activities-modal-table td { box-sizing: border-box; padding: .7rem .65rem; line-height: 1.45; overflow-wrap: anywhere; white-space: normal !important; word-break: normal; vertical-align: top; }
+    .rcsp-timeline .activities-modal-table td { box-sizing: border-box; padding: 0.85rem 0.78rem; line-height: 1.45; overflow-wrap: anywhere; white-space: normal !important; word-break: normal; vertical-align: top; }
+    .rcsp-timeline .activities-modal-table th:last-child,
+    .rcsp-timeline .activities-modal-table td:last-child { padding-left: 0.4rem; padding-right: 0.4rem; overflow-wrap: normal; }
     .rcsp-timeline .activities-modal-table td > * { max-width: 100%; min-width: 0; }
-    .rcsp-timeline .activities-modal-table th { position: sticky; top: 0; z-index: 2; border-top: 0; border-bottom: 2px solid #dfe1eb; background: #f8f9fc; color: #45475b; font-size: .7rem; letter-spacing: .02em; text-transform: uppercase; }
-    .rcsp-timeline .activities-modal-table td { border-bottom: 1px solid #e7e8ef; color: #4c4e61; font-size: .78rem; }
-    .rcsp-timeline .activities-modal-table tbody tr:nth-child(even) td { background: #fbfbfd; }
+    .rcsp-timeline .activities-modal-table th { position: sticky; top: 0; z-index: 2; border-top: 0; border-bottom: 1px solid var(--sa-slate-200); background: #f1f5f9; color: var(--sa-slate-700); font-size: 0.71rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+    .rcsp-timeline .activities-modal-table td { border-bottom: 1px solid #f1f5f9; color: var(--sa-slate-700); font-size: 0.8rem; }
+    .rcsp-timeline .activities-modal-table tbody tr:hover td { background: #f8fbff; }
     .rcsp-timeline .activities-modal-table tbody tr:last-child td { border-bottom: 0; }
-    .rcsp-timeline .activity-text,
+    .rcsp-timeline .activity-text { display: block; min-width: 0; color: var(--sa-slate-900); font-weight: 600; overflow-wrap: anywhere; white-space: normal !important; }
     .rcsp-timeline .activity-result,
-    .rcsp-timeline .activity-responsibility,
-    .rcsp-timeline .activity-remarks { display: block; min-width: 0; overflow-wrap: anywhere; white-space: normal !important; }
-    .rcsp-timeline .activity-evidence-filename { display: block; color: #29275f; font-weight: 600; overflow-wrap: anywhere; }
+    .rcsp-timeline .activity-remarks { display: block; min-width: 0; color: var(--sa-slate-700); overflow-wrap: anywhere; white-space: normal !important; }
+    .rcsp-timeline .activity-responsibility {
+        display: inline-block;
+        max-width: 100%;
+        padding: 0.22rem 0.55rem;
+        border-radius: 8px;
+        background: var(--sa-primary-light);
+        border: 1px solid rgba(11, 77, 162, 0.14);
+        color: var(--sa-primary);
+        font-size: 0.74rem;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+        white-space: normal !important;
+    }
+    .rcsp-timeline .activity-evidence-filename { display: block; color: var(--sa-slate-900); font-weight: 600; overflow-wrap: anywhere; }
     .rcsp-timeline .activity-state,
-    .rcsp-timeline .activity-version { display: block; margin-top: .2rem; color: #6c6e80; font-size: .72rem; line-height: 1.35; }
-    .rcsp-timeline .activity-date { display: block; white-space: normal !important; }
-    .rcsp-timeline .activity-time { display: block; margin-top: .15rem; color: #6c6e80; font-size: .72rem; white-space: normal !important; }
-    .rcsp-timeline .activity-review-badge { display: inline-block; max-width: 100%; padding: .3rem .5rem; border: 1px solid #d5d7e2; border-radius: 999px; background: #f4f5f8; color: #45475b; font-size: .72rem; font-weight: 700; line-height: 1.25; white-space: normal !important; }
-    .rcsp-timeline .activity-review-approved { border-color: #b7dfcf; background: #e9f8f1; color: #14704f; }
-    .rcsp-timeline .activity-review-pending_review { border-color: #bfd0f2; background: #edf3ff; color: #2e5cae; }
-    .rcsp-timeline .activity-review-revision_required { border-color: #efc5a9; background: #fff1e7; color: #9c4813; }
-    .rcsp-timeline .activity-review-no_evidence { border-color: #d5d7e2; background: #f4f5f8; color: #66687a; }
-    .rcsp-timeline .activity-actions { display: flex; min-width: 0; flex-direction: column; align-items: stretch; gap: .35rem; }
-    .rcsp-timeline .activity-actions .btn { width: 100%; margin: 0; padding-right: .35rem; padding-left: .35rem; white-space: normal !important; }
-    .rcsp-timeline .file-unavailable { display: block; color: #77798d; font-size: .76rem; line-height: 1.35; }
-    .rcsp-timeline .history-toggle { cursor: pointer; color: #29275f; font-size: 1.05rem; font-weight: 700; }
-    .rcsp-timeline .form-label { color: #34345e; font-size: .82rem; font-weight: 600; }
-    .rcsp-timeline .timeline-phase-modal-header { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) 2.25rem; align-items: center; min-height: 4.25rem; padding: .75rem 1rem; background: #4e73df; color: #fff; }
+    .rcsp-timeline .activity-version { display: block; margin-top: 0.2rem; color: var(--sa-slate-500); font-size: 0.72rem; line-height: 1.35; }
+    .rcsp-timeline .activity-date { display: block; font-weight: 500; color: var(--sa-slate-700); white-space: normal !important; }
+    .rcsp-timeline .activity-time { display: block; margin-top: 0.15rem; color: var(--sa-slate-500); font-size: 0.72rem; white-space: normal !important; }
+    .rcsp-timeline .activity-review-badge { display: inline-flex; align-items: center; gap: 0.32rem; max-width: 100%; padding: 0.28rem 0.6rem; border: 1px solid var(--sa-slate-200); border-radius: 999px; background: var(--sa-slate-100); color: var(--sa-slate-700); font-size: 0.72rem; font-weight: 700; line-height: 1.25; white-space: normal !important; }
+    .rcsp-timeline .activity-review-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    .rcsp-timeline .activity-review-approved { border-color: rgba(5, 150, 105, 0.28); background: #ecfdf5; color: #047857; }
+    .rcsp-timeline .activity-review-pending_review { border-color: rgba(26, 111, 196, 0.28); background: #eff6ff; color: var(--sa-royal); }
+    .rcsp-timeline .activity-review-revision_required { border-color: rgba(217, 130, 0, 0.3); background: #fffbeb; color: #b45309; }
+    .rcsp-timeline .activity-review-no_evidence { border-color: var(--sa-slate-200); background: var(--sa-slate-100); color: var(--sa-slate-600); }
+    .rcsp-timeline .activity-actions { display: flex; min-width: 0; flex-direction: column; align-items: stretch; gap: 0.35rem; }
+    .rcsp-timeline .activity-actions .btn { width: 100%; margin: 0; padding: 0.3rem 0.45rem; border-radius: 8px; font-size: 0.74rem; font-weight: 600; white-space: normal !important; }
+    .rcsp-timeline .file-unavailable { display: block; width: 100%; padding: 0.24rem 0.28rem; border-radius: 7px; background: var(--sa-slate-50); border: 1px dashed var(--sa-slate-200); color: var(--sa-slate-500); font-size: 0.67rem; font-weight: 600; line-height: 1.3; text-align: center; overflow-wrap: normal; word-break: normal; }
+
+    /* History Accordion & Editor Modal */
+    .rcsp-timeline .history-toggle {
+        cursor: pointer;
+        color: var(--sa-primary);
+        font-size: 0.96rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+    .rcsp-timeline .form-label { color: var(--sa-slate-800); font-size: 0.8rem; font-weight: 700; }
+    .rcsp-timeline .timeline-phase-modal-header {
+        display: grid;
+        grid-template-columns: 2.25rem minmax(0, 1fr) 2.25rem;
+        align-items: center;
+        height: auto !important;
+        min-height: 4.25rem;
+        flex-shrink: 0;
+        padding: 0.95rem 1.25rem;
+        background: linear-gradient(135deg, var(--sa-primary), var(--sa-royal));
+        color: #fff;
+    }
     .rcsp-timeline .timeline-phase-modal-title { grid-column: 2; min-width: 0; text-align: center; }
-    .rcsp-timeline .timeline-phase-modal-title .modal-title { line-height: 1.3; overflow-wrap: anywhere; }
+    .rcsp-timeline .timeline-phase-modal-title .modal-title { color: #fff !important; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
     .rcsp-timeline .timeline-phase-modal-header .btn-close { grid-column: 3; justify-self: end; margin: 0; }
     .rcsp-timeline .timeline-phase-modal-dialog { width: calc(100% - 2rem); max-width: 900px; }
-    .rcsp-timeline .timeline-phase-modal-dialog .modal-content { max-height: 88vh; }
-    .rcsp-timeline .timeline-phase-modal-body { padding: 1rem 1.25rem; }
+    .rcsp-timeline .timeline-phase-modal-body { padding: 1.25rem 1.4rem; overflow-y: auto; flex: 1 1 auto; }
     .rcsp-timeline .timeline-phase-modal-body textarea { resize: vertical; }
-    .rcsp-timeline .timeline-phase-modal-footer { padding: .75rem 1.25rem; }
-    .rcsp-timeline .calculated-duration { min-height: 2.4rem; border: 1px solid #e0e0e8; border-radius: .25rem; background: #f7f7fa; padding: .55rem .75rem; color: #34345e; }
+    .rcsp-timeline .activities-modal-dialog .modal-footer,
+    .rcsp-timeline .timeline-phase-modal-footer { flex-shrink: 0; padding: 0.85rem 1.4rem; background: var(--sa-slate-50); border-top: 1px solid var(--sa-slate-200); }
+    .rcsp-timeline .calculated-duration { min-height: 2.5rem; border: 1.5px solid var(--sa-slate-200); border-radius: 10px; background: var(--sa-slate-50); padding: 0.55rem 0.85rem; color: var(--sa-primary); font-weight: 600; font-size: 0.85rem; }
+
     @media (max-width: 767.98px) {
         .rcsp-timeline .gantt-scroll { overflow: visible; }
         .rcsp-timeline .gantt-board { min-width: 0; border: 0; background: transparent; }
         .rcsp-timeline .gantt-axis { display: none; }
-        .rcsp-timeline .gantt-phase { margin-bottom: .75rem; border: 1px solid #e4e4ee; border-radius: .65rem; overflow: hidden; background: #fff; }
+        .rcsp-timeline .gantt-phase { margin-bottom: 0.75rem; border: 1px solid var(--sa-slate-200); border-radius: 12px; overflow: hidden; background: #fff; }
         .rcsp-timeline .gantt-phase-main { display: block; }
-        .rcsp-timeline .gantt-phase-summary { position: static; border-right: 0; }
+        .rcsp-timeline .gantt-phase-summary { position: static; border-right: 0; display: block; }
+        .rcsp-timeline .gantt-board.gantt-board-unscheduled .gantt-phase-summary { display: block; }
+        .rcsp-timeline .gantt-board.gantt-board-unscheduled .phase-meta-side { align-items: flex-start; text-align: left; margin-top: 0.55rem; }
         .rcsp-timeline .week-lane { display: none; }
         .rcsp-timeline .phase-objective-brief { -webkit-line-clamp: 3; }
     }
     @media (max-width: 575.98px) {
         .rcsp-timeline .activities-modal-dialog,
-        .rcsp-timeline .timeline-phase-modal-dialog { width: calc(100% - 1rem); margin: .5rem auto; }
-        .rcsp-timeline .activities-modal-header,
-        .rcsp-timeline .timeline-phase-modal-header { grid-template-columns: 2rem minmax(0, 1fr) 2rem; padding: .65rem .75rem; }
+        .rcsp-timeline .timeline-phase-modal-dialog { width: calc(100% - 1rem); margin: 0.5rem auto; }
+        .rcsp-timeline .activities-modal-header { padding: 0.9rem 1rem; }
+        .rcsp-timeline .activities-modal-body { padding: 0.75rem; }
+        .rcsp-timeline .timeline-phase-modal-header { grid-template-columns: 2rem minmax(0, 1fr) 2rem; padding: 0.65rem 0.75rem; }
         .rcsp-timeline .activities-modal-heading .modal-title,
         .rcsp-timeline .timeline-phase-modal-title .modal-title { font-size: 1.05rem; }
-        .rcsp-timeline .timeline-phase-modal-body { padding: .9rem; }
-        .rcsp-timeline .timeline-phase-modal-footer { padding: .65rem .9rem; }
+        .rcsp-timeline .timeline-phase-modal-body { padding: 0.9rem; }
+        .rcsp-timeline .timeline-phase-modal-footer { padding: 0.65rem 0.9rem; }
     }
 </style>
 @endpush
 
 @section('content')
-<div class="rcsp-timeline">
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+<div class="sa-dashboard-wrapper sa-dashboard-clean sa-dashboard-shield rcsp-timeline">
+    <div class="sa-page-header">
         <div>
             <h3 class="font-weight-bold mb-1">Implementation Timeline</h3>
-            <p class="text-muted mb-0">
-                {{ $rcspBarangay->barangay?->name }} · {{ $rcspBarangay->municipality?->name }}
-            </p>
-            @if ($timelineData['chart'])
-                <p class="text-muted small mb-0 mt-1" data-timeline-range>
-                    {{ $timelineData['chart']['start']->format('M j, Y') }} – {{ $timelineData['chart']['end']->format('M j, Y') }} · {{ $timelineData['chart']['weekCount'] }} {{ Str::plural('week', $timelineData['chart']['weekCount']) }}
-                </p>
-            @endif
+            <div class="timeline-header-meta">
+                <span class="timeline-muni-pill">
+                    <i class="mdi mdi-map-marker-radius"></i>
+                    <span>{{ $rcspBarangay->barangay?->name }} · {{ $rcspBarangay->municipality?->name }}</span>
+                </span>
+                @if ($timelineData['chart'])
+                    <span class="timeline-range-pill" data-timeline-range>
+                        <i class="mdi mdi-calendar-range"></i>
+                        <span>{{ $timelineData['chart']['start']->format('M j, Y') }} – {{ $timelineData['chart']['end']->format('M j, Y') }} · {{ $timelineData['chart']['weekCount'] }} {{ Str::plural('week', $timelineData['chart']['weekCount']) }}</span>
+                    </span>
+                @endif
+            </div>
         </div>
-        <a href="{{ $backRoute }}" class="btn btn-sm btn-light bg-white"><i class="mdi mdi-arrow-left"></i> Back to RCSP Activities</a>
+        <div class="sa-header-chips">
+            <a href="{{ $backRoute }}" class="sa-btn-clear"><i class="mdi mdi-arrow-left"></i> Back to RCSP Activities</a>
+        </div>
     </div>
 
     @if ($errors->any())
-        <div class="alert alert-danger"><ul class="mb-0">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+        <div class="alert alert-danger border-0 shadow-sm mb-3"><ul class="mb-0">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
     @endif
 
-    <div class="card mb-4"><div class="card-body">
+    <div class="sa-card mb-4"><div class="card-body">
         <div class="timeline-legend mb-3" aria-label="Timeline status legend">
             @foreach ([
                 ['timeline-status-muted', 'Not scheduled'], ['timeline-status-scheduled', 'Scheduled'],
@@ -157,7 +545,7 @@
             @endforeach
         </div>
         <div class="gantt-scroll" data-week-gantt-scroll>
-            <div class="gantt-board" style="--week-count:{{ max(1, $timelineData['chart']['weekCount'] ?? 1) }}" data-week-gantt>
+            <div class="gantt-board {{ $timelineData['chart'] ? '' : 'gantt-board-unscheduled' }}" style="--week-count:{{ max(1, $timelineData['chart']['weekCount'] ?? 1) }}" data-week-gantt>
                 @if ($timelineData['chart'])
                     <div class="gantt-axis">
                         <div class="phase-axis-heading">RCSP phase</div>
@@ -181,35 +569,39 @@
                                         <div class="phase-name">Phase {{ $row['number'] }} – {{ $row['name'] }}</div>
                                         <div class="phase-objective-brief" title="{{ $row['effective_objective'] }}">{{ $row['effective_objective'] }}</div>
                                     </div>
-                                    <button type="button"
-                                            class="btn btn-sm btn-outline-secondary view-activities-btn"
-                                            data-timeline-activities-view
-                                            data-phase-number="{{ $row['number'] }}"
-                                            title="View Phase {{ $row['number'] }} activities"
-                                            aria-label="View Phase {{ $row['number'] }} activities">
-                                        <i class="mdi mdi-eye-outline" aria-hidden="true"></i>
-                                    </button>
-                                    @if ($canEdit)
+                                    <div class="phase-heading-actions">
                                         <button type="button"
-                                                class="btn btn-sm btn-outline-primary view-activities-btn"
-                                                data-timeline-phase-edit
+                                                class="btn btn-sm view-activities-btn"
+                                                data-timeline-activities-view
                                                 data-phase-number="{{ $row['number'] }}"
-                                                title="Edit Phase {{ $row['number'] }} schedule"
-                                                aria-label="Edit Phase {{ $row['number'] }} – {{ $row['name'] }} schedule">
-                                            <i class="mdi mdi-pencil-outline" aria-hidden="true"></i>
+                                                title="View Phase {{ $row['number'] }} activities"
+                                                aria-label="View Phase {{ $row['number'] }} activities">
+                                            <i class="mdi mdi-eye-outline" aria-hidden="true"></i>
                                         </button>
-                                    @endif
+                                        @if ($canEdit)
+                                            <button type="button"
+                                                    class="btn btn-sm view-activities-btn"
+                                                    data-timeline-phase-edit
+                                                    data-phase-number="{{ $row['number'] }}"
+                                                    title="Edit Phase {{ $row['number'] }} schedule"
+                                                    aria-label="Edit Phase {{ $row['number'] }} – {{ $row['name'] }} schedule">
+                                                <i class="mdi mdi-pencil-outline" aria-hidden="true"></i>
+                                            </button>
+                                        @endif
+                                    </div>
                                 </div>
-                                <div class="phase-plan">
-                                    @if ($row['schedule'])
-                                        {{ $row['schedule']->planned_start_date->format('M j, Y') }}–{{ $row['schedule']->planned_end_date->format('M j, Y') }}<br>
-                                        {{ $row['duration_days'] }} {{ Str::plural('day', $row['duration_days']) }} · approximately {{ $row['duration_weeks'] }} {{ Str::plural('week', $row['duration_weeks']) }}
-                                    @else
-                                        Not scheduled
-                                    @endif
-                                </div>
-                                <div class="phase-status-line">
-                                    <span class="status-pill">{{ $row['status']['label'] }}</span>
+                                <div class="phase-meta-side">
+                                    <div class="phase-plan">
+                                        @if ($row['schedule'])
+                                            {{ $row['schedule']->planned_start_date->format('M j, Y') }}–{{ $row['schedule']->planned_end_date->format('M j, Y') }}<br>
+                                            {{ $row['duration_days'] }} {{ Str::plural('day', $row['duration_days']) }} · approximately {{ $row['duration_weeks'] }} {{ Str::plural('week', $row['duration_weeks']) }}
+                                        @else
+                                            Not scheduled
+                                        @endif
+                                    </div>
+                                    <div class="phase-status-line">
+                                        <span class="status-pill">{{ $row['status']['label'] }}</span>
+                                    </div>
                                 </div>
                             </div>
                             @if ($timelineData['chart'])
@@ -266,13 +658,20 @@
         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable activities-modal-dialog">
             <div class="modal-content">
                 <div class="modal-header activities-modal-header">
-                    <div class="activities-modal-heading">
-                        <h4 class="modal-title mb-0" id="timelineActivitiesTitle">Phase Activities</h4>
-                        <small class="text-white-50" id="timelineActivitiesStatus"></small>
+                    <div class="activities-modal-title-wrap">
+                        <div class="clean-modal-icon">
+                            <i class="mdi mdi-clipboard-text-outline"></i>
+                        </div>
+                        <div class="activities-modal-heading">
+                            <h4 class="modal-title mb-0" id="timelineActivitiesTitle">Phase Activities</h4>
+                            <small class="activities-modal-status-badge" id="timelineActivitiesStatus"></small>
+                        </div>
                     </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close phase activities"></button>
+                    <button type="button" class="timeline-modal-close-btn" data-bs-dismiss="modal" aria-label="Close phase activities">
+                        <i class="mdi mdi-close"></i>
+                    </button>
                 </div>
-                <div class="modal-body p-0">
+                <div class="modal-body activities-modal-body">
                     <div class="activities-table-wrap" tabindex="0" role="region" aria-label="Phase activities table; scroll horizontally on smaller screens">
                         <table class="table table-hover mb-0 activities-modal-table">
                             <colgroup>
@@ -303,9 +702,9 @@
                         </table>
                     </div>
                 </div>
-                <div class="modal-footer justify-content-end">
-                    <a class="btn btn-primary d-none" id="timelineManageEvidence" href="#">Manage activity evidence</a>
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+                <div class="modal-footer justify-content-end clean-modal-footer">
+                    <a class="sa-header-btn-primary d-none" id="timelineManageEvidence" href="#">Manage activity evidence</a>
+                    <button type="button" class="sa-btn-clear" data-bs-dismiss="modal">Close</button>
                 </div>
             </div>
         </div>
@@ -377,9 +776,9 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="modal-footer timeline-phase-modal-footer justify-content-end">
-                            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                            <button type="submit" class="btn btn-primary">Save Changes</button>
+                        <div class="modal-footer timeline-phase-modal-footer justify-content-end clean-modal-footer">
+                            <button type="button" class="sa-btn-clear" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="sa-header-btn-primary">Save Changes</button>
                         </div>
                     </form>
                 </div>
@@ -387,10 +786,10 @@
         </div>
     @endif
 
-    <div class="card"><div class="card-body">
+    <div class="sa-card"><div class="card-body">
         <details>
-            <summary class="history-toggle">Timeline adjustment history ({{ $timelineData['adjustments']->count() }})</summary>
-            <div class="table-responsive mt-3"><table class="table">
+            <summary class="history-toggle"><i class="mdi mdi-history"></i><span>Timeline adjustment history ({{ $timelineData['adjustments']->count() }})</span></summary>
+            <div class="table-responsive mt-3"><table class="table sa-table">
                 <thead><tr><th>Phase</th><th>Date change</th><th>Strategic objective change</th><th>Reason</th><th>Changed by</th><th>Adjusted</th></tr></thead>
                 <tbody>
                 @forelse ($timelineData['adjustments'] as $adjustment)

@@ -145,7 +145,7 @@ class ChatConversationController extends Controller
 
         /** @var View $view */
         $view = view('chat.index', [
-            'layout' => $user->hasRole('admin', 'afp') ? 'layouts.skydash-h' : 'layouts.skydash-v',
+            'layout' => 'layouts.skydash-v',
             'conversationItems' => $conversationItems,
             'recipients' => $recipients,
             'selectedConversation' => $selected,

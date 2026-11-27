@@ -19,6 +19,9 @@ class UserController extends Controller
 {
     public function index(Request $request): View
     {
+        $requestedPerPage = (int) $request->integer('per_page', 10);
+        $perPage = in_array($requestedPerPage, [10, 15, 25, 50], true) ? $requestedPerPage : 10;
+
         $users = User::query()
             ->with(['municipality', 'govAgency'])
             ->when($request->search, fn ($q, $s) => $q->where(fn ($search) => $search
@@ -26,7 +29,7 @@ class UserController extends Controller
                 ->orWhere('username', 'like', "%{$s}%")))
             ->when($request->role, fn ($q, $r) => $q->where('role', $r))
             ->orderBy('role')->orderBy('name')
-            ->paginate(15)->withQueryString();
+            ->paginate($perPage)->withQueryString();
 
         $editingUserId = $request->session()->get('super_admin_edit_user_id');
         $editingUser = $editingUserId ? User::query()->find($editingUserId) : null;
@@ -41,6 +44,7 @@ class UserController extends Controller
 
         return view('super_admin.users.index', [
             'users' => $users,
+            'perPage' => $perPage,
             'roles' => config('shield.roles'),
             'municipalities' => Municipality::query()
                 ->whereIn('name', config('shield.jurisdiction.municipalities'))

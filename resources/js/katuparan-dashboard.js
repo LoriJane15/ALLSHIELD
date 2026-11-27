@@ -54,7 +54,9 @@ function initHeroMap() {
     L.control.layers({ 'Google Satellite': satellite, Streets: streets }, null, { position: 'topright' }).addTo(map);
 
     Promise.all([
-        fetch(el.dataset.geojson).then((r) => r.json()),
+        fetch(el.dataset.geojson)
+            .then((r) => (r.ok ? r.json() : { type: 'FeatureCollection', features: [] }))
+            .catch(() => ({ type: 'FeatureCollection', features: [] })),
         fetch(el.dataset.areas, { headers: { Accept: 'application/json' } })
             .then((r) => (r.ok ? r.json() : {}))
             .catch(() => ({})),
@@ -82,57 +84,72 @@ function initHeroMap() {
             },
         }).addTo(map);
 
-        map.fitBounds(layer.getBounds(), { padding: [10, 10] });
+        const bounds = layer.getBounds();
+        if (bounds.isValid()) {
+            map.fitBounds(bounds, { padding: [10, 10] });
+        }
         addSearch(map, index);
     });
 }
 
-/** Legacy hero had a "Search for barangay or municipality" box over the map. */
+/** Renders a barangay/municipality search box above the map (or as a map control fallback). */
 function addSearch(map, index) {
+    const wrap = document.createElement('div');
+    wrap.className = 'hero-map-search';
+    wrap.innerHTML = `
+        <i class="mdi mdi-magnify hero-map-search-icon"></i>
+        <input type="search" placeholder="Search for barangay or municipality..." aria-label="Search the map">
+        <ul hidden></ul>`;
+
+    const input = wrap.querySelector('input');
+    const list = wrap.querySelector('ul');
+
+    input.addEventListener('input', () => {
+        const q = input.value.trim().toLowerCase();
+        list.innerHTML = '';
+
+        if (q.length < 2) {
+            list.hidden = true;
+            return;
+        }
+
+        index
+            .filter((e) => e.name.toLowerCase().includes(q))
+            .slice(0, 8)
+            .forEach((e) => {
+                const li = document.createElement('li');
+                li.textContent = e.name;
+                li.addEventListener('click', () => {
+                    map.fitBounds(e.layer.getBounds(), { maxZoom: 13 });
+                    e.layer.openPopup();
+                    list.hidden = true;
+                    input.value = e.name;
+                });
+                list.appendChild(li);
+            });
+
+        list.hidden = list.childElementCount === 0;
+    });
+
+    document.addEventListener('click', (event) => {
+        if (!wrap.contains(event.target)) {
+            list.hidden = true;
+        }
+    });
+
+    const slot = document.getElementById('heroMapSearchSlot');
+    if (slot) {
+        slot.innerHTML = '';
+        slot.appendChild(wrap);
+        return;
+    }
+
     const control = L.control({ position: 'topright' });
-
     control.onAdd = () => {
-        const wrap = L.DomUtil.create('div', 'hero-map-search');
-        wrap.innerHTML = `
-            <input type="search" placeholder="Search for barangay or municipality" aria-label="Search the map">
-            <ul hidden></ul>`;
-
         L.DomEvent.disableClickPropagation(wrap);
         L.DomEvent.disableScrollPropagation(wrap);
-
-        const input = wrap.querySelector('input');
-        const list = wrap.querySelector('ul');
-
-        input.addEventListener('input', () => {
-            const q = input.value.trim().toLowerCase();
-            list.innerHTML = '';
-
-            if (q.length < 2) {
-                list.hidden = true;
-                return;
-            }
-
-            index
-                .filter((e) => e.name.toLowerCase().includes(q))
-                .slice(0, 8)
-                .forEach((e) => {
-                    const li = document.createElement('li');
-                    li.textContent = e.name;
-                    li.addEventListener('click', () => {
-                        map.fitBounds(e.layer.getBounds(), { maxZoom: 13 });
-                        e.layer.openPopup();
-                        list.hidden = true;
-                        input.value = e.name;
-                    });
-                    list.appendChild(li);
-                });
-
-            list.hidden = list.childElementCount === 0;
-        });
-
         return wrap;
     };
-
     control.addTo(map);
 }
 
@@ -150,14 +167,14 @@ function initProgressChart() {
 
     const ctx = canvas.getContext('2d');
 
-    // SHIELD Palette Gradients: Sky Blue for Completed, Amber for In Progress
+    // ALLSHIELD Crest Palette Gradients: Shield Navy for Completed, Sun Gold for In Progress
     const blueGradient = ctx.createLinearGradient(0, 0, 0, 360);
-    blueGradient.addColorStop(0, '#2563eb');
-    blueGradient.addColorStop(1, '#60a5fa');
+    blueGradient.addColorStop(0, '#002858');
+    blueGradient.addColorStop(1, '#0b4da2');
 
     const amberGradient = ctx.createLinearGradient(0, 0, 0, 360);
-    amberGradient.addColorStop(0, '#d97706');
-    amberGradient.addColorStop(1, '#fbbf24');
+    amberGradient.addColorStop(0, '#f8a000');
+    amberGradient.addColorStop(1, '#ffb800');
 
     new Chart(ctx, {
         type: 'bar',
@@ -193,7 +210,7 @@ function initProgressChart() {
             plugins: {
                 legend: { display: false },
                 tooltip: {
-                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                    backgroundColor: '#002858',
                     titleColor: '#ffffff',
                     bodyColor: '#e2e8f0',
                     borderColor: 'rgba(255, 255, 255, 0.15)',

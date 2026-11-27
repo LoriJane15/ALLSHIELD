@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="{{ asset('assets/vendors/ti-icons/css/themify-icons.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/vendors/css/vendor.bundle.base.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/vertical-layout-light/style.css') }}">
-    <link rel="shortcut icon" href="{{ asset('assets/img/SHEILD.png') }}" />
+    <link rel="shortcut icon" href="{{ asset('landing/img/allshield_crest_center.png') }}" />
 </head>
 
 <body class="sidebar-icon-only">
@@ -21,7 +21,7 @@
                     <div class="col-lg-6 d-flex align-items-center justify-content-center">
                         <div class="auth-form-transparent text-left p-3">
                             <div class="brand-logo">
-                                <img src="{{ asset('assets/img/SHIELD horizontal.png') }}" alt="logo">
+                                <img src="{{ asset('landing/img/allshield_logo_horizontal.png') }}" alt="ALLSHIELD" style="width: 210px; max-width: 100%; height: auto;">
                             </div>
                             <h2 class="font-weight-bold">Confirm<span class="text-warning">.</span></h2>
                             <h5 class="font-weight-light">
