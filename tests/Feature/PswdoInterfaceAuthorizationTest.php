@@ -29,6 +29,7 @@ class PswdoInterfaceAuthorizationTest extends TestCase
         $this->assertSame([
             'pswdo.enrollments.comments.store' => 'POST',
             'pswdo.enrollments.eclip-draft.update' => 'PUT',
+            'pswdo.enrollments.eclip-draft.regenerate-docx' => 'POST',
             'pswdo.enrollments.initial-interview-draft.update' => 'PUT',
             'pswdo.enrollments.profiling-interview-draft.update' => 'PUT',
             'pswdo.enrollments.endorsement-letter-draft.update' => 'PUT',

@@ -7,13 +7,14 @@
     <link rel="stylesheet" href="{{ asset('assets/css/ib39-map.css') }}">
     <style>
         .map-hero {
-            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%) !important;
-            border: 1px solid rgba(255, 255, 255, 0.12) !important;
-            border-radius: 14px !important;
-            color: #ffffff !important;
-            padding: 1.25rem 1.75rem !important;
-            margin-bottom: 1.25rem !important;
-            box-shadow: 0 8px 24px -4px rgba(30, 27, 75, 0.25) !important;
+            background: linear-gradient(135deg, #ffffff 0%, #f8fbff 68%, #fffaf0 100%) !important;
+            border: 1.5px solid #cbd5e1 !important;
+            border-left: 4px solid #002858 !important;
+            border-radius: 16px !important;
+            color: #0f172a !important;
+            padding: 1.35rem 1.75rem !important;
+            margin-bottom: 1.35rem !important;
+            box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.08) !important;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -23,15 +24,7 @@
             overflow: hidden !important;
         }
         .map-hero::after {
-            content: '';
-            position: absolute;
-            right: -30px;
-            bottom: -30px;
-            width: 160px;
-            height: 160px;
-            background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 70%);
-            border-radius: 50%;
-            pointer-events: none;
+            display: none;
         }
         .map-hero .hero-main {
             display: flex;
@@ -45,84 +38,86 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 50px;
-            height: 50px;
-            flex: 0 0 50px;
-            border-radius: 12px;
-            background: rgba(255, 255, 255, 0.14);
-            border: 1px solid rgba(255, 255, 255, 0.22);
-            color: #67e8f9;
-            font-size: 1.45rem;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 52px;
+            height: 52px;
+            flex: 0 0 52px;
+            border-radius: 14px;
+            background: #eef4fc;
+            border: 1.5px solid rgba(11, 77, 162, 0.2);
+            color: #002858;
+            font-size: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 40, 88, 0.08);
         }
         .map-hero .hero-eyebrow {
-            color: #f59e0b;
-            font-size: 0.6875rem;
+            color: #d98200;
+            font-size: 0.7rem;
             font-weight: 800;
-            letter-spacing: 0.1em;
+            letter-spacing: 0.08em;
             text-transform: uppercase;
             margin-bottom: 0.2rem;
         }
         .map-hero h2 {
-            color: #ffffff !important;
+            color: #0f172a !important;
             font-size: 1.35rem !important;
             font-weight: 800 !important;
-            letter-spacing: -0.01em !important;
+            letter-spacing: -0.02em !important;
             margin: 0 0 0.2rem 0 !important;
             line-height: 1.25 !important;
         }
         .map-hero p {
             font-size: 0.85rem !important;
-            color: #c7d2fe !important;
+            color: #475569 !important;
             margin: 0 !important;
             font-weight: 500 !important;
         }
         .map-hero .hero-btn-primary {
-            background: #ffffff !important;
-            color: #1e1b4b !important;
+            background: linear-gradient(135deg, #002858, #0b4da2) !important;
+            color: #ffffff !important;
             border: none !important;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15) !important;
+            box-shadow: 0 4px 12px -4px rgba(0, 40, 88, 0.42) !important;
             font-weight: 700 !important;
             font-size: 0.84rem !important;
-            border-radius: 9px !important;
+            border-radius: 10px !important;
             min-height: 40px !important;
             padding: 0.5rem 1.15rem !important;
             display: inline-flex !important;
             align-items: center !important;
             gap: 0.45rem !important;
             text-decoration: none !important;
-            transition: all 0.2s ease !important;
+            transition: all 0.18s ease !important;
         }
         .map-hero .hero-btn-primary i {
-            color: #4338ca !important;
-            font-size: 1.15rem !important;
+            color: #ffffff !important;
+            font-size: 1.12rem !important;
         }
         .map-hero .hero-btn-primary:hover {
-            background: #f8fafc !important;
-            color: #1e1b4b !important;
+            filter: brightness(1.07);
+            color: #ffffff !important;
             transform: translateY(-1px);
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2) !important;
+            box-shadow: 0 8px 18px -6px rgba(0, 40, 88, 0.5) !important;
         }
         .map-hero .hero-btn-glass {
-            background: rgba(255, 255, 255, 0.16) !important;
-            color: #ffffff !important;
-            border: 1px solid rgba(255, 255, 255, 0.4) !important;
-            backdrop-filter: blur(8px) !important;
-            font-weight: 600 !important;
+            background: #ffffff !important;
+            color: #002858 !important;
+            border: 1.5px solid #cbd5e1 !important;
+            font-weight: 700 !important;
             font-size: 0.84rem !important;
-            border-radius: 9px !important;
+            border-radius: 10px !important;
             min-height: 40px !important;
             padding: 0.5rem 1.15rem !important;
             display: inline-flex !important;
             align-items: center !important;
             gap: 0.45rem !important;
             text-decoration: none !important;
-            transition: all 0.2s ease !important;
+            transition: all 0.18s ease !important;
+        }
+        .map-hero .hero-btn-glass i {
+            color: #0b4da2 !important;
         }
         .map-hero .hero-btn-glass:hover {
-            background: rgba(255, 255, 255, 0.25) !important;
-            color: #ffffff !important;
-            border-color: rgba(255, 255, 255, 0.6) !important;
+            background: #eef4fc !important;
+            color: #002858 !important;
+            border-color: #0b4da2 !important;
             transform: translateY(-1px);
         }
     </style>
@@ -161,6 +156,18 @@
             <div class="ib39-map-badge">
                 <span class="pulse-dot"></span>
                 <span>Tactical Operational Grid</span>
+            </div>
+            <div class="ib39-map-legend-dock" role="group" aria-label="Filter map by classification">
+                @foreach (\App\Models\MapBarangay::legend() as $item)
+                    <button type="button"
+                            class="ib39-map-legend-chip"
+                            data-map-classification="{{ $item['status'] }}"
+                            aria-pressed="false"
+                            title="{{ $item['label'] ?? $item['status'] }}">
+                        <span class="ib39-map-legend-dot" style="background-color: {{ $item['color'] }};"></span>
+                        <span>{{ $item['status'] }}</span>
+                    </button>
+                @endforeach
             </div>
         </div>
 

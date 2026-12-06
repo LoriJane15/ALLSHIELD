@@ -8,11 +8,14 @@
         @page { size: A4 portrait; margin: 25.4mm; }
         * { box-sizing: border-box; }
         html, body { margin: 0; padding: 0; }
-        body { background: #e5e7eb; color: #000; font-family: "DejaVu Sans", Arial, Helvetica, sans-serif; font-size: 11pt; line-height: 1.5; }
-        .toolbar { width: 210mm; margin: 10px auto; text-align: right; font-size: 11pt; line-height: 1.5; }
-        .toolbar a, .toolbar button { display: inline-block; margin-left: 6px; padding: 7px 12px; border: 1px solid #777; background: #fff; color: #111; text-decoration: none; font: inherit; cursor: pointer; }
+        body { background: #eef2f7; color: #000; font-family: "DejaVu Sans", Arial, Helvetica, sans-serif; font-size: 11pt; line-height: 1.5; }
+        .toolbar { width: 210mm; margin: 14px auto; display: flex; justify-content: flex-end; gap: 8px; }
+        .toolbar a, .toolbar button { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 8px; border: 1.5px solid #cbd5e1; background: #fff; color: #002858; text-decoration: none; font: 700 13px/1 Arial, Helvetica, sans-serif; cursor: pointer; }
+        .toolbar button { background: #002858; border-color: #002858; color: #fff; }
+        .toolbar a:hover { background: #eef4fc; border-color: #0b4da2; }
+        .toolbar button:hover { background: #0b4da2; border-color: #0b4da2; }
         .document-pages { font-size: 11pt; line-height: 1.5; }
-        .pif-page { width: 210mm; height: 297mm; margin: 12px auto; padding: 25.4mm; border: .35mm solid #cbd5e1; background: #fff; box-shadow: 0 2px 10px rgba(15, 23, 42, .18); page-break-after: always; break-after: page; }
+        .pif-page { width: 210mm; height: 297mm; margin: 14px auto 20px; padding: 25.4mm; border: .35mm solid #cbd5e1; background: #fff; box-shadow: 0 6px 24px rgba(15, 23, 42, .14); page-break-after: always; break-after: page; }
         .pif-page:last-child { page-break-after: auto; break-after: auto; }
         .pif-page, .pif-page * { line-height: 1.5; }
         h1, h2, h3, p { margin-top: 0; }
@@ -35,7 +38,7 @@
         .form-table thead, .record-table thead, .legend-table thead { display: table-header-group; }
         .form-table tr, .record-table tr, .legend-table tr { page-break-inside: avoid; break-inside: avoid-page; }
         .form-table th, .form-table td, .record-table th, .record-table td, .legend-table th, .legend-table td { border: .65pt solid #000; padding: .65mm .9mm; vertical-align: top; overflow-wrap: anywhere; font-size: 11pt; line-height: 1.5; }
-        .form-table th, .record-table th, .legend-table th { text-align: center; font-weight: 700; }
+        .form-table th, .record-table th, .legend-table th { text-align: center; font-weight: 700; background: #f3f4f6; }
         .record-card { margin: 0 0 1.2mm; page-break-inside: avoid; break-inside: avoid-page; }
         .record-card h3 { margin: 0; padding: .45mm .9mm; border: .65pt solid #000; border-bottom: 0; background: #f3f4f6; }
         .legend-block { margin-top: 1.2mm; page-break-inside: avoid; break-inside: avoid-page; }

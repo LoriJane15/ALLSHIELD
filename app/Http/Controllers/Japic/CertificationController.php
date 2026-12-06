@@ -130,8 +130,24 @@ class CertificationController extends Controller
                 : $schema->normalize(['certificate' => []], $schema->sourceSnapshot($japicCertificationProcessing), $japicCertificationProcessing->control_number, null);
         }
 
+        $backUrl = route('japic.certifications.show', $japicCertificationProcessing);
+        $backLabel = 'Back to Certification Profile';
+        if (! $responsibleProcessor) {
+            $japicCertificationProcessing->loadMissing('surfacedFormerRebel.pswdoEnrollment');
+            $record = $japicCertificationProcessing->surfacedFormerRebel;
+            if (request()->user()->hasRole('pswdo') && $record->pswdoEnrollment) {
+                $backUrl = route('pswdo.enrollments.show', $record->pswdoEnrollment);
+                $backLabel = 'Back to Surfaced FR Profile';
+            } elseif (request()->user()->hasRole('39th_ib')) {
+                $backUrl = route('ib39.fr-profiles.show', $record);
+                $backLabel = 'Back to FR Profile';
+            }
+        }
+
         return view('japic.certifications.workspace', [
             'processing' => $japicCertificationProcessing,
+            'backUrl' => $backUrl,
+            'backLabel' => $backLabel,
             'workspaceEvents' => ProcessingWorkspaceHistory::japic($japicCertificationProcessing),
             'responsibleProcessor' => $responsibleProcessor,
             'draftReadOnly' => $draftReadOnly,

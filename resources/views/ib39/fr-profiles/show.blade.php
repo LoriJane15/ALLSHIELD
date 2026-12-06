@@ -7,7 +7,7 @@
     {{-- Top Navigation & History Breadcrumb --}}
     <div class="module-nav-top">
         <div class="d-flex align-items-center gap-2 flex-wrap">
-            <span class="badge" style="background:#eef2ff; color:#4338ca; font-weight:750; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.04em;">
+            <span class="badge" style="background:#eef4fc; color:#002858; border: 1px solid rgba(11, 77, 162, 0.2); font-weight:750; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.04em;">
                 <i class="mdi mdi-account-details"></i> FR Profile
             </span>
             <nav aria-label="Breadcrumb">
@@ -20,22 +20,27 @@
                 </ol>
             </nav>
         </div>
-        <a href="{{ route('ib39.fr-profiles.index') }}" class="module-back-link">
-            <i class="mdi mdi-arrow-left"></i>
-            <span>Back to FR Profiles</span>
-        </a>
     </div>
 
     <x-surfaced-fr-progress-timeline :phases="$progressTimeline" />
 
-    <x-surfaced-fr-profile :record="$record" />
+    <x-surfaced-fr-profile :record="$record">
+        @if($record->cdrProcessing)
+            <x-slot:heroActions>
+                <a href="{{ route('ib39.cdr.show', $record->cdrProcessing) }}" class="btn-action-primary">
+                    <i class="mdi mdi-file-document-edit-outline"></i>
+                    <span>Open CDR Workspace</span>
+                </a>
+            </x-slot:heroActions>
+        @endif
+    </x-surfaced-fr-profile>
 
     <x-surfaced-fr-documents-records :summaries="$documentSummaries" :links="$documentLinks" />
 
     <section class="profile-card mb-4" aria-labelledby="initial-history-heading">
         <div class="profile-card-header">
             <h2 id="initial-history-heading">
-                <i class="mdi mdi-history text-primary"></i>
+                <i class="mdi mdi-history" style="color: #0b4da2;"></i>
                 <span>Initial Status History</span>
             </h2>
         </div>
@@ -54,24 +59,8 @@
         </div>
     </section>
 
-    <div class="profile-footer-actions">
-        @if($record->cdrProcessing)
-            <a href="{{ route('ib39.cdr.show', $record->cdrProcessing) }}" class="btn-action-primary">
-                <i class="mdi mdi-file-document-edit-outline"></i>
-                <span>Open CDR Workspace</span>
-            </a>
-        @endif
-        @if($record->feaProcessing)
-            <a href="{{ route('ib39.fea.show', $record->feaProcessing) }}" class="btn-action-secondary">
-                <i class="mdi mdi-file-document-outline"></i>
-                <span>View FEA Record</span>
-            </a>
-        @endif
-        <a href="{{ route('ib39.fr-profiles.index') }}" class="btn-action-secondary">
-            <i class="mdi mdi-arrow-left"></i>
-            <span>Back to FR Profiles</span>
-        </a>
-        @can('cancel', $record)
+    @can('cancel', $record)
+        <div class="profile-footer-actions">
             <form method="POST" action="{{ route('ib39.fr-profiles.cancel', $record) }}" class="card card-body mt-3 w-100 border-danger-subtle shadow-sm" style="border-radius: 14px; background: #fffafb; border: 1px solid #fecdd3; padding: 1.35rem;">
                 @csrf
                 <div class="d-flex align-items-center gap-2 mb-2 text-danger">
@@ -89,8 +78,8 @@
                     <i class="mdi mdi-close-circle-outline me-1"></i> Cancel FR
                 </button>
             </form>
-        @endcan
-    </div>
+        </div>
+    @endcan
 </div>
 @endsection
 

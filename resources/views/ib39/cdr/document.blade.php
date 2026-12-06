@@ -113,8 +113,8 @@
     color: #fff;
 }
 .toolbar button {
-    background: #401595;
-    border: 1px solid #401595;
+    background: #002858;
+    border: 1px solid #0b4da2;
     color: #fff;
     font-size: 13px;
     font-weight: 700;
@@ -124,7 +124,7 @@
     transition: background .15s ease;
 }
 .toolbar button:hover {
-    background: #280274;
+    background: #0b4da2;
 }
 
 /* Word Document Multi-page Container */
@@ -141,7 +141,7 @@
     background: #ffffff;
     width: 210mm;
     min-height: 297mm;
-    padding: 1in 1in 1in 0.31in;
+    padding: 18mm 18mm 16mm 18mm;
     box-shadow: 0 6px 20px rgba(0,0,0,.35), 0 1px 4px rgba(0,0,0,.2);
     border: 1px solid #d1d5db;
     position: relative;
@@ -369,13 +369,10 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 11pt;
-    font-weight: normal;
-    margin: 8px 0 4px;
+    font-size: 10.5pt;
+    font-weight: bold;
+    margin: 8px 0 6px;
     padding: 0 2px;
-}
-.cover-sub-row > div:first-child {
-    padding-left: 28px;
 }
 
 /* Section Headings */
@@ -401,32 +398,33 @@ table.cdr-table {
     width: 100%;
     border-collapse: collapse;
     border: 1px solid #000;
-    margin-bottom: 6px;
-    font-size: 11pt;
-    line-height: 1.25;
+    margin-bottom: 8px;
+    font-size: 10pt;
+    line-height: 1.3;
+    table-layout: fixed;
 }
 table.cdr-table th, table.cdr-table td {
     border: 1px solid #000;
-    padding: 2px 5px;
+    padding: 4px 6px;
     vertical-align: top;
-    font-size: 11pt;
+    font-size: 10pt;
     overflow-wrap: anywhere;
 }
 table.cdr-table th {
     font-weight: bold;
-    background: #fff;
+    background: #f8fafc;
     text-align: left;
-    font-size: 11pt;
+    font-size: 10pt;
 }
 table.cdr-table thead th {
     text-align: center;
-    font-size: 11pt;
+    font-size: 9.5pt;
     font-weight: bold;
     letter-spacing: .02em;
 }
 table.cdr-table td.cell-label {
-    width: 38%;
-    font-weight: normal;
+    width: 36%;
+    font-weight: bold;
 }
 table.cdr-table td.cell-end {
     text-align: center;
@@ -517,7 +515,7 @@ table.cdr-table td.cell-end {
         box-shadow: none !important;
         border: none !important;
         margin: 0 !important;
-        padding: 1in 1in 1in 0.31in !important;
+        padding: 18mm 18mm 16mm 18mm !important;
         width: 100% !important;
         min-height: 297mm !important;
         page-break-after: always !important;
@@ -636,7 +634,7 @@ $docPages = [
 
                             <h1 class="cdr-main-title">CUSTODIAL DEBRIEFING REPORT (CDR)</h1>
                             <div class="cdr-doc-date">
-                                ({{ data_get($content, 'report_date') ? \Carbon\Carbon::parse(data_get($content, 'report_date'))->format('d F Y') : '18 January 2024' }})
+                                ({{ data_get($content, 'report_date') ? \Carbon\Carbon::parse(data_get($content, 'report_date'))->format('d F Y') : now()->format('d F Y') }})
                             </div>
 
                             <div class="fr-photo-frame" data-cover-fr-photo>

@@ -100,8 +100,24 @@ class FeaProcessingController extends Controller
 
         $workspaceEvents = ProcessingWorkspaceHistory::fea($fea);
         $canComment = Gate::allows('comment', $fea);
+        $backUrl = route('ib39.fea.index');
+        $backLabel = 'Back to FEA Processing';
+        if ($readOnlyViewer) {
+            $fea->loadMissing('surfacedFormerRebel.pswdoEnrollment', 'surfacedFormerRebel.japicCertificationProcessing');
+            $record = $fea->surfacedFormerRebel;
+            if (request()->user()->hasRole('japic') && $record->japicCertificationProcessing) {
+                $backUrl = route('japic.certifications.records.fea', $record->japicCertificationProcessing);
+                $backLabel = 'Back to FEA Documents';
+            } elseif (request()->user()->hasRole('pswdo') && $record->pswdoEnrollment) {
+                $backUrl = route('pswdo.enrollments.records.fea', $record->pswdoEnrollment);
+                $backLabel = 'Back to FEA Documents';
+            } else {
+                $backUrl = $this->externalProfileUrl($fea);
+                $backLabel = 'Back to Profile';
+            }
+        }
 
-        return view('ib39.fea.show', compact('fea', 'isReady', 'readiness', 'workspaceEvents', 'draftEditors', 'canProcess', 'readOnlyViewer', 'documentPreviewUrls', 'canComment'));
+        return view('ib39.fea.show', compact('fea', 'isReady', 'readiness', 'workspaceEvents', 'draftEditors', 'canProcess', 'readOnlyViewer', 'documentPreviewUrls', 'canComment', 'backUrl', 'backLabel'));
     }
 
     public function document(

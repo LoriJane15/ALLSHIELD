@@ -9,6 +9,8 @@ use App\Http\Controllers\Ib39;
 use App\Http\Controllers\Japic;
 use App\Http\Controllers\Lgu;
 use App\Http\Controllers\Mblrc;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OnlyOfficeDraftController;
 use App\Http\Controllers\ProcessingCommentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Pswdo;
@@ -23,6 +25,13 @@ Route::get('/', fn () => response()->file(public_path('landing/index.html')))->n
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.mark-all-read');
+    Route::delete('/notifications/clear-read', [NotificationController::class, 'clearRead'])->name('notifications.clear-read');
+    Route::get('/notifications/{notification}/open', [NotificationController::class, 'open'])->name('notifications.open');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.mark-read');
+    Route::post('/notifications/{notification}/unread', [NotificationController::class, 'markUnread'])->name('notifications.mark-unread');
+    Route::delete('/notifications/{notification}', [NotificationController::class, 'destroy'])->name('notifications.destroy');
     Route::get('/rcsp-form/{form}/evidence', [Lgu\MonitoringController::class, 'evidence'])->name('rcsp.evidence');
 
     Route::get('/chat', [ChatConversationController::class, 'index'])->name('chat.index');
@@ -306,6 +315,8 @@ Route::middleware(['auth', 'role:pswdo'])->prefix('pswdo')->name('pswdo.')->grou
     Route::put('/enrollments/{pswdoEnrollment}/documents/eclip-enrollment-form/draft', [Pswdo\EnrollmentDocumentController::class, 'saveEclipDraft'])->name('enrollments.eclip-draft.update');
     Route::get('/enrollments/{pswdoEnrollment}/documents/eclip-enrollment-form/preview', [Pswdo\EnrollmentDocumentController::class, 'previewEclipDraft'])->name('enrollments.eclip-draft.preview');
     Route::get('/enrollments/{pswdoEnrollment}/documents/eclip-enrollment-form/download', [Pswdo\EnrollmentDocumentController::class, 'downloadEclipDraft'])->name('enrollments.eclip-draft.download');
+    Route::get('/enrollments/{pswdoEnrollment}/documents/eclip-enrollment-form/download-docx', [Pswdo\EnrollmentDocumentController::class, 'downloadEclipDraftDocx'])->name('enrollments.eclip-draft.download-docx');
+    Route::post('/enrollments/{pswdoEnrollment}/documents/eclip-enrollment-form/regenerate-docx', [Pswdo\EnrollmentDocumentController::class, 'regenerateEclipDraftDocx'])->name('enrollments.eclip-draft.regenerate-docx');
     Route::put('/enrollments/{pswdoEnrollment}/documents/initial-interview-form/draft', [Pswdo\EnrollmentDocumentController::class, 'saveInitialInterviewDraft'])->name('enrollments.initial-interview-draft.update');
     Route::get('/enrollments/{pswdoEnrollment}/documents/initial-interview-form/preview', [Pswdo\EnrollmentDocumentController::class, 'previewInitialInterviewDraft'])->name('enrollments.initial-interview-draft.preview');
     Route::get('/enrollments/{pswdoEnrollment}/documents/initial-interview-form/download', [Pswdo\EnrollmentDocumentController::class, 'downloadInitialInterviewDraft'])->name('enrollments.initial-interview-draft.download');
@@ -331,6 +342,35 @@ Route::middleware(['auth', 'role:afp'])->prefix('afp')->name('afp.')->group(func
     Route::get('/', [Afp\DashboardController::class, 'index'])->name('dashboard');
     Route::get('/rcsp', [Afp\RcspController::class, 'index'])->name('rcsp.index');
     Route::get('/rcsp/{rcspBarangay}/timeline', [RcspTimelineController::class, 'show'])->name('rcsp.timeline.show');
+});
+
+// JWT-authenticated endpoints called by the self-hosted ONLYOFFICE Docs container.
+Route::prefix('onlyoffice')->name('onlyoffice.')->group(function () {
+    Route::get('/pswdo/enrollments/{pswdoEnrollment}/eclip-draft/file', [Pswdo\EnrollmentDocumentController::class, 'onlyOfficeEclipDraftFile'])
+        ->name('pswdo.eclip-draft.file');
+    Route::post('/pswdo/enrollments/{pswdoEnrollment}/eclip-draft/callback', [Pswdo\EnrollmentDocumentController::class, 'onlyOfficeEclipDraftCallback'])
+        ->name('pswdo.eclip-draft.callback');
+
+    Route::get('/convert-source/{tokenId}', [OnlyOfficeDraftController::class, 'convertSource'])
+        ->name('convert-source');
+    Route::get('/drafts/{scope}/{entityId}/file', [OnlyOfficeDraftController::class, 'file'])
+        ->whereNumber('entityId')
+        ->name('drafts.file');
+    Route::post('/drafts/{scope}/{entityId}/callback', [OnlyOfficeDraftController::class, 'callback'])
+        ->whereNumber('entityId')
+        ->name('drafts.callback');
+});
+
+Route::middleware('auth')->prefix('onlyoffice-drafts')->name('onlyoffice.drafts.')->group(function () {
+    Route::get('/{scope}/{entityId}/download-docx', [OnlyOfficeDraftController::class, 'downloadDocx'])
+        ->whereNumber('entityId')
+        ->name('download-docx');
+    Route::post('/{scope}/{entityId}/regenerate-docx', [OnlyOfficeDraftController::class, 'regenerateDocx'])
+        ->whereNumber('entityId')
+        ->name('regenerate-docx');
+    Route::post('/{scope}/{entityId}/poll-convert', [OnlyOfficeDraftController::class, 'pollConvert'])
+        ->whereNumber('entityId')
+        ->name('poll-convert');
 });
 
 require __DIR__.'/auth.php';

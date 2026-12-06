@@ -152,8 +152,25 @@ class EnrollmentController extends Controller
         $endorsementLetterReadOnly = $activeDocument?->document_type === PswdoEnrollmentDocumentType::EndorsementLetter
             && $activeDocument->isConfirmedFinal();
 
+        $backUrl = route('pswdo.enrollments.show', $pswdoEnrollment);
+        $backLabel = 'Back to Surfaced FR Profile';
+        if (! $isProcessor) {
+            $pswdoEnrollment->loadMissing('surfacedFormerRebel.japicCertificationProcessing');
+            $record = $pswdoEnrollment->surfacedFormerRebel;
+            if ($request->user()->hasRole('japic') && $record->japicCertificationProcessing) {
+                $backUrl = route('japic.certifications.records.pswdo', $record->japicCertificationProcessing);
+                $backLabel = 'Back to PSWDO Documents';
+            } elseif ($request->user()->hasRole('39th_ib')) {
+                $backUrl = route('ib39.fr-profiles.records.pswdo', $record);
+                $backLabel = 'Back to PSWDO Documents';
+            }
+        }
+
         return view('pswdo.enrollments.workspace', [
             'enrollment' => $pswdoEnrollment,
+            'isProcessor' => $isProcessor,
+            'backUrl' => $backUrl,
+            'backLabel' => $backLabel,
             'types' => $document && ! $isProcessor ? [$document->document_type] : PswdoEnrollmentDocumentType::cases(),
             'selectedDocument' => $isProcessor ? null : $document,
             'activeType' => $activeType,

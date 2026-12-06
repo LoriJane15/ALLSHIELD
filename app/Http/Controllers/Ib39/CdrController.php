@@ -9,6 +9,7 @@ use App\Http\Requests\Ib39\StartCdrProcessingRequest;
 use App\Models\Ib39CdrProcessing;
 use App\Services\Ib39CdrDraftService;
 use App\Services\Ib39CdrStatusService;
+use App\Services\OnlyOfficeDraftService;
 use App\Support\Ib39CdrFormSchema;
 use App\Support\OfficialDocumentPdf;
 use App\Support\ProcessingWorkspaceHistory;
@@ -78,6 +79,22 @@ class CdrController extends Controller
             ? ($cdr->finalDocument ? route('cdr.documents.preview', ['cdr' => $cdr, 'file' => 1])
                 : ($cdr->form ? route('cdr.draft.preview', $cdr) : null))
             : null;
+        $backUrl = route('ib39.fr-profiles.show', $cdr->surfacedFormerRebel);
+        $backLabel = 'Back to FR Profile';
+        if ($viewerPreview) {
+            $cdr->loadMissing('surfacedFormerRebel.japicCertificationProcessing', 'surfacedFormerRebel.pswdoEnrollment');
+            $record = $cdr->surfacedFormerRebel;
+            if (request()->user()->hasRole('japic') && $record->japicCertificationProcessing) {
+                $backUrl = route('japic.certifications.show', $record->japicCertificationProcessing);
+                $backLabel = 'Back to Certification Profile';
+            } elseif (request()->user()->hasRole('pswdo') && $record->pswdoEnrollment) {
+                $backUrl = route('pswdo.enrollments.show', $record->pswdoEnrollment);
+                $backLabel = 'Back to Surfaced FR Profile';
+            } else {
+                $backUrl = url()->previous();
+                $backLabel = 'Back';
+            }
+        }
 
         return $this->privateView('ib39.cdr.edit', [
             'cdr' => $cdr,
@@ -91,6 +108,8 @@ class CdrController extends Controller
             'readOnly' => $readOnly,
             'viewerPreview' => $viewerPreview,
             'uploadedFinalPreviewUrl' => $uploadedFinalPreviewUrl,
+            'backUrl' => $backUrl,
+            'backLabel' => $backLabel,
             'workspaceEvents' => ProcessingWorkspaceHistory::cdr($cdr),
         ]);
     }
@@ -121,7 +140,7 @@ class CdrController extends Controller
         return redirect()->route('ib39.cdr.edit', $cdr)->with('status', 'CDR draft saved.');
     }
 
-    public function preview(Ib39CdrProcessing $cdr): Response|RedirectResponse
+    public function preview(Ib39CdrProcessing $cdr, OnlyOfficeDraftService $onlyOfficeDrafts): Response|RedirectResponse
     {
         Gate::authorize('view', $cdr);
         if (! request()->user()->hasRole('39th_ib') && $cdr->status !== Ib39CdrStatus::Completed) {
@@ -134,6 +153,50 @@ class CdrController extends Controller
             return redirect($destination)->with('error', 'Document is not available yet.');
         }
         Gate::authorize('previewDraft', $cdr);
+
+        if (! request()->routeIs('cdr.draft.preview')) {
+            $data = $this->draftDocumentData($cdr);
+            $sourceHash = hash('sha256', json_encode([
+                'updated_at' => $cdr->form?->updated_at?->toIso8601String(),
+                'photo_id' => $data['photoVersion']?->id,
+            ]) ?: 'cdr-'.$cdr->id);
+
+            $editorResponse = $onlyOfficeDrafts->tryRenderEditorResponse(
+                scope: 'ib39-cdr',
+                entityId: $cdr->id,
+                documentTitle: 'CDR Draft — '.$cdr->surfacedFormerRebel->reference_number,
+                filename: Str::slug($cdr->surfacedFormerRebel->reference_number, '_').'_CDR_Draft.docx',
+                sourceHash: $sourceHash,
+                htmlProvider: function () use ($data): string {
+                    $photoVersion = $data['photoVersion'];
+                    $photoSource = null;
+                    if ($photoVersion !== null
+                        && in_array($photoVersion->mime_type, ['image/jpeg', 'image/png'], true)
+                        && Storage::disk('local')->exists($photoVersion->storage_path)) {
+                        $photoSource = 'data:'.$photoVersion->mime_type.';base64,'.base64_encode(Storage::disk('local')->get($photoVersion->storage_path));
+                    }
+
+                    return view('ib39.cdr.document', [
+                        ...$data,
+                        'autoPrint' => false,
+                        'canPrint' => false,
+                        'embedded' => false,
+                        'pdfMode' => true,
+                        'isFinal' => false,
+                        'photoSource' => $photoSource,
+                    ])->render();
+                },
+                user: request()->user(),
+                canEdit: Gate::allows('updateDraft', $cdr),
+                backUrl: route('ib39.cdr.edit', $cdr),
+                backLabel: 'Back to CDR Workspace',
+                downloadPdfUrl: Gate::allows('downloadDraft', $cdr) ? route('ib39.cdr.download', $cdr) : null,
+                previewUrl: route('ib39.cdr.preview', $cdr),
+            );
+            if ($editorResponse !== null) {
+                return $editorResponse;
+            }
+        }
 
         return $this->document($cdr, false);
     }

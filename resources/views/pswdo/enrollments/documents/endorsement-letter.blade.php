@@ -8,9 +8,12 @@
         @page { size: A4 portrait; margin: 25.4mm; }
         * { box-sizing: border-box; }
         html, body { margin: 0; padding: 0; }
-        body { color: #000; background: {{ $printMode ? '#fff' : '#e5e7eb' }}; font-family: "DejaVu Sans", Arial, sans-serif; font-size: 8.2pt; line-height: 1.16; }
-        .toolbar { display: flex; gap: 10px; justify-content: flex-end; padding: 14px; position: sticky; top: 0; z-index: 5; background: rgba(229,231,235,.96); }
-        .toolbar a { border: 1px solid #334155; border-radius: 6px; color: #0f172a; padding: 8px 12px; text-decoration: none; background: #fff; font-weight: 700; }
+        body { color: #000; background: {{ $printMode ? '#fff' : '#eef2f7' }}; font-family: "DejaVu Sans", Arial, sans-serif; font-size: 8.2pt; line-height: 1.18; }
+        .toolbar { width: 210mm; margin: 14px auto; display: flex; gap: 8px; justify-content: flex-end; }
+        .toolbar a, .toolbar button { display: inline-flex; align-items: center; border: 1.5px solid #cbd5e1; border-radius: 8px; color: #002858; padding: 8px 14px; text-decoration: none; background: #fff; font: 700 13px/1 Arial, Helvetica, sans-serif; cursor: pointer; }
+        .toolbar button { background: #002858; border-color: #002858; color: #fff; }
+        .toolbar a:hover { background: #eef4fc; border-color: #0b4da2; }
+        .toolbar button:hover { background: #0b4da2; border-color: #0b4da2; }
         .document-page {
             @if($printMode)
                 width: auto;
@@ -43,7 +46,7 @@
         thead { display: table-header-group; }
         tr { page-break-inside: avoid; break-inside: avoid; }
         th, td { border: .65pt solid #000; padding: 1mm .75mm; vertical-align: middle; overflow-wrap: anywhere; }
-        th { text-align: center; font-weight: 700; }
+        th { text-align: center; font-weight: 700; background: #f3f4f6; }
         .beneficiary-table { font-size: 6.25pt; line-height: 1.08; margin-bottom: 1.5mm; }
         .beneficiary-table tbody td { min-height: 10mm; height: 10mm; }
         .beneficiary-table .number { width: 5%; text-align: center; }
@@ -86,6 +89,7 @@
 @unless($printMode)
     <nav class="toolbar" aria-label="Draft actions">
         <a href="{{ $backUrl }}">Back to workspace</a>
+        <button type="button" onclick="window.print()">Print</button>
         <a href="{{ $downloadUrl }}">Download PDF</a>
     </nav>
 @endunless

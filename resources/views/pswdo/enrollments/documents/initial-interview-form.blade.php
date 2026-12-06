@@ -7,12 +7,15 @@
     <style>
         @page { size: A4 portrait; margin: 25.4mm; }
         * { box-sizing: border-box; }
-        body { margin: 0; background: #e5e7eb; color: #000; font-family: Arial, Helvetica, sans-serif; font-size: 12pt; line-height: 1.08; }
-        .toolbar { width: 159.2mm; margin: 10px auto; text-align: right; }
-        .toolbar a, .toolbar button { display: inline-block; margin-left: 6px; padding: 7px 12px; border: 1px solid #777; background: #fff; color: #111; text-decoration: none; font: inherit; cursor: pointer; }
+        body { margin: 0; background: #eef2f7; color: #000; font-family: Arial, Helvetica, sans-serif; font-size: 11.2pt; line-height: 1.12; }
+        .toolbar { width: 210mm; margin: 14px auto; display: flex; justify-content: flex-end; gap: 8px; }
+        .toolbar a, .toolbar button { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 8px; border: 1.5px solid #cbd5e1; background: #fff; color: #002858; text-decoration: none; font: 700 13px/1 Arial, Helvetica, sans-serif; cursor: pointer; }
+        .toolbar button { background: #002858; border-color: #002858; color: #fff; }
+        .toolbar a:hover { background: #eef4fc; border-color: #0b4da2; }
+        .toolbar button:hover { background: #0b4da2; border-color: #0b4da2; }
         .page { position: relative; background: #fff; page-break-after: always; overflow: hidden; }
         .page:last-child { page-break-after: auto; }
-        .preview-output .page { width: 210mm; height: 297mm; margin: 12px auto; padding: 25.4mm; box-shadow: 0 1px 8px rgba(15, 23, 42, .18); }
+        .preview-output .page { width: 210mm; height: 297mm; margin: 14px auto 20px; padding: 25.4mm; box-shadow: 0 6px 24px rgba(15, 23, 42, .14); }
         .pdf-output .page { width: 159.2mm; height: 240mm; margin: 0; padding: 0; }
         h1, h2 { text-align: center; font-size: 12pt; line-height: 1.05; font-weight: 700; }
         h1 { margin: 0; }
@@ -26,7 +29,7 @@
         .line-md { width: 48mm; }
         .line-lg { width: 72mm; }
         .line-xl { width: 105mm; }
-        .notation { font-size: 12pt; text-align: center; line-height: 1; }
+        .notation { font-size: 8.5pt; text-align: center; line-height: 1.1; color: #222; }
         .meta { width: 100%; margin-bottom: 2.5mm; border-collapse: collapse; }
         .meta td { padding: .35mm 0; vertical-align: bottom; font-weight: 700; }
         .meta .value { border-bottom: .65pt solid #000; font-weight: 400; text-align: center; }
@@ -39,8 +42,8 @@
         .signature-line { border-top: .65pt solid #000; padding-top: .7mm; }
         .encoder { margin-top: 2.2mm; }
         .form-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-        .form-table td, .form-table th { border: .65pt solid #000; padding: .4mm .55mm; vertical-align: top; }
-        .form-table th { text-align: center; font-weight: 700; }
+        .form-table td, .form-table th { border: .65pt solid #000; padding: .4mm .55mm; vertical-align: top; overflow-wrap: anywhere; }
+        .form-table th { text-align: center; font-weight: 700; background: #f3f4f6; }
         .question { font-weight: 700; }
         .answer-line { min-height: 4.2mm; margin-top: .2mm; border-bottom: .55pt solid #000; font-weight: 400; }
         .answer-lines .answer-line { margin-top: .55mm; }
@@ -52,9 +55,9 @@
         .section-gap { margin-top: 1.2mm; }
         .tight td, .tight th { padding: .3mm .45mm; }
         .compact td, .compact th { padding: .2mm .35mm; }
-        .small { font-size: 12pt; }
+        .small { font-size: 9.5pt; }
         .emphasis { font-weight: 700; font-style: italic; }
-        .frequency th { font-size: 12pt; vertical-align: middle; }
+        .frequency th { font-size: 9.5pt; vertical-align: middle; }
         .frequency td { vertical-align: middle; }
         .frequency .symptom { width: 34%; }
         .frequency .freq { width: 9.5%; text-align: center; }

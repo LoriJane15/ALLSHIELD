@@ -3,11 +3,76 @@
 @section('heading', 'PSWDO Enrollment')
 
 @push('styles')
+<link rel="stylesheet" href="{{ asset('assets/css/superadmin-dashboard.css') }}">
 <style>
 .pswdo-workspace-container {
-    max-width: 1280px;
-    margin: 0 auto;
+    width: 100%;
+    max-width: 100%;
     padding-bottom: 2.5rem;
+}
+
+.pswdo-workspace-container .form-control,
+.pswdo-workspace-container .form-select {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 9px;
+    font-size: 0.875rem;
+    color: #0f172a;
+    background-color: #ffffff;
+    min-height: 42px;
+    padding: 0.5rem 0.8rem;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.pswdo-workspace-container textarea.form-control {
+    min-height: 88px;
+    padding: 0.65rem 0.85rem;
+}
+
+.pswdo-workspace-container .form-control:focus,
+.pswdo-workspace-container .form-select:focus {
+    border-color: #0b4da2;
+    box-shadow: 0 0 0 3px rgba(11, 77, 162, 0.14);
+    outline: none;
+}
+
+.pswdo-workspace-container .btn-primary {
+    background: linear-gradient(135deg, #002858, #0b4da2) !important;
+    border: none !important;
+    color: #ffffff !important;
+    font-weight: 700;
+    border-radius: 9px;
+    padding: 0.55rem 1.15rem;
+    box-shadow: 0 4px 12px -4px rgba(0, 40, 88, 0.36);
+    transition: all 0.16s ease;
+}
+.pswdo-workspace-container .btn-primary:hover {
+    filter: brightness(1.07);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 16px -6px rgba(0, 40, 88, 0.45);
+}
+
+.pswdo-workspace-container .btn-outline-primary {
+    background: #ffffff !important;
+    border: 1.5px solid #0b4da2 !important;
+    color: #002858 !important;
+    font-weight: 700;
+    border-radius: 9px;
+    padding: 0.45rem 0.95rem;
+    transition: all 0.16s ease;
+}
+.pswdo-workspace-container .btn-outline-primary:hover:not(.disabled) {
+    background: #eef4fc !important;
+    border-color: #002858 !important;
+    color: #002858 !important;
+    transform: translateY(-1px);
+}
+.pswdo-workspace-container .btn-outline-primary.disabled,
+.pswdo-workspace-container .btn-outline-primary[aria-disabled="true"] {
+    opacity: 0.52;
+    border-color: #cbd5e1 !important;
+    color: #64748b !important;
+    background: #f8fafc !important;
+    pointer-events: none;
 }
 
 /* Top Navigation Bar */
@@ -18,30 +83,30 @@
     flex-wrap: wrap;
     gap: 0.75rem;
     background: #ffffff;
-    border: 1px solid #e2e8f0;
+    border: 1.5px solid #cbd5e1;
     border-radius: 12px;
     padding: 0.65rem 1.15rem;
-    margin-bottom: 1.25rem;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    margin-bottom: 1.15rem;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
 }
 .pswdo-back-btn {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    color: #475569;
+    color: #334155;
     font-size: 0.8125rem;
     font-weight: 700;
     padding: 0.4rem 0.85rem;
     border-radius: 8px;
     background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    border: 1px solid #cbd5e1;
     text-decoration: none !important;
-    transition: all 0.2s ease;
+    transition: all 0.18s ease;
 }
 .pswdo-back-btn:hover {
-    background: #eef2ff;
-    border-color: #c7d2fe;
-    color: #4338ca;
+    background: #eef4fc;
+    border-color: rgba(11, 77, 162, 0.3);
+    color: #002858;
     transform: translateX(-2px);
 }
 .pswdo-breadcrumb-trail {
@@ -55,16 +120,16 @@
     list-style: none;
 }
 .pswdo-breadcrumb-trail li a {
-    color: #64748b;
+    color: #475569;
     text-decoration: none;
     font-weight: 600;
     transition: color 0.15s ease;
 }
 .pswdo-breadcrumb-trail li a:hover {
-    color: #4338ca;
+    color: #0b4da2;
 }
 .pswdo-breadcrumb-trail li.active {
-    color: #0f172a;
+    color: #002858;
     font-weight: 700;
 }
 .pswdo-breadcrumb-trail .separator {
@@ -72,59 +137,14 @@
     font-size: 0.75rem;
 }
 
-/* Modern Hero Card */
-.pswdo-hero-card {
-    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 45%, #4338ca 100%);
-    border-radius: 16px;
-    padding: 1.4rem 1.75rem;
-    box-shadow: 0 4px 20px -2px rgba(67, 56, 202, 0.25);
-    position: relative;
-    overflow: hidden;
-    margin-bottom: 1.5rem;
-}
-.pswdo-hero-icon {
-    width: 50px;
-    height: 50px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #a5f3fc;
-    font-size: 1.6rem;
-    flex-shrink: 0;
-}
-.pswdo-hero-eyebrow {
-    color: #fbbf24;
-    font-size: 0.6875rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    margin-bottom: 0.2rem;
-}
-.pswdo-hero-title {
-    font-size: 1.45rem;
-    font-weight: 800;
-    color: #ffffff;
-    letter-spacing: -0.02em;
-    margin-bottom: 0.2rem;
-    line-height: 1.3;
-}
-.pswdo-hero-sub {
-    font-size: 0.825rem;
-    color: rgba(255, 255, 255, 0.75);
-    margin: 0;
-}
-
 /* Stepper Component */
 .pswdo-stepper-box {
     background: #ffffff;
-    border: 1px solid #e2e8f0;
+    border: 1.5px solid #cbd5e1;
     border-radius: 16px;
     padding: 1.25rem 1.5rem;
-    margin-bottom: 1.5rem;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    margin-bottom: 1.35rem;
+    box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.06);
 }
 .pswdo-stepper-list {
     display: flex;
@@ -140,21 +160,27 @@
     flex-direction: column;
     align-items: center;
     text-align: center;
-    padding: 0 0.5rem;
+    padding: 0.6rem 0.55rem;
+    border: 1.5px solid transparent;
+    border-radius: 12px;
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+.pswdo-step-item:hover {
+    background: #f8fafc;
 }
 .pswdo-step-item:not(:last-child)::after {
     content: "";
     position: absolute;
-    top: 19px;
-    left: 55%;
-    right: -45%;
+    top: 28px;
+    left: 56%;
+    right: -44%;
     height: 3px;
     background: #e2e8f0;
     z-index: 0;
     border-radius: 9999px;
 }
 .pswdo-step-item.is-done:not(:last-child)::after {
-    background: #10b981;
+    background: #059669;
 }
 .pswdo-step-bubble {
     position: relative;
@@ -170,25 +196,25 @@
     color: #64748b;
     font-size: 0.875rem;
     font-weight: 800;
-    margin-bottom: 0.5rem;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
-    transition: all 0.25s ease;
+    margin-bottom: 0.55rem;
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05);
+    transition: all 0.2s ease;
 }
 .pswdo-step-item.is-done .pswdo-step-bubble {
-    background: #10b981;
-    border-color: #10b981;
+    background: #059669;
+    border-color: #059669;
     color: #ffffff;
-    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.15);
+    box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.16);
 }
 .pswdo-step-item.is-active .pswdo-step-bubble {
-    background: #eef2ff;
-    border-color: #4338ca;
-    color: #4338ca;
-    box-shadow: 0 0 0 4px rgba(67, 56, 202, 0.15);
+    background: linear-gradient(135deg, #002858, #0b4da2);
+    border-color: #002858;
+    color: #ffffff;
+    box-shadow: 0 0 0 4px rgba(11, 77, 162, 0.18);
 }
 .pswdo-step-label {
     font-size: 0.8125rem;
-    font-weight: 750;
+    font-weight: 700;
     color: #0f172a;
     line-height: 1.25;
     margin-bottom: 0.2rem;
@@ -199,32 +225,32 @@
     color: #64748b;
 }
 .pswdo-step-item.is-done .pswdo-step-tag {
-    color: #059669;
-    font-weight: 750;
+    color: #047857;
+    font-weight: 700;
 }
 .pswdo-step-item.is-active .pswdo-step-tag {
-    color: #4338ca;
-    font-weight: 750;
+    color: #0b4da2;
+    font-weight: 700;
 }
 
 /* Document Cards */
 .pswdo-doc-section-card {
     background: #ffffff;
-    border: 1px solid #e2e8f0;
+    border: 1.5px solid #cbd5e1;
     border-radius: 16px;
     margin-bottom: 1.35rem;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.06);
     overflow: hidden;
-    transition: all 0.2s ease;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 .pswdo-doc-section-card:hover {
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
-    border-color: #cbd5e1;
+    box-shadow: 0 8px 20px -6px rgba(0, 40, 88, 0.1);
+    border-color: #94a3b8;
 }
 .pswdo-doc-head {
-    padding: 1.15rem 1.5rem;
-    background: #fafbfc;
-    border-bottom: 1px solid #e2e8f0;
+    padding: 1.05rem 1.4rem;
+    background: #f8fafc;
+    border-bottom: 1px solid #cbd5e1;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -250,13 +276,13 @@
     font-size: 1.2rem;
 }
 .pswdo-doc-body {
-    padding: 1.5rem;
+    padding: 1.4rem;
 }
 
 /* Upload Dropzone & Forms */
 .pswdo-upload-zone {
-    background: #f8fafc;
-    border: 2px dashed #cbd5e1;
+    background: #f8fbff;
+    border: 2px dashed rgba(11, 77, 162, 0.35);
     border-radius: 12px;
     padding: 1.5rem;
     text-align: center;
@@ -266,8 +292,8 @@
     transition: all 0.2s ease;
 }
 .pswdo-upload-zone:hover {
-    border-color: #4338ca;
-    background: #fdfdfe;
+    border-color: #0b4da2;
+    background: #eef4fc;
 }
 .pswdo-file-input {
     position: absolute;
@@ -283,7 +309,7 @@
 /* Checkbox Verification Cards */
 .pswdo-verify-card {
     background: #ffffff;
-    border: 1px solid #e2e8f0;
+    border: 1.5px solid #cbd5e1;
     border-radius: 10px;
     padding: 0.85rem 1.1rem;
     margin-bottom: 0.65rem;
@@ -294,18 +320,19 @@
     cursor: pointer;
 }
 .pswdo-verify-card:hover {
-    border-color: #94a3b8;
-    background: #f8fafc;
+    border-color: #0b4da2;
+    background: #f8fbff;
 }
 .pswdo-verify-card.checked {
-    border-color: #c7d2fe;
-    background: #f5f3ff;
+    border-color: #0b4da2;
+    background: #eef4fc;
 }
 .pswdo-verify-card .form-check-input {
     margin-top: 0.2rem;
     margin-left: 0;
-    width: 1.1rem;
-    height: 1.1rem;
+    width: 1.08rem;
+    height: 1.08rem;
+    border: 2px solid #475569;
     cursor: pointer;
 }
 .pswdo-verify-label {
@@ -355,50 +382,56 @@
     gap: 1rem;
 }
 .pswdo-final-upload-card .pswdo-doc-head {
-    padding: 0.72rem 1rem;
+    padding: 0.9rem 1.25rem;
 }
 .pswdo-final-upload-card .pswdo-doc-head-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    font-size: 1rem;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    font-size: 1.15rem;
+    border: 1px solid rgba(11, 77, 162, 0.16);
 }
 .pswdo-final-upload-card .pswdo-doc-body {
-    padding: 0.85rem 1rem;
+    padding: 1.15rem 1.25rem;
 }
 .pswdo-final-upload-card .pswdo-file-box {
-    padding: 0.7rem 0.85rem;
-    border-radius: 9px;
+    padding: 0.85rem 1rem;
+    border-radius: 10px;
 }
 .pswdo-upload-zone-compact {
-    padding: 0.62rem 0.75rem;
-    margin-bottom: 0.65rem;
-    border-width: 1px;
-    border-style: solid;
-    border-radius: 9px;
+    padding: 0.95rem 1.1rem;
+    margin-bottom: 0.95rem;
+    border: 1.5px dashed rgba(11, 77, 162, 0.4);
+    border-radius: 12px;
+    background: #f8fbff;
     text-align: left;
+}
+.pswdo-upload-zone-compact:hover {
+    border-color: #0b4da2;
+    background: #eef4fc;
 }
 .pswdo-upload-zone-compact .pswdo-upload-zone-content {
     flex-direction: row !important;
     justify-content: flex-start !important;
-    gap: 0.65rem;
+    gap: 0.85rem;
 }
 .pswdo-upload-zone-compact .pswdo-upload-icon {
-    width: 34px !important;
-    height: 34px !important;
+    width: 40px !important;
+    height: 40px !important;
     margin-bottom: 0 !important;
-    border-radius: 8px !important;
-    font-size: 1.05rem !important;
+    border-radius: 10px !important;
+    font-size: 1.25rem !important;
+    border: 1px solid rgba(11, 77, 162, 0.16);
     flex-shrink: 0;
 }
 .pswdo-upload-zone-compact .pswdo-upload-title {
-    margin-bottom: 0 !important;
-    font-size: 0.86rem !important;
+    margin-bottom: 0.1rem !important;
+    font-size: 0.88rem !important;
 }
 .pswdo-upload-actions-compact {
     display: flex;
     align-items: flex-end;
-    gap: 0.8rem;
+    gap: 1rem;
 }
 .pswdo-upload-actions-compact .pswdo-upload-confirmations {
     flex: 1 1 auto;
@@ -406,28 +439,59 @@
     margin-bottom: 0;
 }
 .pswdo-upload-actions-compact .pswdo-verify-card {
-    margin-bottom: 0.18rem;
-    padding: 0.22rem 0.35rem;
-    border-color: transparent;
-    border-radius: 5px;
-    background: transparent;
-    gap: 0.45rem;
+    margin-bottom: 0.45rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: #f8fafc;
+    gap: 0.6rem;
+}
+.pswdo-upload-actions-compact .pswdo-verify-card:hover {
+    border-color: rgba(11, 77, 162, 0.35);
+    background: #f1f6fd;
+}
+.pswdo-upload-actions-compact .pswdo-verify-card.checked {
+    border-color: #0b4da2;
+    background: #eef4fc;
 }
 .pswdo-upload-actions-compact .pswdo-verify-card:last-child {
     margin-bottom: 0;
 }
 .pswdo-upload-actions-compact .pswdo-verify-card .form-check-input {
-    width: 0.95rem;
-    height: 0.95rem;
-    margin-top: 0.12rem;
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.15rem;
+    accent-color: #0b4da2;
 }
 .pswdo-upload-actions-compact .pswdo-verify-label {
-    font-size: 0.78rem;
-    line-height: 1.3;
+    font-size: 0.8rem;
+    line-height: 1.38;
+    color: #1e293b;
+}
+.pswdo-upload-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    background: linear-gradient(135deg, #059669, #047857) !important;
+    color: #ffffff !important;
+    border: none !important;
+    font-size: 0.84rem;
+    font-weight: 700;
+    padding: 0.62rem 1.25rem !important;
+    border-radius: 10px !important;
+    box-shadow: 0 4px 12px -4px rgba(5, 150, 105, 0.42);
+    transition: all 0.16s ease;
+    white-space: nowrap;
+}
+.pswdo-upload-submit:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 16px -6px rgba(5, 150, 105, 0.5);
+    color: #ffffff !important;
 }
 .pswdo-upload-actions-compact .pswdo-upload-submit {
     flex: 0 0 auto;
-    padding: 0.48rem 0.9rem !important;
     white-space: nowrap;
 }
 .pswdo-step-link {
@@ -436,29 +500,43 @@
 }
 .pswdo-step-item.is-selected {
     border-radius: 12px;
-    background: #f5f3ff;
+    background: #eef4fc;
+    border-color: rgba(11, 77, 162, 0.28);
 }
 .pswdo-eclip-toolbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    padding: 0.9rem 1.25rem;
-    margin-bottom: 1rem;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    background: #fff;
+    padding: 0.85rem 1.25rem;
+    margin-bottom: 1.15rem;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 .pswdo-save-state {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
+    padding: 0.32rem 0.78rem;
+    border-radius: 999px;
+    background: #ecfdf5;
+    border: 1px solid rgba(5, 150, 105, 0.24);
     color: #047857;
-    font-size: 0.84rem;
-    font-weight: 750;
+    font-size: 0.8rem;
+    font-weight: 700;
 }
-.pswdo-save-state.saving { color: #4338ca; }
-.pswdo-save-state.unsaved { color: #b45309; }
+.pswdo-save-state.saving {
+    background: #eef4fc;
+    border-color: rgba(11, 77, 162, 0.24);
+    color: #0b4da2;
+}
+.pswdo-save-state.unsaved {
+    background: #fffbeb;
+    border-color: rgba(217, 130, 0, 0.28);
+    color: #b45309;
+}
 .pswdo-eclip-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -467,14 +545,15 @@
 .pswdo-eclip-field-full { grid-column: 1 / -1; }
 .pswdo-eclip-label {
     display: block;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.4rem;
     color: #334155;
-    font-size: 0.8rem;
-    font-weight: 750;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
 }
 .pswdo-eclip-group {
-    margin-bottom: 1.4rem;
-    padding-bottom: 1.25rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.35rem;
     border-bottom: 1px solid #e2e8f0;
 }
 .pswdo-eclip-group:last-child {
@@ -483,10 +562,13 @@
     border-bottom: 0;
 }
 .pswdo-eclip-group h3 {
-    margin: 0 0 1rem;
+    margin: 0 0 1.05rem;
+    padding-left: 0.7rem;
+    border-left: 3.5px solid #002858;
     color: #0f172a;
-    font-size: 0.95rem;
+    font-size: 0.94rem;
     font-weight: 800;
+    letter-spacing: -0.01em;
 }
 .pswdo-iif-options {
     display: flex;
@@ -875,13 +957,14 @@
     $fr = $enrollment->surfacedFormerRebel;
     $completedCount = $enrollment->completedDocumentCount();
 @endphp
-<div class="pswdo-workspace-container">
+<div class="sa-dashboard-wrapper sa-dashboard-clean sa-dashboard-shield pswdo-workspace-container">
     {{-- Header Navigation Bar --}}
     <div class="pswdo-nav-bar">
-        <a href="{{ route('pswdo.enrollments.show', $enrollment) }}" class="pswdo-back-btn">
+        <a href="{{ $backUrl ?? route('pswdo.enrollments.show', $enrollment) }}" class="pswdo-back-btn">
             <i class="mdi mdi-arrow-left"></i>
-            <span>Back to Surfaced FR Profile</span>
+            <span>{{ $backLabel ?? 'Back to Surfaced FR Profile' }}</span>
         </a>
+        @if($isProcessor ?? true)
         <ul class="pswdo-breadcrumb-trail">
             <li><a href="{{ route('pswdo.dashboard') }}">PSWDO</a></li>
             <li class="separator"><i class="mdi mdi-chevron-right"></i></li>
@@ -891,31 +974,25 @@
             <li class="separator"><i class="mdi mdi-chevron-right"></i></li>
             <li class="active">Workspace</li>
         </ul>
+        @endif
     </div>
 
-    {{-- Modern Hero Banner --}}
-    <div class="pswdo-hero-card">
-        <div class="d-flex justify-content-between align-items-center flex-wrap" style="position: relative; z-index: 2; gap: 1rem;">
-            <div class="d-flex align-items-center" style="gap: 1.15rem;">
-                <div class="pswdo-hero-icon">
-                    <i class="mdi mdi-folder-upload"></i>
-                </div>
-                <div>
-                    <div class="pswdo-hero-eyebrow">PSWDO Enrollment Workspace</div>
-                    <h1 class="pswdo-hero-title">{{ $fr->reference_number }} &mdash; {{ $fr->display_name }}</h1>
-                    <p class="pswdo-hero-sub">Only final completed and signed PDFs prepared outside SHIELD are accepted.</p>
-                </div>
-            </div>
-            <div class="d-flex align-items-center flex-wrap" style="gap: 0.65rem;">
-                <div class="badge" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); color: #ffffff; font-size: 0.78rem; font-weight: 750; padding: 0.5rem 0.95rem; border-radius: 9999px;">
-                    <i class="mdi {{ $enrollment->isCompleted() ? 'mdi-check-circle' : 'mdi-progress-clock' }} mr-1"></i>
-                    <span>{{ $enrollment->isCompleted() ? 'Completed' : 'Intake In Progress' }}</span>
-                </div>
-                <div class="badge" style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: #ffffff; font-size: 0.78rem; font-weight: 750; padding: 0.5rem 0.95rem; border-radius: 9999px;">
-                    <i class="mdi mdi-file-document-box-check-outline mr-1"></i>
-                    {{ $completedCount }} / 4 Documents
-                </div>
-            </div>
+    {{-- Executive Page Header --}}
+    <div class="sa-page-header">
+        <div>
+            <h1 class="sa-hero-title mb-1">{{ $fr->reference_number }} &mdash; {{ $fr->display_name }}</h1>
+            <p class="sa-hero-subtitle">Only final completed and signed PDFs prepared outside SHIELD are accepted.</p>
+        </div>
+        <div class="sa-header-chips">
+            <span class="sa-status-pill {{ $enrollment->isCompleted() ? 'approved' : 'submitted' }}">
+                <span class="sa-status-dot"></span>
+                <span>{{ $enrollment->isCompleted() ? 'Completed' : 'Intake In Progress' }}</span>
+            </span>
+            <span class="sa-header-chip">
+                <i class="mdi mdi-file-document-box-check-outline"></i>
+                <strong>{{ $completedCount }} / 4</strong>
+                <span>Documents</span>
+            </span>
         </div>
     </div>
 
@@ -1005,7 +1082,7 @@
         <section id="{{ $type->value }}" class="pswdo-doc-section-card {{ $structuredDraftType ? 'pswdo-final-upload-card' : '' }}">
             <div class="pswdo-doc-head">
                 <div class="pswdo-doc-head-title">
-                    <div class="pswdo-doc-head-icon" style="background: {{ $document ? '#ecfdf5' : ($locked ? '#f1f5f9' : '#eef2ff') }}; color: {{ $document ? '#059669' : ($locked ? '#94a3b8' : '#4338ca') }};">
+                    <div class="pswdo-doc-head-icon" style="background: {{ $document ? '#ecfdf5' : ($locked ? '#f1f5f9' : '#eef4fc') }}; color: {{ $document ? '#059669' : ($locked ? '#94a3b8' : '#002858') }};">
                         <i class="mdi {{ $document ? 'mdi-file-check-outline' : ($locked ? 'mdi-lock-outline' : 'mdi-file-upload-outline') }}"></i>
                     </div>
                     <div>
@@ -1071,7 +1148,7 @@
                         <div class="pswdo-upload-zone {{ $structuredDraftType ? 'pswdo-upload-zone-compact' : '' }}" id="dropzone-{{ $type->value }}">
                             <input id="document-{{ $type->value }}" class="pswdo-file-input" type="file" name="document" accept="application/pdf,.pdf" required onchange="handleFileSelected(this, '{{ $type->value }}')">
                             <div class="pswdo-upload-zone-content d-flex flex-column align-items-center justify-content-center">
-                                <div class="pswdo-upload-icon" style="width: 48px; height: 48px; border-radius: 50%; background: #eef2ff; color: #4338ca; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 0.65rem;">
+                                <div class="pswdo-upload-icon" style="width: 48px; height: 48px; border-radius: 50%; background: #eef4fc; color: #0b4da2; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 0.65rem;">
                                     <i class="mdi mdi-cloud-upload-outline"></i>
                                 </div>
                                 <div>
@@ -1107,7 +1184,7 @@
                                 </label>
                             </div>
 
-                            <button class="pswdo-upload-submit btn btn-action-primary" type="submit" style="background: #059669; border: none; font-weight: 750; padding: 0.6rem 1.4rem; border-radius: 9px; box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25);">
+                            <button class="pswdo-upload-submit btn" type="submit">
                                 <i class="mdi mdi-upload mr-1"></i> Upload Final
                             </button>
                         </div>
@@ -1134,7 +1211,7 @@
             <section class="pswdo-doc-section-card" aria-label="E-CLIP Enrollment Form drafting area">
                 <div class="pswdo-doc-head">
                     <div class="pswdo-doc-head-title">
-                        <div class="pswdo-doc-head-icon" style="background:#eef2ff;color:#4338ca;"><i class="mdi mdi-file-document-edit-outline"></i></div>
+                        <div class="pswdo-doc-head-icon" style="background:#eef4fc;color:#002858;"><i class="mdi mdi-file-document-edit-outline"></i></div>
                         <div>
                             <span style="font-size:.72rem;font-weight:800;text-transform:uppercase;color:#94a3b8;letter-spacing:.05em;">Structured official draft</span>
                             <div style="font-size:1rem;font-weight:800;color:#0f172a;">E-CLIP Enrollment Form</div>
@@ -1262,7 +1339,7 @@
             <section class="pswdo-doc-section-card" aria-label="Initial Interview Form drafting area">
                 <div class="pswdo-doc-head">
                     <div class="pswdo-doc-head-title">
-                        <div class="pswdo-doc-head-icon" style="background:#eef2ff;color:#4338ca;"><i class="mdi mdi-file-document-edit-outline"></i></div>
+                        <div class="pswdo-doc-head-icon" style="background:#eef4fc;color:#002858;"><i class="mdi mdi-file-document-edit-outline"></i></div>
                         <div>
                             <span style="font-size:.72rem;font-weight:800;text-transform:uppercase;color:#94a3b8;letter-spacing:.05em;">Structured official draft</span>
                             <div style="font-size:1rem;font-weight:800;color:#0f172a;">Initial Interview Form (35 minutes)</div>
@@ -1622,7 +1699,7 @@
             <section class="pswdo-doc-section-card" aria-label="Profiling Interview Form drafting area">
                 <div class="pswdo-doc-head">
                     <div class="pswdo-doc-head-title">
-                        <div class="pswdo-doc-head-icon" style="background:#eef2ff;color:#4338ca;"><i class="mdi mdi-file-document-edit-outline"></i></div>
+                        <div class="pswdo-doc-head-icon" style="background:#eef4fc;color:#002858;"><i class="mdi mdi-file-document-edit-outline"></i></div>
                         <div>
                             <span style="font-size:.72rem;font-weight:800;text-transform:uppercase;color:#94a3b8;letter-spacing:.05em;">Structured official draft</span>
                             <div style="font-size:1rem;font-weight:800;color:#0f172a;">Profiling Interview Form (45 minutes)</div>
@@ -1657,7 +1734,7 @@
             <section class="pswdo-doc-section-card" aria-label="Endorsement Letter drafting area">
                 <div class="pswdo-doc-head">
                     <div class="pswdo-doc-head-title">
-                        <div class="pswdo-doc-head-icon" style="background:#eef2ff;color:#4338ca;"><i class="mdi mdi-file-document-edit-outline"></i></div>
+                        <div class="pswdo-doc-head-icon" style="background:#eef4fc;color:#002858;"><i class="mdi mdi-file-document-edit-outline"></i></div>
                         <div>
                             <span style="font-size:.72rem;font-weight:800;text-transform:uppercase;color:#94a3b8;letter-spacing:.05em;">Structured official draft</span>
                             <div style="font-size:1rem;font-weight:800;color:#0f172a;">Endorsement Letter</div>
@@ -1710,11 +1787,41 @@ function wirePswdoDraftForm(config) {
     const stateIcon = document.getElementById(config.iconId);
     const stateText = document.getElementById(config.textId);
     const preview = document.getElementById(config.previewId);
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+
+    let feedbackBox = form.querySelector('[data-pswdo-draft-feedback]');
+    if (!feedbackBox) {
+        feedbackBox = document.createElement('div');
+        feedbackBox.setAttribute('data-pswdo-draft-feedback', '1');
+        feedbackBox.setAttribute('role', 'status');
+        feedbackBox.setAttribute('aria-live', 'polite');
+        feedbackBox.hidden = true;
+        feedbackBox.className = 'alert py-2 px-3 small mb-3';
+        if (submitBtn && submitBtn.parentElement) {
+            submitBtn.parentElement.insertBefore(feedbackBox, submitBtn);
+        } else {
+            form.appendChild(feedbackBox);
+        }
+    }
+
     let timer = null;
     let activeSave = null;
     let changeVersion = 0;
     let dirty = @json(session()->hasOldInput('draft'));
     let hasSavedDraft = preview.getAttribute('aria-disabled') !== 'true';
+
+    const showFeedback = (kind, message) => {
+        if (!feedbackBox) return;
+        if (!message) {
+            feedbackBox.hidden = true;
+            feedbackBox.textContent = '';
+            return;
+        }
+        feedbackBox.className = 'alert py-2 px-3 small mb-3 ' + (kind === 'error' ? 'alert-danger' : 'alert-success');
+        feedbackBox.textContent = message;
+        feedbackBox.hidden = false;
+    };
 
     const setState = (name, text) => {
         state.className = 'pswdo-save-state ' + name;
@@ -1735,54 +1842,69 @@ function wirePswdoDraftForm(config) {
     };
     const queueSave = () => {
         clearTimeout(timer);
-        timer = setTimeout(() => void save(), 1200);
+        timer = setTimeout(() => void save(false), 1200);
     };
-    const persist = async () => {
+    const persist = async (isManual = false) => {
         const savingVersion = changeVersion;
         setState('saving', 'Saving...');
+        if (isManual) showFeedback('', '');
         try {
             const response = await fetch(form.action, {
                 method: 'POST',
                 body: new FormData(form),
                 headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
             });
+            const data = await response.json().catch(() => ({}));
             if (!response.ok) {
-                const error = new Error(config.errorMessage);
+                const firstErr = data && data.errors
+                    ? Object.values(data.errors).flat()[0]
+                    : (data && data.message ? data.message : config.errorMessage);
+                const error = new Error(firstErr || config.errorMessage);
                 error.status = response.status;
                 throw error;
             }
-            const data = await response.json();
             if (!Number.isInteger(Number(data.revision))) throw new Error(config.errorMessage);
             revision.value = String(data.revision);
             hasSavedDraft = true;
             dirty = changeVersion !== savingVersion;
             setState(dirty ? 'unsaved' : 'saved', dirty ? 'Changes not saved' : 'All changes saved');
             setPreviewAvailable(true);
+            if (isManual && !dirty) {
+                showFeedback('success', 'Draft saved (Revision ' + data.revision + '). You can now preview or download the draft.');
+            } else if (!dirty) {
+                showFeedback('', '');
+            }
             return true;
         } catch (error) {
             dirty = true;
-            setState('unsaved', error.status === 409
+            const msg = error.status === 409
                 ? 'Draft changed elsewhere. Reload to continue.'
-                : 'Could not save changes');
+                : (error.message || 'Could not save changes');
+            setState('unsaved', error.status === 409 ? 'Draft changed elsewhere. Reload to continue.' : 'Could not save changes');
+            showFeedback('error', msg);
             setPreviewAvailable(hasSavedDraft);
             return false;
         }
     };
-    const save = async () => {
+    const save = async (force = false) => {
         clearTimeout(timer);
         if (activeSave) {
             const activeSaveSucceeded = await activeSave;
             if (!activeSaveSucceeded) return false;
-            return dirty ? save() : true;
+            return (dirty || force) ? save(force) : true;
         }
-        if (!dirty) return true;
-        if (!form.reportValidity()) return false;
+        if (!dirty && !force) return true;
+        if (!form.reportValidity()) {
+            setState('unsaved', 'Please complete required fields');
+            showFeedback('error', 'Please fill in all required fields before saving the draft.');
+            return false;
+        }
 
-        activeSave = persist();
+        activeSave = persist(force);
         const saved = await activeSave;
         activeSave = null;
 
-        return saved && dirty ? save() : saved;
+        return saved && dirty ? save(false) : saved;
     };
     const changed = () => {
         changeVersion += 1;
@@ -1801,7 +1923,18 @@ function wirePswdoDraftForm(config) {
     form.addEventListener('submit', async event => {
         event.preventDefault();
         clearTimeout(timer);
-        await save();
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="mdi mdi-loading mdi-spin mr-1"></i> Saving...';
+        }
+        try {
+            await save(true);
+        } finally {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnHtml;
+            }
+        }
     });
     preview.addEventListener('click', async event => {
         if (preview.getAttribute('aria-disabled') === 'true') {
@@ -1813,7 +1946,7 @@ function wirePswdoDraftForm(config) {
         event.preventDefault();
         const previewWindow = window.open('', preview.target || '_blank');
         if (previewWindow) previewWindow.opener = null;
-        const saved = await save();
+        const saved = await save(false);
         if (!saved || dirty) {
             if (previewWindow) previewWindow.close();
             return;

@@ -240,7 +240,9 @@ class JapicCertificationDocumentService
             'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',
             'Pragma' => 'no-cache',
             'X-Content-Type-Options' => 'nosniff',
-            'Content-Security-Policy' => "default-src 'none'; frame-ancestors 'self'; sandbox",
+            'Content-Security-Policy' => $disposition === 'inline'
+                ? "frame-ancestors 'self'"
+                : "default-src 'none'; frame-ancestors 'self'; sandbox",
         ]);
         AuditLog::query()->create([
             'user_id' => $actor->id,

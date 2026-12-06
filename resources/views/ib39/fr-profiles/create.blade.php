@@ -11,18 +11,19 @@
     }
     .history-nav-card {
         background: #ffffff;
-        border: 1px solid #e2e8f0;
+        border: 1.5px solid #cbd5e1;
         border-radius: 12px;
         padding: 0.75rem 1.25rem;
         margin-bottom: 1.25rem;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
     .history-tag {
         display: inline-flex;
         align-items: center;
         gap: 0.35rem;
-        background: #eef2ff;
-        color: #4338ca;
+        background: #eef4fc;
+        color: #002858;
+        border: 1px solid rgba(11, 77, 162, 0.2);
         font-size: 0.72rem;
         font-weight: 750;
         padding: 0.25rem 0.65rem;
@@ -34,20 +35,20 @@
         display: inline-flex;
         align-items: center;
         gap: 0.45rem;
-        color: #475569;
+        color: #334155;
         font-size: 0.8125rem;
         font-weight: 700;
         padding: 0.4rem 0.85rem;
         border-radius: 8px;
         background: #f8fafc;
-        border: 1px solid #e2e8f0;
+        border: 1px solid #cbd5e1;
         text-decoration: none !important;
         transition: all 0.2s ease;
     }
     .module-back-link:hover {
-        background: #eef2ff;
-        border-color: #c7d2fe;
-        color: #4338ca;
+        background: #eef4fc;
+        border-color: rgba(11, 77, 162, 0.35);
+        color: #002858;
         transform: translateX(-2px);
     }
     .module-back-link i {
@@ -64,16 +65,16 @@
         list-style: none;
     }
     .module-breadcrumb li a {
-        color: #64748b;
+        color: #475569;
         text-decoration: none;
         font-weight: 600;
         transition: color 0.15s ease;
     }
     .module-breadcrumb li a:hover {
-        color: #4338ca;
+        color: #0b4da2;
     }
     .module-breadcrumb li.active {
-        color: #0f172a;
+        color: #002858;
         font-weight: 700;
     }
     .module-breadcrumb .separator {
@@ -84,26 +85,19 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%) !important;
-        border: 1px solid rgba(255, 255, 255, 0.12) !important;
-        border-radius: 14px !important;
-        color: #fff !important;
-        padding: 1.25rem 1.75rem !important;
-        margin-bottom: 1.25rem !important;
-        box-shadow: 0 8px 24px -4px rgba(30, 27, 75, 0.25) !important;
+        background: linear-gradient(135deg, #ffffff 0%, #f8fbff 68%, #fffaf0 100%) !important;
+        border: 1.5px solid #cbd5e1 !important;
+        border-left: 4px solid #002858 !important;
+        border-radius: 16px !important;
+        color: #0f172a !important;
+        padding: 1.35rem 1.75rem !important;
+        margin-bottom: 1.35rem !important;
+        box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.08) !important;
         position: relative !important;
         overflow: hidden !important;
     }
     .surfaced-hero::after {
-        content: '';
-        position: absolute;
-        right: -30px;
-        bottom: -30px;
-        width: 160px;
-        height: 160px;
-        background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 70%);
-        border-radius: 50%;
-        pointer-events: none;
+        display: none;
     }
     .hero-main {
         display: flex;
@@ -117,34 +111,34 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 50px;
-        height: 50px;
-        flex: 0 0 50px;
-        border-radius: 12px;
-        background: rgba(255, 255, 255, 0.14);
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        color: #67e8f9;
-        font-size: 1.45rem;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        width: 52px;
+        height: 52px;
+        flex: 0 0 52px;
+        border-radius: 14px;
+        background: #eef4fc;
+        border: 1.5px solid rgba(11, 77, 162, 0.2);
+        color: #002858;
+        font-size: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0, 40, 88, 0.08);
     }
     .hero-eyebrow {
-        color: #f59e0b;
-        font-size: 0.6875rem;
+        color: #d98200;
+        font-size: 0.7rem;
         font-weight: 800;
-        letter-spacing: 0.1em;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
         margin-bottom: 0.2rem;
     }
     .surfaced-hero h1 {
-        color: #fff !important;
+        color: #0f172a !important;
         font-size: 1.35rem !important;
         font-weight: 800 !important;
-        letter-spacing: -0.01em !important;
+        letter-spacing: -0.02em !important;
         margin-bottom: 0.2rem !important;
         line-height: 1.25 !important;
     }
     .surfaced-hero p {
-        color: #c7d2fe !important;
+        color: #475569 !important;
         font-size: 0.85rem !important;
         margin: 0 !important;
         font-weight: 500 !important;
@@ -153,24 +147,24 @@
         display: flex;
         align-items: center;
         gap: 0.75rem;
-        background: rgba(255, 255, 255, 0.1);
-        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: #eef4fc;
+        border: 1.5px solid rgba(11, 77, 162, 0.22);
         border-radius: 12px;
         padding: 0.65rem 1rem;
-        color: #e0e7ff;
+        color: #002858;
         font-size: 0.78rem;
         position: relative;
         z-index: 1;
     }
     .hero-ref-badge i {
-        color: #67e8f9;
+        color: #0b4da2;
         font-size: 1.35rem;
     }
     .surfaced-card {
         background: #ffffff;
-        border: 1px solid #e2e8f0;
+        border: 1.5px solid #cbd5e1;
         border-radius: 16px;
-        box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+        box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.06);
         overflow: hidden;
     }
     .surfaced-card-body {
@@ -180,17 +174,18 @@
         display: flex;
         align-items: flex-start;
         gap: 0.85rem;
-        background: #eef2ff;
-        border-left: 4px solid #4338ca;
+        background: #eef4fc;
+        border: 1px solid rgba(11, 77, 162, 0.18);
+        border-left: 4px solid #002858;
         border-radius: 10px;
         padding: 1rem 1.25rem;
         margin-bottom: 2rem;
-        color: #312e81;
+        color: #1e3a5f;
         font-size: 0.8125rem;
         line-height: 1.5;
     }
     .privacy-notice i {
-        color: #4338ca;
+        color: #002858;
         font-size: 1.25rem;
         margin-top: 0.05rem;
     }
@@ -205,7 +200,7 @@
         align-items: center;
         gap: 0.75rem;
         padding-bottom: 0.75rem;
-        border-bottom: 1px solid #f1f5f9;
+        border-bottom: 1.5px solid #e2e8f0;
         margin-bottom: 1.5rem;
     }
     .segment-num {
@@ -214,8 +209,9 @@
         justify-content: center;
         width: 28px;
         height: 28px;
-        background: #eef2ff;
-        color: #4338ca;
+        background: #eef4fc;
+        color: #002858;
+        border: 1px solid rgba(11, 77, 162, 0.2);
         font-size: 0.75rem;
         font-weight: 800;
         border-radius: 8px;
@@ -241,23 +237,25 @@
         color: #ef4444;
         font-weight: 700;
     }
-    .form-control {
-        border: 1px solid #cbd5e1;
+    .surfaced-fr-container .form-control {
+        border: 1.5px solid #cbd5e1;
         border-radius: 10px;
-        font-size: 0.84rem;
+        font-size: 0.875rem;
         color: #0f172a;
-        padding: 0.65rem 0.95rem;
-        min-height: 42px;
-        transition: all 0.2s ease;
+        background: #ffffff;
+        padding: 0.62rem 0.95rem;
+        min-height: 44px;
+        transition: all 0.16s ease;
     }
-    .form-control:focus {
-        border-color: #4338ca;
-        box-shadow: 0 0 0 3px rgba(67, 56, 202, 0.12);
+    .surfaced-fr-container .form-control:focus {
+        border-color: #0b4da2;
+        box-shadow: 0 0 0 3px rgba(11, 77, 162, 0.14);
+        outline: none;
     }
-    .form-control[readonly] {
+    .surfaced-fr-container .form-control[readonly] {
         background-color: #f8fafc;
-        color: #64748b;
-        border-color: #e2e8f0;
+        color: #475569;
+        border-color: #cbd5e1;
     }
     .radio-pills {
         display: flex;
@@ -268,23 +266,27 @@
         align-items: center;
         gap: 0.55rem;
         padding: 0.65rem 1.25rem;
-        border: 1px solid #cbd5e1;
+        border: 1.5px solid #cbd5e1;
         border-radius: 10px;
         background: #ffffff;
-        color: #475569;
-        font-size: 0.8125rem;
-        font-weight: 650;
+        color: #334155;
+        font-size: 0.84rem;
+        font-weight: 700;
         cursor: pointer;
-        transition: all 0.2s ease;
+        transition: all 0.16s ease;
+    }
+    .radio-pill-label:hover {
+        border-color: #0b4da2;
+        background: #f8fbff;
     }
     .radio-pill-label:has(input:checked) {
-        background: #eef2ff;
-        border-color: #4338ca;
-        color: #4338ca;
-        box-shadow: 0 0 0 1px #4338ca;
+        background: #eef4fc;
+        border-color: #0b4da2;
+        color: #002858;
+        box-shadow: 0 0 0 1px #0b4da2;
     }
     .radio-pill-label input {
-        accent-color: #4338ca;
+        accent-color: #0b4da2;
     }
     .conditional-field[hidden] {
         display: none !important;
@@ -314,21 +316,20 @@
         align-items: center;
         justify-content: center;
         gap: 0.5rem;
-        background: #4338ca;
-        border: 1px solid #4338ca;
+        background: linear-gradient(135deg, #002858, #0b4da2);
+        border: none;
         color: #ffffff;
         font-size: 0.84rem;
-        font-weight: 750;
-        padding: 0.7rem 1.5rem;
+        font-weight: 700;
+        padding: 0.72rem 1.55rem;
         border-radius: 10px;
-        box-shadow: 0 4px 14px rgba(67, 56, 202, 0.3);
-        transition: all 0.2s ease;
+        box-shadow: 0 4px 12px -4px rgba(0, 40, 88, 0.42);
+        transition: all 0.18s ease;
     }
     .btn-submit-custom:hover, .btn-submit-custom:focus {
-        background: #312e81;
-        border-color: #312e81;
+        filter: brightness(1.07);
         color: #ffffff;
-        box-shadow: 0 6px 18px rgba(49, 46, 129, 0.35);
+        box-shadow: 0 8px 18px -6px rgba(0, 40, 88, 0.5);
         transform: translateY(-1px);
     }
     .btn-cancel-custom {
@@ -383,30 +384,6 @@
 
 @section('content')
 <div class="surfaced-fr-container">
-    {{-- History & Navigation Path Above --}}
-    <div class="history-nav-card">
-        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-            <div class="d-flex align-items-center gap-2 flex-wrap">
-                <span class="history-tag">
-                    <i class="mdi mdi-history"></i> History
-                </span>
-                <nav aria-label="Breadcrumb">
-                    <ol class="module-breadcrumb">
-                        <li><a href="{{ route('ib39.dashboard') }}"><i class="mdi mdi-view-dashboard-outline me-1"></i>Dashboard</a></li>
-                        <li class="separator"><i class="mdi mdi-chevron-right"></i></li>
-                        <li><a href="{{ route('ib39.fr-profiles.index') }}"><i class="mdi mdi-account-group-outline me-1"></i>FR Profiles</a></li>
-                        <li class="separator"><i class="mdi mdi-chevron-right"></i></li>
-                        <li class="active" aria-current="page">Record Surfaced FR</li>
-                    </ol>
-                </nav>
-            </div>
-            <a href="{{ route('ib39.fr-profiles.index') }}" class="module-back-link">
-                <i class="mdi mdi-arrow-left"></i>
-                <span>Back to FR Profiles</span>
-            </a>
-        </div>
-    </div>
-
     {{-- Modern Hero Banner --}}
     <header class="surfaced-hero">
         <div class="hero-main">
@@ -415,14 +392,13 @@
             </div>
             <div>
                 <h1>Record Surfaced Former Rebel</h1>
-                <p>Register approved surfaced FR details for authorized 39th IB monitoring.</p>
             </div>
         </div>
         <div class="hero-ref-badge" aria-label="FR reference number">
             <i class="mdi mdi-shield-check" aria-hidden="true"></i>
             <div>
-                <strong class="d-block text-white">FR Reference Number</strong>
-                <span>Generated automatically after saving</span>
+                <span class="d-block" style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #475569;">FR Reference Number</span>
+                <strong class="d-block font-monospace" style="font-size: 1.05rem; color: #002858;">{{ $nextReferenceNumber }}</strong>
             </div>
         </div>
     </header>
@@ -437,19 +413,11 @@
                 </div>
             @endif
 
-            <div class="privacy-notice">
-                <i class="mdi mdi-lock-outline" aria-hidden="true"></i>
-                <div>
-                    <strong>Confidentiality Notice:</strong> Only the approved first and last name may be entered. Do not include a middle name, alias, nickname, identity-document number, or other identifying information.
-                </div>
-            </div>
-
             {{-- Segment 1: Former Rebel Name --}}
             <section class="form-segment" aria-labelledby="name-heading">
                 <div class="segment-header">
                     <span class="segment-num">1</span>
                     <h2 id="name-heading" class="segment-title">Former Rebel Identity</h2>
-                    <span class="segment-desc">Enter only the approved first and last name</span>
                 </div>
                 <div class="row">
                     <div class="col-md-6 form-group">
@@ -470,7 +438,6 @@
                 <div class="segment-header">
                     <span class="segment-num">2</span>
                     <h2 id="classification-heading" class="segment-title">Classification</h2>
-                    <span class="segment-desc">Select official FR category</span>
                 </div>
                 <div class="row">
                     <div class="col-md-6 form-group">
@@ -496,7 +463,6 @@
                 <div class="segment-header">
                     <span class="segment-num">3</span>
                     <h2 id="location-heading" class="segment-title">Surfacing Location & Date</h2>
-                    <span class="segment-desc">Record authorized municipal and barangay location</span>
                 </div>
                 <div class="row">
                     <div class="col-md-4 form-group">
@@ -544,7 +510,6 @@
                 <div class="segment-header">
                     <span class="segment-num">4</span>
                     <h2 id="details-heading" class="segment-title">Firearms & Remarks</h2>
-                    <span class="segment-desc">Record firearms custody and operational notes</span>
                 </div>
                 <div class="form-group mb-3">
                     <label class="field-label d-block">Possessed firearms <span class="required-mark">*</span></label>

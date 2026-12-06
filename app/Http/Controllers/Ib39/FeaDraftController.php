@@ -10,6 +10,7 @@ use App\Models\Ib39FeaDocumentVersion;
 use App\Models\Ib39FeaProcessing;
 use App\Services\Ib39FeaDocumentWorkflowService;
 use App\Services\Ib39FeaDraftSchema;
+use App\Services\OnlyOfficeDraftService;
 use App\Support\OfficialDocumentPdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -57,7 +58,7 @@ class FeaDraftController extends Controller
             ->with('status', 'Draft revision '.$saved->draft_revision.' saved securely.');
     }
 
-    public function preview(Ib39FeaProcessing $fea, Ib39FeaDocument $document): Response|RedirectResponse
+    public function preview(Ib39FeaProcessing $fea, Ib39FeaDocument $document, OnlyOfficeDraftService $onlyOfficeDrafts): Response|RedirectResponse
     {
         Gate::authorize('viewUploads', [$document, $fea]);
         if (! request()->user()->hasRole('39th_ib') && $document->status !== Ib39FeaDocumentStatus::Completed) {
@@ -68,6 +69,44 @@ class FeaDraftController extends Controller
                 : route('japic.certifications.records.fea', $record->japicCertificationProcessing);
 
             return redirect($destination)->with('error', 'Document is not available yet.');
+        }
+
+        if (request()->routeIs('ib39.fea.documents.draft.preview')) {
+            Gate::authorize('viewDraft', [$document, $fea]);
+            $data = $this->documentViewData($fea, $document);
+            if ($data['draft'] !== null) {
+                $sourceHash = hash('sha256', json_encode([
+                    'revision' => $document->draft_revision,
+                    'surrendered_photo' => $data['surrenderedPhoto']?->id,
+                    'comparison_photo' => $data['comparisonPhoto']?->id,
+                ]) ?: 'fea-'.$document->id);
+
+                $editorResponse = $onlyOfficeDrafts->tryRenderEditorResponse(
+                    scope: 'ib39-fea',
+                    entityId: $document->id,
+                    documentTitle: $document->document_type->label().' Draft',
+                    filename: Str::slug($fea->surfacedFormerRebel->reference_number, '_').'_'.Str::slug($document->document_type->label(), '_').'.docx',
+                    sourceHash: $sourceHash,
+                    htmlProvider: function () use ($data): string {
+                        $data['pdfMode'] = true;
+                        $data['surrenderedPhotoSource'] = $this->photoSource($data['surrenderedPhoto']);
+                        $data['comparisonPhotoSource'] = $this->photoSource($data['comparisonPhoto']);
+
+                        return view('ib39.fea.preview', $data)->render();
+                    },
+                    user: request()->user(),
+                    canEdit: Gate::allows('editDraft', [$document, $fea]),
+                    backUrl: route('ib39.fea.show', ['fea' => $fea, 'document' => $document->id]),
+                    backLabel: 'Back to FEA Workspace',
+                    downloadPdfUrl: Gate::allows('downloadGeneratedDraft', [$document, $fea])
+                        ? route('ib39.fea.documents.draft.download', [$fea, $document])
+                        : null,
+                    previewUrl: route('ib39.fea.documents.draft.preview', [$fea, $document]),
+                );
+                if ($editorResponse !== null) {
+                    return $editorResponse;
+                }
+            }
         }
 
         return $this->renderDocument($fea, $document, false);

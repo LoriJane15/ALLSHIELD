@@ -47,7 +47,7 @@ class Ib39RecordSurfacedFormerRebelTest extends TestCase
             ->get(route('ib39.fr-profiles.create'));
 
         $response->assertOk()
-            ->assertSee('Generated automatically after saving')
+            ->assertSee('FR001')
             ->assertSee('Davao del Sur')
             ->assertSee($this->municipality->name)
             ->assertSee($this->barangay->name)

@@ -8,6 +8,7 @@ use App\Http\Requests\Ib39\IndexSurfacedFormerRebelRequest;
 use App\Http\Requests\Ib39\StoreSurfacedFormerRebelRequest;
 use App\Models\Ib39SurfacedFormerRebel;
 use App\Models\Municipality;
+use App\Services\Ib39ReferenceSequenceService;
 use App\Services\Ib39SurfacedFormerRebelService;
 use App\Services\SurfacedFrDocumentsRecordsService;
 use App\Services\SurfacedFrProgressTimelineService;
@@ -56,7 +57,7 @@ class SurfacedFormerRebelController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(Ib39ReferenceSequenceService $referenceSequence): View
     {
         Gate::authorize('create', Ib39SurfacedFormerRebel::class);
 
@@ -67,6 +68,7 @@ class SurfacedFormerRebelController extends Controller
                 ->orderBy('name')
                 ->get(),
             'province' => Ib39SurfacedFormerRebel::DEFAULT_PROVINCE,
+            'nextReferenceNumber' => $referenceSequence->previewNextSurfacedFormerRebelReference(),
         ]);
     }
 

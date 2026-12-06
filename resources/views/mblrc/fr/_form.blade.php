@@ -2,26 +2,24 @@
     $fr = $fr ?? null;
     $val = fn ($field, $default = '') => old($field, $fr->$field ?? $default);
     $selBarangays = $barangays ?? collect();
+    $bgColClass = isset($statuses) ? 'col-md-6 col-lg-3' : 'col-md-4';
 @endphp
 
 {{-- 1. Personal Profile Information Card --}}
 <div class="mblrc-form-card">
     <div class="mblrc-form-card-header">
-        <div class="d-flex align-items-center" style="gap: 0.85rem;">
-            <div class="mblrc-form-header-icon" style="background: #eef2ff; color: #4338ca;">
+        <div class="d-flex align-items-center gap-2">
+            <div class="mblrc-form-header-icon mblrc-icon-navy">
                 <i class="mdi mdi-account-circle"></i>
             </div>
-            <div>
-                <h4 class="mb-0 font-weight-bold" style="font-size: 0.95rem; color: #0f172a; letter-spacing: -0.01em;">Personal Profile Information</h4>
-                <p class="mb-0 text-muted small">Full legal name, demographics, and identification details.</p>
-            </div>
+            <h4 class="mb-0 fw-bold" style="font-size: 0.95rem; color: var(--sa-slate-900); letter-spacing: -0.01em;">Personal Profile Information</h4>
         </div>
     </div>
     <div class="mblrc-form-card-body">
         <div class="row g-3">
             <div class="col-md-4">
-                <label class="mblrc-label">First Name <span class="text-danger font-weight-bold">*</span></label>
-                <input type="text" name="firstname" value="{{ $val('firstname') }}" placeholder="Enter First Name" required class="mblrc-input">
+                <label class="mblrc-label">First Name <span class="text-danger">*</span></label>
+                <input type="text" name="firstname" value="{{ $val('firstname') }}" placeholder="Enter First Name" required class="mblrc-input @error('firstname') is-invalid @enderror">
                 @error('firstname') <p class="mt-1 text-danger small mb-0">{{ $message }}</p> @enderror
             </div>
             <div class="col-md-4">
@@ -29,10 +27,11 @@
                 <input type="text" name="middlename" value="{{ $val('middlename') }}" placeholder="Enter Middle Name" class="mblrc-input">
             </div>
             <div class="col-md-4">
-                <label class="mblrc-label">Last Name <span class="text-danger font-weight-bold">*</span></label>
-                <input type="text" name="lastname" value="{{ $val('lastname') }}" placeholder="Enter Last Name" required class="mblrc-input">
+                <label class="mblrc-label">Last Name <span class="text-danger">*</span></label>
+                <input type="text" name="lastname" value="{{ $val('lastname') }}" placeholder="Enter Last Name" required class="mblrc-input @error('lastname') is-invalid @enderror">
                 @error('lastname') <p class="mt-1 text-danger small mb-0">{{ $message }}</p> @enderror
             </div>
+
             <div class="col-md-4">
                 <label class="mblrc-label">Alias / Nickname</label>
                 <input type="text" name="nickname" value="{{ $val('nickname') }}" placeholder="Enter Alias or Standing Name" class="mblrc-input">
@@ -55,11 +54,20 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-md-4">
-                <label class="mblrc-label">Age</label>
-                <input type="number" name="age" min="0" max="120" value="{{ $val('age') }}" placeholder="Calculated from birthdate" readonly aria-readonly="true" data-age-output class="mblrc-input mblrc-input-readonly">
+
+            <div class="col-md-6 col-lg-3">
+                <label class="mblrc-label">Birthday</label>
+                <input type="date" name="birthdate" value="{{ $val('birthdate') ? \Illuminate\Support\Carbon::parse($val('birthdate'))->toDateString() : '' }}" max="{{ now()->toDateString() }}" data-birthdate-input class="mblrc-input @error('birthdate') is-invalid @enderror">
+                @error('birthdate') <p class="mt-1 text-danger small mb-0">{{ $message }}</p> @enderror
             </div>
-            <div class="col-md-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="mblrc-label-row">
+                    <label class="mblrc-label">Age</label>
+                    <span class="mblrc-field-tag">Auto</span>
+                </div>
+                <input type="number" name="age" min="0" max="120" value="{{ $val('age') }}" placeholder="Auto-calculated" readonly aria-readonly="true" data-age-output class="mblrc-input mblrc-input-readonly">
+            </div>
+            <div class="col-md-6 col-lg-3">
                 <label class="mblrc-label">Civil Status</label>
                 <select name="civil_status" class="mblrc-select">
                     <option value="">Select Civil Status</option>
@@ -68,14 +76,9 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-md-4">
-                <label class="mblrc-label">Birthday</label>
-                <input type="date" name="birthdate" value="{{ $val('birthdate') ? \Illuminate\Support\Carbon::parse($val('birthdate'))->toDateString() : '' }}" max="{{ now()->toDateString() }}" data-birthdate-input class="mblrc-input">
-                @error('birthdate') <p class="mt-1 text-danger small mb-0">{{ $message }}</p> @enderror
-            </div>
-            <div class="col-md-6">
+            <div class="col-md-6 col-lg-3">
                 <label class="mblrc-label">Contact Number</label>
-                <input type="tel" name="contact_num" value="{{ $val('contact_num') }}" inputmode="numeric" maxlength="11" pattern="09[0-9]{9}" placeholder="09XXXXXXXXX" data-contact-number class="mblrc-input">
+                <input type="tel" name="contact_num" value="{{ $val('contact_num') }}" inputmode="numeric" maxlength="11" pattern="09[0-9]{9}" placeholder="09XXXXXXXXX" data-contact-number class="mblrc-input @error('contact_num') is-invalid @enderror">
                 @error('contact_num') <p class="mt-1 text-danger small mb-0">{{ $message }}</p> @enderror
             </div>
         </div>
@@ -128,25 +131,25 @@
 {{-- 2. Address & Geographic Location Card --}}
 <div class="mblrc-form-card">
     <div class="mblrc-form-card-header">
-        <div class="d-flex align-items-center" style="gap: 0.85rem;">
-            <div class="mblrc-form-header-icon" style="background: #eff6ff; color: #2563eb;">
+        <div class="d-flex align-items-center gap-2">
+            <div class="mblrc-form-header-icon mblrc-icon-sky">
                 <i class="mdi mdi-map-marker"></i>
             </div>
-            <div>
-                <h4 class="mb-0 font-weight-bold" style="font-size: 0.95rem; color: #0f172a; letter-spacing: -0.01em;">Address & Geographic Location</h4>
-                <p class="mb-0 text-muted small">Official jurisdiction and current residential placement.</p>
-            </div>
+            <h4 class="mb-0 fw-bold" style="font-size: 0.95rem; color: var(--sa-slate-900); letter-spacing: -0.01em;">Address &amp; Geographic Location</h4>
         </div>
     </div>
     <div class="mblrc-form-card-body">
         <div class="row g-3">
             <div class="col-md-4">
-                <label class="mblrc-label">Province</label>
+                <div class="mblrc-label-row">
+                    <label class="mblrc-label">Province</label>
+                    <span class="mblrc-field-tag">Fixed</span>
+                </div>
                 <input type="text" name="province" value="{{ $val('province', 'Davao del Sur') }}" readonly class="mblrc-input mblrc-input-readonly">
             </div>
             <div class="col-md-4">
-                <label class="mblrc-label">Municipality / City <span class="text-danger font-weight-bold">*</span></label>
-                <select name="municipality_id" required class="mblrc-select"
+                <label class="mblrc-label">Municipality / City <span class="text-danger">*</span></label>
+                <select name="municipality_id" required class="mblrc-select @error('municipality_id') is-invalid @enderror"
                         data-barangay-source="{{ route('mblrc.barangays') }}" data-barangay-target="#barangaySelect">
                     <option value="">Select Municipality / City</option>
                     @foreach ($municipalities as $m)
@@ -156,8 +159,8 @@
                 @error('municipality_id') <p class="mt-1 text-danger small mb-0">{{ $message }}</p> @enderror
             </div>
             <div class="col-md-4">
-                <label class="mblrc-label">Barangay <span class="text-danger font-weight-bold">*</span></label>
-                <select name="barangay_id" id="barangaySelect" required class="mblrc-select" data-selected="{{ $val('barangay_id') }}">
+                <label class="mblrc-label">Barangay <span class="text-danger">*</span></label>
+                <select name="barangay_id" id="barangaySelect" required class="mblrc-select @error('barangay_id') is-invalid @enderror" data-selected="{{ $val('barangay_id') }}">
                     <option value="">Select Barangay</option>
                     @foreach ($selBarangays as $b)
                         <option value="{{ $b->id }}" @selected((int) $val('barangay_id') === $b->id)>{{ $b->name }}</option>
@@ -165,6 +168,7 @@
                 </select>
                 @error('barangay_id') <p class="mt-1 text-danger small mb-0">{{ $message }}</p> @enderror
             </div>
+
             <div class="col-md-4">
                 <label class="mblrc-label">Zip Code</label>
                 <select name="zipcode" class="mblrc-select">
@@ -185,23 +189,20 @@
 {{-- 3. Background & Surrender Information Card --}}
 <div class="mblrc-form-card">
     <div class="mblrc-form-card-header">
-        <div class="d-flex align-items-center" style="gap: 0.85rem;">
-            <div class="mblrc-form-header-icon" style="background: #fffbeb; color: #d97706;">
+        <div class="d-flex align-items-center gap-2">
+            <div class="mblrc-form-header-icon mblrc-icon-amber">
                 <i class="mdi mdi-history"></i>
             </div>
-            <div>
-                <h4 class="mb-0 font-weight-bold" style="font-size: 0.95rem; color: #0f172a; letter-spacing: -0.01em;">Background & Surrender Details</h4>
-                <p class="mb-0 text-muted small">Surrender timeline, batch assignment, and reintegration status.</p>
-            </div>
+            <h4 class="mb-0 fw-bold" style="font-size: 0.95rem; color: var(--sa-slate-900); letter-spacing: -0.01em;">Background &amp; Surrender Details</h4>
         </div>
     </div>
     <div class="mblrc-form-card-body">
         <div class="row g-3">
-            <div class="col-md-4">
+            <div class="{{ $bgColClass }}">
                 <label class="mblrc-label">Date of Surrender</label>
                 <input type="date" name="surrender_date" value="{{ $val('surrender_date') ? \Illuminate\Support\Carbon::parse($val('surrender_date'))->toDateString() : '' }}" class="mblrc-input">
             </div>
-            <div class="col-md-4">
+            <div class="{{ $bgColClass }}">
                 <label class="mblrc-label">Batch Year</label>
                 <select name="batch_year" class="mblrc-select">
                     <option value="">Select Batch Year</option>
@@ -210,7 +211,7 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-md-4">
+            <div class="{{ $bgColClass }}">
                 <label class="mblrc-label">Batch Section</label>
                 <select name="batch_section" class="mblrc-select">
                     <option value="">Select Section</option>
@@ -220,7 +221,7 @@
                 </select>
             </div>
             @isset($statuses)
-                <div class="col-md-4">
+                <div class="{{ $bgColClass }}">
                     <label class="mblrc-label">Initial Status</label>
                     <select name="status" class="mblrc-select">
                         @foreach ($statuses as $st)
@@ -231,7 +232,7 @@
             @endisset
             <div class="col-12">
                 <label class="mblrc-label">Reason for Surrender</label>
-                <textarea name="surrender_reason" rows="3" class="mblrc-input" style="height: auto;" placeholder="Provide context, surrendered unit, or specific reason for surrender...">{{ $val('surrender_reason') }}</textarea>
+                <textarea name="surrender_reason" rows="3" class="mblrc-input" placeholder="Provide context, surrendered unit, or specific reason for surrender...">{{ $val('surrender_reason') }}</textarea>
             </div>
         </div>
     </div>

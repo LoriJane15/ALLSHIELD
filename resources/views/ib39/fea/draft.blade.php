@@ -11,9 +11,9 @@
     }
     .draft-card {
         background: #ffffff;
-        border: 1px solid #e2e8f0;
+        border: 1.5px solid #cbd5e1;
         border-radius: 16px;
-        box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+        box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.06);
         overflow: hidden;
     }
     .draft-card-body {
@@ -21,10 +21,29 @@
     }
     .draft-banner {
         border-radius: 12px;
-        border: 1px solid #c7d2fe;
-        background: #eef2ff;
-        color: #312e81;
+        border: 1px solid rgba(11, 77, 162, 0.22);
+        border-left: 4px solid #002858;
+        background: #eef4fc;
+        color: #1e3a5f;
         padding: 1rem 1.25rem;
+    }
+    .draft-container .btn-primary {
+        background: linear-gradient(135deg, #002858, #0b4da2) !important;
+        border: none !important;
+        color: #ffffff !important;
+        font-weight: 700;
+        border-radius: 9px;
+    }
+    .draft-container .form-control,
+    .draft-container .form-select {
+        border: 1.5px solid #cbd5e1;
+        border-radius: 9px;
+    }
+    .draft-container .form-control:focus,
+    .draft-container .form-select:focus {
+        border-color: #0b4da2;
+        box-shadow: 0 0 0 3px rgba(11, 77, 162, 0.14);
+        outline: none;
     }
     .draft-table th {
         background: #f8fafc;
@@ -41,8 +60,8 @@
 <div class="draft-container py-2">
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
         <div>
-            <h1 class="h3 font-weight-bold mb-1" style="color: #1e1b4b;">{{ $document->document_type->label() }}</h1>
-            <p class="text-muted mb-0 font-13">Encrypted working draft · <span class="badge badge-light border text-primary">Revision {{ $document->draft_revision }}</span></p>
+            <h1 class="h3 font-weight-bold mb-1" style="color: #002858;">{{ $document->document_type->label() }}</h1>
+            <p class="text-muted mb-0 font-13">Encrypted working draft · <span class="badge border" style="background:#eef4fc;color:#002858;">Revision {{ $document->draft_revision }}</span></p>
         </div>
         <div>
             <a class="btn btn-outline-secondary rounded-pill font-weight-bold px-3" href="{{ route('ib39.fea.show', $fea) }}">

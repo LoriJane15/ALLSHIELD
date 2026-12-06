@@ -27,10 +27,10 @@ function escapeAttr(s) {
 }
 
 function createShieldPinIcon(status = '') {
-    let pinBg = '#312e81'; // Default SHIELD Deep Navy
-    if (status === 'Completed') pinBg = '#2563eb'; // Blue
-    else if (status === 'On-going') pinBg = '#d97706'; // Amber
-    else if (status === 'Not-Started') pinBg = '#e11d48'; // Rose/Red
+    let pinBg = '#002858'; // Default ALLSHIELD Deep Navy
+    if (status === 'Completed') pinBg = '#0b4da2'; // Crest Royal Blue
+    else if (status === 'On-going') pinBg = '#d98200'; // Sunburst Amber
+    else if (status === 'Not-Started') pinBg = '#dc2626'; // Alert Red
 
     return L.divIcon({
         className: 'mblrc-pin-wrapper',
@@ -104,13 +104,13 @@ export function initDashboard() {
         .then((r) => r.json())
         .then((d) => {
             lineChart('programChart', d.labels, [
-                dataset('Not-Started', d.program.not_started, '#98a2b3'),
-                dataset('On-going', d.program.ongoing, '#f79009'),
-                dataset('Completed', d.program.completed, '#039855'),
+                dataset('Not-Started', d.program.not_started, '#64748b'),
+                dataset('On-going', d.program.ongoing, '#d98200'),
+                dataset('Completed', d.program.completed, '#059669'),
             ]);
             lineChart('overallChart', d.labels, [
-                dataset('Registered', d.overall.registered, '#2c4199'),
-                dataset('Reintegrated', d.overall.reintegrated, '#12b76a'),
+                dataset('Registered', d.overall.registered, '#002858'),
+                dataset('Reintegrated', d.overall.reintegrated, '#0b4da2'),
             ]);
         });
 
@@ -160,13 +160,13 @@ function initFrMap() {
             const pinIcon = createShieldPinIcon(fr.status);
             const marker = L.marker([fr.lat, fr.lng], { icon: pinIcon });
 
-            let badgeStyle = 'background: #eef2ff; color: #312e81; border: 1px solid #c7d2fe;';
+            let badgeStyle = 'background: #eef4fc; color: #002858; border: 1px solid rgba(11, 77, 162, 0.2);';
             if (fr.status === 'Completed') {
-                badgeStyle = 'background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe;';
+                badgeStyle = 'background: #eff6ff; color: #0b4da2; border: 1px solid #bfdbfe;';
             } else if (fr.status === 'On-going') {
-                badgeStyle = 'background: #fffbeb; color: #78350f; border: 1px solid #fde68a;';
+                badgeStyle = 'background: #fffbeb; color: #92400e; border: 1px solid #fde68a;';
             } else if (fr.status === 'Not-Started') {
-                badgeStyle = 'background: #fff1f2; color: #881337; border: 1px solid #fecdd3;';
+                badgeStyle = 'background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca;';
             }
 
             marker.bindPopup(`
@@ -178,10 +178,10 @@ function initFrMap() {
                         ${escapeHtml(fr.status || 'Active')} ${fr.batch ? '· ' + escapeHtml(fr.batch) : ''}
                     </div>
                     <div style="font-size: 0.8125rem; color: #64748b; margin-bottom: 10px; line-height: 1.4;">
-                        <span style="color: #4338ca; font-weight: bold;">📍</span> ${escapeHtml(fr.address || 'No address registered')}
+                        <span style="color: #0b4da2; font-weight: bold;">📍</span> ${escapeHtml(fr.address || 'No address registered')}
                     </div>
                     <div>
-                        <a href="${escapeAttr(fr.url)}" style="display: inline-flex; align-items: center; gap: 4px; font-size: 0.775rem; font-weight: 750; color: #ffffff; background: #312e81; padding: 5px 12px; border-radius: 6px; text-decoration: none !important; box-shadow: 0 2px 6px rgba(49, 46, 129, 0.25);">
+                        <a href="${escapeAttr(fr.url)}" style="display: inline-flex; align-items: center; gap: 4px; font-size: 0.775rem; font-weight: 750; color: #ffffff; background: #002858; padding: 5px 12px; border-radius: 6px; text-decoration: none !important; box-shadow: 0 2px 6px rgba(0, 40, 88, 0.25);">
                             View Profile &rarr;
                         </a>
                     </div>
@@ -262,7 +262,7 @@ function initLocationMap(root) {
         attribution: '&copy; OpenStreetMap', maxZoom: 19,
     }).addTo(map);
 
-    const pinIcon = createShieldPinIcon('#312e81');
+    const pinIcon = createShieldPinIcon('#002858');
     let marker = null;
     let resolvedKey = null;
     let pendingLookupKey = null;

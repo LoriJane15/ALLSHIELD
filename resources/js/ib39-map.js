@@ -26,7 +26,8 @@ export function initIb39FullMap() {
 
     if (el._leaflet_id) return;
 
-    const map = L.map(el, { attributionControl: false }).setView(DAVAO_SUR, 10);
+    const map = L.map(el, { attributionControl: false, zoomControl: false }).setView(DAVAO_SUR, 10);
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
 
     const resize = () => map.invalidateSize();
     requestAnimationFrame(resize);
@@ -50,15 +51,37 @@ export function initIb39FullMap() {
     const sidebar = document.getElementById('barangayDetail');
     const index = [];
 
-    // Style/refresh state, so a live update can restyle without a reload.
+    // Style/refresh state, so a live update or classification filter can restyle without a reload.
     let areaData = {};
+    let activeClassification = null;
     const municipalityLayers = {};
 
-    const styleFor = (feature) => ({
-        fillColor: currentArea(areaData, feature)?.color || NEUTRAL_FILL,
-        fillOpacity: 1,
-        color: STROKE,
-        weight: 0.988,
+    const styleFor = (feature) => {
+        const matches = !activeClassification || currentArea(areaData, feature)?.status === activeClassification;
+
+        return {
+            fillColor: currentArea(areaData, feature)?.color || NEUTRAL_FILL,
+            fillOpacity: matches ? 1 : 0.14,
+            color: matches && activeClassification ? '#002858' : STROKE,
+            weight: matches && activeClassification ? 2 : 0.988,
+        };
+    };
+
+    const restyleAll = () => {
+        Object.values(municipalityLayers).forEach((lg) => lg.setStyle(styleFor));
+    };
+
+    document.querySelectorAll('[data-map-classification]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-map-classification');
+            activeClassification = activeClassification === target ? null : target;
+            document.querySelectorAll('[data-map-classification]').forEach((item) => {
+                const isSelected = activeClassification === item.getAttribute('data-map-classification');
+                item.classList.toggle('is-active', isSelected);
+                item.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+            });
+            restyleAll();
+        });
     });
 
     Promise.all([
@@ -223,7 +246,7 @@ function addSearch(map, el, sidebar, index) {
 
     control.onAdd = () => {
         const wrap = L.DomUtil.create('div', 'ib39-map-search');
-        wrap.innerHTML = '<input type="search" placeholder="Search now" aria-label="Search barangay or municipality"><ul hidden></ul>';
+        wrap.innerHTML = '<span class="ib39-map-search-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span><input type="search" placeholder="Search barangay or municipality..." aria-label="Search barangay or municipality"><ul hidden></ul>';
 
         L.DomEvent.disableClickPropagation(wrap);
         L.DomEvent.disableScrollPropagation(wrap);

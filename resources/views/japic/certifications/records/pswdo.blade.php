@@ -27,8 +27,8 @@
         width: 44px;
         height: 44px;
         border-radius: 10px;
-        background: #eef2ff;
-        color: #312e81;
+        background: #eef4fc;
+        color: #002858;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -86,13 +86,13 @@
     <section class="mblrc-form-card mb-4" aria-labelledby="pswdo-docs-heading">
         <div class="mblrc-form-card-header d-flex justify-content-between align-items-center">
             <div class="d-flex align-items-center gap-2">
-                <i class="mdi mdi-file-document-outline" style="font-size: 1.25rem; color: #312e81;"></i>
+                <i class="mdi mdi-file-document-outline" style="font-size: 1.25rem; color: #0b4da2;"></i>
                 <h2 id="pswdo-docs-heading" class="mb-0" style="font-size: 0.95rem; font-weight: 800; color: #0f172a;">
                     Enrollment File Archive
                 </h2>
             </div>
             @if(count($documents) > 0)
-                <span class="badge" style="background: #eef2ff; color: #312e81; font-weight: 800; border-radius: 6px; padding: 0.35rem 0.75rem;">
+                <span class="badge" style="background: #eef4fc; color: #002858; font-weight: 800; border-radius: 6px; padding: 0.35rem 0.75rem;">
                     {{ count($documents) }} Attached {{ count($documents) === 1 ? 'File' : 'Files' }}
                 </span>
             @endif
@@ -107,13 +107,13 @@
                         <div style="min-width: 0;">
                             <h3 class="mb-1 font-weight-bold" style="color: #0f172a; font-size: 0.95rem;">{{ $document['label'] }}</h3>
                             <p class="small text-muted mb-0">
-                                <i class="mdi mdi-calendar-clock mr-1" style="color: #312e81;"></i>
+                                <i class="mdi mdi-calendar-clock mr-1" style="color: #0b4da2;"></i>
                                 <strong>{{ $document['date']['label'] ? $document['date']['label'].':' : '' }}</strong>{{ $document['date']['label'] ? ' ' : '' }}{{ $document['date']['value'] }}
                             </p>
                         </div>
                     </div>
                     <div class="d-flex align-items-center gap-2 flex-wrap">
-                        <a class="btn btn-sm" href="{{ $document['previewUrl'] }}" style="background: #312e81; color: #ffffff; font-weight: 750; border-radius: 8px; padding: 0.45rem 1rem; border: none; box-shadow: 0 2px 6px rgba(49, 46, 129, 0.18);">
+                        <a class="btn btn-sm" href="{{ $document['previewUrl'] }}" style="background: #002858; color: #ffffff; font-weight: 750; border-radius: 8px; padding: 0.45rem 1rem; border: none; box-shadow: 0 2px 6px rgba(0, 40, 88, 0.18);">
                             <i class="mdi mdi-eye-outline mr-1"></i> View
                         </a>
                         <a class="btn btn-sm" href="{{ $document['downloadUrl'] }}" style="background: #ffffff; color: #0f172a; font-weight: 750; border-radius: 8px; padding: 0.45rem 1rem; border: 1px solid #cbd5e1;">
@@ -126,7 +126,7 @@
                     <div class="mb-3 mx-auto" style="width: 56px; height: 56px; border-radius: 50%; background: #f1f5f9; display: flex; align-items: center; justify-content: center;">
                         <i class="mdi mdi-file-outline" style="font-size: 2rem; color: #94a3b8;"></i>
                     </div>
-                    <span class="font-weight-bold d-block mb-1" style="font-size: 1rem; color: #1e1b4b;">No documents available</span>
+                    <span class="font-weight-bold d-block mb-1" style="font-size: 1rem; color: #002858;">No documents available</span>
                     <small class="text-muted">No official PSWDO enrollment files have been uploaded for this case profile.</small>
                 </div>
             @endforelse
@@ -135,7 +135,7 @@
 
     {{-- Security Notice Footer --}}
     <div class="record-security-note">
-        <i class="mdi mdi-shield-lock-outline" style="font-size: 1.35rem; color: #312e81; flex-shrink: 0;"></i>
+        <i class="mdi mdi-shield-lock-outline" style="font-size: 1.35rem; color: #0b4da2; flex-shrink: 0;"></i>
         <div>
             <strong>Restricted Access &middot; Encrypted Storage:</strong> All documents in this repository are subject to strict data-privacy protocols, verified against tamper-evident SHA-256 checksums, and encrypted at rest with AES-256.
         </div>

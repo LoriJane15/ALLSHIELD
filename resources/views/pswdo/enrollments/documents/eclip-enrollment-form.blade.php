@@ -7,15 +7,18 @@
     <style>
         @page { size: A4 portrait; margin: 25.4mm; }
         * { box-sizing: border-box; }
-        body { margin: 0; background: #e5e7eb; color: #000; font-family: Arial, Helvetica, sans-serif; font-size: 9.25pt; line-height: 1.15; }
-        .toolbar { width: 159.2mm; margin: 10px auto; text-align: right; }
-        .toolbar a, .toolbar button { display: inline-block; margin-left: 6px; padding: 7px 12px; border: 1px solid #777; background: #fff; color: #111; text-decoration: none; font: inherit; cursor: pointer; }
-        .sheet { margin: 0 auto; padding: 0; background: #fff; }
-        .preview-output .sheet { width: 210mm; min-height: 297mm; padding: 25.4mm; }
-        .pdf-output .sheet { width: 159.2mm; }
-        h1 { margin: 0 0 4mm; text-align: center; font-size: 11.5pt; line-height: 1; font-weight: 700; }
+        body { margin: 0; background: #eef2f7; color: #000; font-family: Arial, Helvetica, sans-serif; font-size: 9.25pt; line-height: 1.18; }
+        .toolbar { width: 210mm; margin: 14px auto; display: flex; justify-content: flex-end; gap: 8px; }
+        .toolbar a, .toolbar button { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 8px; border: 1.5px solid #cbd5e1; background: #fff; color: #002858; text-decoration: none; font: 700 13px/1 Arial, Helvetica, sans-serif; cursor: pointer; }
+        .toolbar button { background: #002858; border-color: #002858; color: #fff; }
+        .toolbar a:hover { background: #eef4fc; border-color: #0b4da2; }
+        .toolbar button:hover { background: #0b4da2; border-color: #0b4da2; }
+        .sheet { margin: 0 auto 20px; padding: 0; background: #fff; }
+        .preview-output .sheet { width: 210mm; min-height: 297mm; padding: 25.4mm; box-shadow: 0 6px 24px rgba(15, 23, 42, .14); }
+        .pdf-output .sheet { width: 159.2mm; margin: 0; }
+        h1 { margin: 0 0 4.5mm; text-align: center; font-size: 12pt; line-height: 1.1; font-weight: 700; letter-spacing: 0.04em; }
         p { margin: 0 0 2.15mm; }
-        .line { display: inline-block; min-height: 3.8mm; padding: 0 .8mm .25mm; border-bottom: .75pt solid #000; vertical-align: bottom; text-align: center; }
+        .line { display: inline-block; min-height: 3.8mm; padding: 0 .8mm .25mm; border-bottom: .75pt solid #000; vertical-align: bottom; text-align: center; overflow-wrap: anywhere; }
         .line-wide { width: 98mm; }
         .line-address { width: 159.2mm; }
         .line-rm { width: 48mm; }
@@ -71,6 +74,9 @@
     <div class="toolbar">
         <a href="{{ $backUrl }}">Back to PSWDO Workspace</a>
         <button type="button" onclick="window.print()">Print</button>
+        @if(! empty($downloadDocxUrl))
+            <a href="{{ $downloadDocxUrl }}">Download Word (.docx)</a>
+        @endif
         <a href="{{ $downloadUrl }}">Download</a>
     </div>
 @endunless

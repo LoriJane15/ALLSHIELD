@@ -8,6 +8,7 @@ use App\Http\Requests\Japic\UploadFinalCertificationRequest;
 use App\Models\JapicCertificationDocumentVersion;
 use App\Models\JapicCertificationProcessing;
 use App\Services\JapicCertificationDocumentService;
+use App\Services\OnlyOfficeDraftService;
 use App\Support\OfficialDocumentPdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -96,8 +97,13 @@ class CertificationDocumentController extends Controller
         );
     }
 
-    public function preview(Request $request, JapicCertificationProcessing $japicCertificationProcessing, JapicCertificationDocumentService $documents, OfficialDocumentPdf $pdf): Response|RedirectResponse
-    {
+    public function preview(
+        Request $request,
+        JapicCertificationProcessing $japicCertificationProcessing,
+        JapicCertificationDocumentService $documents,
+        OfficialDocumentPdf $pdf,
+        OnlyOfficeDraftService $onlyOfficeDrafts,
+    ): Response|RedirectResponse {
         Gate::authorize('viewDocument', $japicCertificationProcessing);
         if (! Gate::allows('view', $japicCertificationProcessing)
             && $japicCertificationProcessing->status !== JapicCertificationStatus::Completed) {
@@ -125,6 +131,31 @@ class CertificationDocumentController extends Controller
                 'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',
                 'X-Robots-Tag' => 'noindex, nofollow, noarchive',
             ]);
+        }
+
+        if (! $request->boolean('embedded')) {
+            $sourceHash = hash('sha256', json_encode($data['draft'] ?? []) ?: 'japic-'.$japicCertificationProcessing->id);
+            $editorResponse = $onlyOfficeDrafts->tryRenderEditorResponse(
+                scope: 'japic-certification',
+                entityId: $japicCertificationProcessing->id,
+                documentTitle: 'JAPIC Certification Draft — '.$japicCertificationProcessing->surfacedFormerRebel->reference_number,
+                filename: Str::slug($japicCertificationProcessing->surfacedFormerRebel->reference_number, '_').'_JAPIC_Certification_Draft.docx',
+                sourceHash: $sourceHash,
+                htmlProvider: fn (): string => view('japic.certifications.document', [
+                    ...$data,
+                    'printMode' => false,
+                    'embedded' => true,
+                ])->render(),
+                user: $request->user(),
+                canEdit: Gate::allows('editDraft', $japicCertificationProcessing),
+                backUrl: route('japic.certifications.workspace', $japicCertificationProcessing),
+                backLabel: 'Back to JAPIC Workspace',
+                downloadPdfUrl: route('japic.certifications.preview', [$japicCertificationProcessing, 'download' => 1]),
+                previewUrl: route('japic.certifications.preview', $japicCertificationProcessing),
+            );
+            if ($editorResponse !== null) {
+                return $editorResponse;
+            }
         }
 
         return $this->render($data, false, $request->boolean('embedded'));

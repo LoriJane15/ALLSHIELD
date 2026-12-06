@@ -56,7 +56,7 @@
     <section class="mblrc-form-card mb-4" aria-labelledby="assistance-heading">
         <div class="mblrc-form-card-header">
             <div class="d-flex align-items-center gap-2">
-                <i class="mdi mdi-gift-outline" style="font-size: 1.25rem; color: #312e81;"></i>
+                <i class="mdi mdi-gift-outline" style="font-size: 1.25rem; color: #0b4da2;"></i>
                 <h2 id="assistance-heading" class="mb-0" style="font-size: 0.95rem; font-weight: 800; color: #0f172a;">
                     Government Assistance Records
                 </h2>
@@ -67,7 +67,7 @@
                 <div class="mb-3 mx-auto" style="width: 56px; height: 56px; border-radius: 50%; background: #f1f5f9; display: flex; align-items: center; justify-content: center;">
                     <i class="mdi mdi-folder-outline" style="font-size: 2rem; color: #94a3b8;"></i>
                 </div>
-                <span class="font-weight-bold d-block mb-1" style="font-size: 1rem; color: #1e1b4b;">No documents available</span>
+                <span class="font-weight-bold d-block mb-1" style="font-size: 1rem; color: #002858;">No documents available</span>
                 <small class="text-muted">No government assistance records or disbursement receipts have been registered for this case profile.</small>
             </div>
         </div>
@@ -75,7 +75,7 @@
 
     {{-- Security Notice Footer --}}
     <div class="record-security-note">
-        <i class="mdi mdi-shield-lock-outline" style="font-size: 1.35rem; color: #312e81; flex-shrink: 0;"></i>
+        <i class="mdi mdi-shield-lock-outline" style="font-size: 1.35rem; color: #0b4da2; flex-shrink: 0;"></i>
         <div>
             <strong>Reintegration Assistance Protocol:</strong> Assistance disbursements are coordinated through DILG/DSWD and require validated JAPIC certification eligibility before formal release.
         </div>

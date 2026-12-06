@@ -5,9 +5,9 @@
 @push('styles')
 <style>
     .cdr-editor-container {
-        max-width: 1200px;
-        margin: 0 auto;
-        padding-bottom: 3rem;
+        width: 100%;
+        max-width: 100%;
+        padding-bottom: 2.5rem;
     }
     .module-nav-top {
         display: flex;
@@ -15,20 +15,31 @@
         justify-content: space-between;
         flex-wrap: wrap;
         gap: 0.75rem;
-        margin-bottom: 1.25rem;
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 12px;
+        padding: 0.65rem 1.15rem;
+        margin-bottom: 1.15rem;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
     }
     .module-back-link {
         display: inline-flex;
         align-items: center;
-        gap: 0.5rem;
-        color: #475569;
-        font-size: 0.84rem;
+        gap: 0.4rem;
+        color: #334155;
+        font-size: 0.8125rem;
         font-weight: 700;
+        padding: 0.4rem 0.85rem;
+        border-radius: 8px;
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
         text-decoration: none !important;
-        transition: all 0.2s ease;
+        transition: all 0.18s ease;
     }
     .module-back-link:hover {
-        color: #4338ca;
+        background: #eef4fc;
+        border-color: rgba(11, 77, 162, 0.35);
+        color: #002858;
         transform: translateX(-2px);
     }
     .module-back-link i {
@@ -45,15 +56,15 @@
         list-style: none;
     }
     .module-breadcrumb li a {
-        color: #64748b;
+        color: #475569;
         text-decoration: none;
         font-weight: 600;
     }
     .module-breadcrumb li a:hover {
-        color: #4338ca;
+        color: #0b4da2;
     }
     .module-breadcrumb li.active {
-        color: #0f172a;
+        color: #002858;
         font-weight: 700;
     }
     .module-breadcrumb .separator {
@@ -62,14 +73,16 @@
     }
 
     .editor-hero {
-        background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%);
+        background: linear-gradient(135deg, #ffffff 0%, #f8fbff 68%, #fffaf0 100%);
+        border: 1.5px solid #cbd5e1;
+        border-left: 4px solid #002858;
         border-radius: 16px;
-        box-shadow: 0 10px 25px -5px rgba(30, 27, 75, 0.25);
-        color: #fff;
+        box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.08);
+        color: #0f172a;
         overflow: hidden;
-        padding: 1.5rem 1.75rem;
+        padding: 1.35rem 1.75rem;
         position: relative;
-        margin-bottom: 1.5rem;
+        margin-bottom: 1.35rem;
     }
     .hero-top-row {
         display: flex;
@@ -90,34 +103,34 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 56px;
-        height: 56px;
-        flex: 0 0 56px;
+        width: 54px;
+        height: 54px;
+        flex: 0 0 54px;
         border-radius: 14px;
-        background: rgba(255, 255, 255, 0.12);
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        color: #67e8f9;
-        font-size: 1.6rem;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        background: #eef4fc;
+        border: 1.5px solid rgba(11, 77, 162, 0.2);
+        color: #002858;
+        font-size: 1.55rem;
+        box-shadow: 0 2px 8px rgba(0, 40, 88, 0.08);
     }
     .hero-eyebrow {
-        color: #f59e0b;
-        font-size: 0.6875rem;
+        color: #d98200;
+        font-size: 0.7rem;
         font-weight: 800;
-        letter-spacing: 0.12em;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
     }
     .editor-hero h1 {
-        color: #fff;
-        font-size: 1.48rem;
+        color: #0f172a;
+        font-size: 1.4rem;
         font-weight: 800;
         letter-spacing: -0.02em;
         margin-bottom: 0.25rem;
         line-height: 1.2;
     }
     .editor-hero p {
-        color: #c7d2fe;
-        font-size: 0.8125rem;
+        color: #475569;
+        font-size: 0.84rem;
         margin: 0;
         display: flex;
         align-items: center;
@@ -128,35 +141,36 @@
         display: inline-flex;
         align-items: center;
         gap: 0.35rem;
-        background: #f59e0b;
-        color: #1e1b4b;
-        padding: 0.25rem 0.75rem;
+        background: #fffbeb;
+        border: 1px solid rgba(217, 130, 0, 0.28);
+        color: #b45309;
+        padding: 0.28rem 0.8rem;
         border-radius: 9999px;
         font-size: 0.75rem;
         font-weight: 750;
     }
 
     .editor-card {
-        border: 1px solid #e2e8f0;
+        border: 1.5px solid #cbd5e1;
         border-radius: 16px;
-        box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
-        background: #fff;
+        box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.06);
+        background: #ffffff;
         overflow: hidden;
-        margin-bottom: 1.5rem;
+        margin-bottom: 1.35rem;
         padding: 0;
     }
     .editor-card-header {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 1.2rem 1.5rem;
-        border-bottom: 1px solid #f1f5f9;
-        background: #fafbfc;
+        padding: 1.1rem 1.45rem;
+        border-bottom: 1px solid #cbd5e1;
+        background: #f8fafc;
     }
     .editor-card-header h2, .editor-card-header legend {
         color: #0f172a;
         font-size: 0.95rem;
-        font-weight: 750;
+        font-weight: 800;
         margin: 0;
         padding: 0;
         display: flex;
@@ -167,7 +181,7 @@
         width: auto;
     }
     .editor-card-header h2 i, .editor-card-header legend i {
-        color: #4338ca;
+        color: #0b4da2;
         font-size: 1.2rem;
     }
     .editor-card-body {
@@ -178,26 +192,54 @@
         margin-bottom: 1.25rem;
     }
     .form-group-modern label {
-        color: #334155;
-        font-size: 0.78rem;
-        font-weight: 700;
+        color: #475569;
+        font-size: 0.72rem;
+        font-weight: 750;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
         margin-bottom: 0.4rem;
         display: block;
     }
     .form-control-modern {
-        background: #fff;
-        border: 1px solid #cbd5e1;
-        border-radius: 10px;
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 9px;
         color: #0f172a;
-        font-size: 0.84rem;
-        padding: 0.65rem 0.95rem;
-        transition: all 0.2s ease;
+        font-size: 0.875rem;
+        font-weight: 500;
+        min-height: 42px;
+        padding: 0.55rem 0.85rem;
+        transition: all 0.16s ease;
         width: 100%;
     }
+    .form-control-modern:disabled,
+    .form-control-modern[readonly] {
+        background: #f8fafc;
+        border-color: #cbd5e1;
+        color: #0f172a;
+        opacity: 1;
+    }
     .form-control-modern:focus {
-        border-color: #4338ca;
-        box-shadow: 0 0 0 3px rgba(67, 56, 202, 0.12);
+        border-color: #0b4da2;
+        box-shadow: 0 0 0 3px rgba(11, 77, 162, 0.14);
         outline: 0;
+    }
+    .cdr-editor-container .btn-primary {
+        background: linear-gradient(135deg, #002858, #0b4da2) !important;
+        border: none !important;
+        color: #ffffff !important;
+        font-weight: 700;
+        border-radius: 9px;
+    }
+    .cdr-editor-container .btn-outline-primary {
+        background: #ffffff !important;
+        border: 1.5px solid #0b4da2 !important;
+        color: #002858 !important;
+        font-weight: 700;
+        border-radius: 9px;
+    }
+    .cdr-editor-container .btn-outline-primary:hover {
+        background: #eef4fc !important;
     }
     select.form-control-modern {
         cursor: pointer;
@@ -228,9 +270,9 @@
         transition: all 0.15s ease;
     }
     .format-btn:hover {
-        background: #eef2ff;
-        border-color: #4338ca;
-        color: #4338ca;
+        background: #eef4fc;
+        border-color: #0b4da2;
+        color: #002858;
     }
 
     .photo-upload-container {
@@ -337,21 +379,21 @@
         justify-content: center;
         gap: 0.5rem;
         background: #fff;
-        border: 1.5px solid #4338ca;
-        color: #4338ca;
+        border: 1.5px solid #0b4da2;
+        color: #002858;
         font-size: 0.84rem;
         font-weight: 700;
         padding: 0.65rem 1.35rem;
         border-radius: 10px;
         cursor: pointer;
         margin: 0;
-        transition: all 0.2s ease;
-        box-shadow: 0 2px 6px rgba(67, 56, 202, 0.08);
+        transition: all 0.18s ease;
+        box-shadow: 0 2px 6px rgba(0, 40, 88, 0.08);
     }
     .btn-choose-photo:hover {
-        background: #eef2ff;
-        color: #312e81;
-        border-color: #312e81;
+        background: #eef4fc;
+        color: #002858;
+        border-color: #002858;
     }
     .selected-photo-feedback {
         display: none;
@@ -401,8 +443,8 @@
         resize: vertical;
     }
     .repeat-table-modern tbody td textarea:focus {
-        border-color: #4338ca;
-        box-shadow: 0 0 0 2px rgba(67, 56, 202, 0.12);
+        border-color: #0b4da2;
+        box-shadow: 0 0 0 2px rgba(11, 77, 162, 0.14);
         outline: 0;
     }
 
@@ -410,18 +452,18 @@
         display: inline-flex;
         align-items: center;
         gap: 0.4rem;
-        background: #f8fafc;
-        border: 1.5px dashed #4338ca;
-        color: #4338ca;
+        background: #f8fbff;
+        border: 1.5px dashed #0b4da2;
+        color: #002858;
         font-size: 0.8125rem;
         font-weight: 750;
         padding: 0.55rem 1.25rem;
         border-radius: 9px;
         cursor: pointer;
-        transition: all 0.2s ease;
+        transition: all 0.18s ease;
     }
     .btn-add-table-row:hover {
-        background: #eef2ff;
+        background: #eef4fc;
     }
     .btn-remove-table-row {
         display: inline-flex;
@@ -481,45 +523,45 @@
 
     .cdr-step-nav-bar {
         background: #ffffff;
-        border: 1px solid #e2e8f0;
+        border: 1.5px solid #cbd5e1;
         border-radius: 16px;
-        padding: 1.15rem 1.35rem;
-        margin-bottom: 1.5rem;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+        padding: 1.1rem 1.3rem;
+        margin-bottom: 1.35rem;
+        box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.06);
     }
     .cdr-step-pills {
         display: grid;
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        gap: 0.5rem;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.55rem;
     }
     .cdr-step-pill {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
-        padding: 0.65rem 0.75rem;
+        gap: 0.55rem;
+        padding: 0.65rem 0.85rem;
         background: #f8fafc;
-        border: 1px solid #e2e8f0;
+        border: 1.5px solid #cbd5e1;
         border-radius: 10px;
-        color: #475569;
-        font-size: 0.75rem;
+        color: #334155;
+        font-size: 0.8rem;
         font-weight: 700;
         cursor: pointer;
-        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: all 0.18s ease;
         text-align: left;
         outline: none !important;
         width: 100%;
     }
     .cdr-step-pill:hover {
-        background: #eef2ff;
-        border-color: #c7d2fe;
-        color: #4338ca;
+        background: #eef4fc;
+        border-color: rgba(11, 77, 162, 0.32);
+        color: #002858;
         transform: translateY(-1px);
     }
     .cdr-step-pill.active {
-        background: linear-gradient(135deg, #312e81 0%, #4338ca 100%);
-        border-color: #312e81;
+        background: linear-gradient(135deg, #002858 0%, #0b4da2 100%);
+        border-color: #002858;
         color: #ffffff !important;
-        box-shadow: 0 4px 12px rgba(67, 56, 202, 0.25);
+        box-shadow: 0 4px 12px -4px rgba(0, 40, 88, 0.38);
     }
     .cdr-step-pill .step-num {
         display: flex;
@@ -585,16 +627,15 @@
         color: #0f172a;
     }
     .btn-step-next {
-        background: #4338ca;
-        border: 1px solid #4338ca;
+        background: linear-gradient(135deg, #002858, #0b4da2);
+        border: none;
         color: #ffffff;
-        box-shadow: 0 2px 8px rgba(67, 56, 202, 0.2);
+        box-shadow: 0 4px 12px -4px rgba(0, 40, 88, 0.38);
     }
     .btn-step-next:hover {
-        background: #312e81;
-        border-color: #312e81;
+        filter: brightness(1.07);
         color: #ffffff;
-        box-shadow: 0 4px 12px rgba(49, 46, 129, 0.25);
+        box-shadow: 0 6px 16px -6px rgba(0, 40, 88, 0.45);
     }
 
     .btn-save-draft {
@@ -646,25 +687,98 @@
     }
     .cdr-final-actions {
         align-items: center;
-        background: #fff;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 14px;
+        box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.06);
         display: flex;
         flex-wrap: wrap;
-        gap: .75rem;
+        gap: 0.85rem;
         justify-content: space-between;
         margin-bottom: 1rem;
-        padding: 1rem 1.15rem;
+        padding: 1rem 1.25rem;
+    }
+    .cdr-final-actions-info {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+    }
+    .cdr-final-actions-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        flex-shrink: 0;
     }
     .cdr-draft-toolbar {
         align-items: center;
-        background: #fff;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 14px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
         display: flex;
         justify-content: space-between;
-        margin-bottom: 1rem;
-        padding: .8rem 1rem;
+        margin-bottom: 1.15rem;
+        padding: 0.85rem 1.25rem;
+    }
+    .cdr-hero-status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.4rem 0.95rem;
+        border-radius: 9999px;
+        font-size: 0.78rem;
+        font-weight: 750;
+        letter-spacing: 0.02em;
+    }
+    .cdr-hero-status-pill.is-completed {
+        background: #ecfdf5;
+        color: #047857;
+        border: 1px solid rgba(5, 150, 105, 0.28);
+    }
+    .cdr-hero-status-pill.is-ongoing {
+        background: #eef4fc;
+        color: #002858;
+        border: 1px solid rgba(11, 77, 162, 0.24);
+    }
+    .cdr-hero-status-pill.is-pending {
+        background: #fffbeb;
+        color: #b45309;
+        border: 1px solid rgba(217, 130, 0, 0.28);
+    }
+    .cdr-wizard-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        background: #eef4fc;
+        color: #002858;
+        border: 1px solid rgba(11, 77, 162, 0.22);
+        font-weight: 800;
+        font-size: 0.72rem;
+        padding: 0.28rem 0.65rem;
+        border-radius: 7px;
+        letter-spacing: 0.04em;
+    }
+    .cdr-toggle-all-btn {
+        background: #ffffff !important;
+        border: 1.5px solid #cbd5e1 !important;
+        color: #002858 !important;
+        border-radius: 9px !important;
+        font-size: 0.78rem !important;
+        font-weight: 700 !important;
+        padding: 0.38rem 0.85rem !important;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        transition: all 0.16s ease;
+    }
+    .cdr-toggle-all-btn:hover {
+        background: #eef4fc !important;
+        border-color: #0b4da2 !important;
+        color: #002858 !important;
     }
     @media(max-width:1199px){
         .cdr-workspace-grid {
@@ -713,9 +827,9 @@
 <div class="cdr-editor-container">
     {{-- Top Navigation & History --}}
     <div class="module-nav-top">
-        <a href="{{ ($viewerPreview ?? false) ? url()->previous() : route('ib39.fr-profiles.show', $cdr->surfacedFormerRebel) }}" class="module-back-link">
+        <a href="{{ $backUrl ?? (($viewerPreview ?? false) ? url()->previous() : route('ib39.fr-profiles.show', $cdr->surfacedFormerRebel)) }}" class="module-back-link">
             <i class="mdi mdi-arrow-left"></i>
-            <span>{{ ($viewerPreview ?? false) ? 'Back' : 'Back to FR Profile' }}</span>
+            <span>{{ $backLabel ?? (($viewerPreview ?? false) ? 'Back' : 'Back to FR Profile') }}</span>
         </a>
         @unless($viewerPreview ?? false)
         <ol class="module-breadcrumb" aria-label="Breadcrumb">
@@ -752,21 +866,32 @@
     @endif
 
     {{-- Modern Hero Banner --}}
+    @php
+        $heroStatusClass = match($cdr->status) {
+            \App\Enums\Ib39CdrStatus::Completed => 'is-completed',
+            \App\Enums\Ib39CdrStatus::Ongoing => 'is-ongoing',
+            default => 'is-pending',
+        };
+    @endphp
     <header class="editor-hero">
         <div class="hero-top-row">
             <div class="hero-main">
                 <div class="hero-icon-box">
-                    <i class="mdi mdi-pencil" aria-hidden="true"></i>
+                    <i class="mdi mdi-file-document-edit-outline" aria-hidden="true"></i>
                 </div>
                 <div>
                     <div class="hero-eyebrow mb-1">Custodial Debriefing Report</div>
-                    <h1 class="mb-1">{{ $cdr->surfacedFormerRebel->reference_number }}</h1>
+                    <h1 class="mb-1">{{ $cdr->surfacedFormerRebel->reference_number }} &mdash; {{ $cdr->surfacedFormerRebel->display_name }}</h1>
                     <p>
-                        <span>Status: <strong class="text-white">{{ $cdr->status->value }}</strong></span>
-                        <span>·</span>
-                        <span>{{ $cdr->surfacedFormerRebel->display_name }}</span>
+                        <span>Status: <strong style="color: #002858;">{{ $cdr->status->value }}</strong></span>
                     </p>
                 </div>
+            </div>
+            <div>
+                <span class="cdr-hero-status-pill {{ $heroStatusClass }}">
+                    <i class="mdi {{ $cdr->status === \App\Enums\Ib39CdrStatus::Completed ? 'mdi-check-circle-outline' : 'mdi-clock-outline' }}"></i>
+                    <span>{{ $cdr->status->value }}</span>
+                </span>
             </div>
         </div>
     </header>
@@ -838,9 +963,14 @@
     @else
 
     <section class="cdr-final-actions" aria-label="Final CDR document actions">
-        <div>
-            <strong class="d-block text-dark">{{ $cdr->finalDocument ? 'Uploaded Final CDR' : 'Upload CDR' }}</strong>
-            <small class="text-muted">{{ $cdr->finalDocument ? 'Final file has already been uploaded.' : 'Upload the single final CDR when it is ready.' }}</small>
+        <div class="cdr-final-actions-info">
+            <div class="cdr-final-actions-icon" style="background: {{ $cdr->finalDocument ? '#ecfdf5' : '#eef4fc' }}; color: {{ $cdr->finalDocument ? '#059669' : '#002858' }}; border: 1px solid {{ $cdr->finalDocument ? 'rgba(5, 150, 105, 0.22)' : 'rgba(11, 77, 162, 0.2)' }};">
+                <i class="mdi {{ $cdr->finalDocument ? 'mdi-file-check-outline' : 'mdi-file-upload-outline' }}"></i>
+            </div>
+            <div>
+                <strong class="d-block text-dark" style="font-size: 0.94rem;">{{ $cdr->finalDocument ? 'Uploaded Final CDR' : 'Upload CDR' }}</strong>
+                <small class="text-muted">{{ $cdr->finalDocument ? 'Final file has already been uploaded.' : 'Upload the single final CDR when it is ready.' }}</small>
+            </div>
         </div>
         <div class="d-flex flex-wrap gap-2">
             @if($cdr->finalDocument)
@@ -878,15 +1008,15 @@
     {{-- Interactive Step-by-Step Wizard Navigator --}}
     <div class="cdr-step-nav-bar" id="cdrStepNav">
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-            <div class="d-flex align-items-center gap-2">
-                <span class="badge" style="background:#eef2ff; color:#4338ca; font-weight:750; font-size:0.75rem;">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="cdr-wizard-badge">
                     <i class="mdi mdi-format-list-checks"></i> GUIDED DRAFT WIZARD
                 </span>
-                <span class="text-muted small font-weight-bold" id="currentStepLabelDisplay">Step 1 of 6: Cover & Personal Data</span>
+                <span class="small font-weight-bold" style="color: #334155;" id="currentStepLabelDisplay">Step 1 of 6: Cover & Personal Data</span>
             </div>
             <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-sm btn-outline-secondary font-weight-bold" id="btnToggleAllSections" style="border-radius:8px; font-size:0.78rem;">
-                    <i class="mdi mdi-view-agenda me-1"></i> <span>Show All Sections</span>
+                <button type="button" class="btn btn-sm cdr-toggle-all-btn" id="btnToggleAllSections">
+                    <i class="mdi mdi-view-agenda"></i> <span>Show All Sections</span>
                 </button>
             </div>
         </div>
@@ -943,10 +1073,8 @@
                             <span>{{ $section['label'] }}</span>
                         </legend>
                     </div>
+                    @if($section['fields'])
                     <div class="editor-card-body">
-                        @if(!$section['fields'])
-                            <p class="text-muted mb-0 font-size-sm">Official section heading</p>
-                        @else
                             <div class="row">
                                 @foreach($section['fields'] as $fieldKey => $field)
                                     <div class="col-md-6 mb-3" @if(in_array($fieldKey, ['significant_information', 'white_area_information', 'projected_enemy_operations'])) data-text-detail="{{ $fieldKey }}" @endif>
@@ -1004,8 +1132,8 @@
                                     </div>
                                 @endforeach
                             </div>
-                        @endif
                     </div>
+                    @endif
                 </fieldset>
 
                 @if($key === 'cover')

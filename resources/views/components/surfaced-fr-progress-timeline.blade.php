@@ -38,7 +38,7 @@
                 border-radius: 9999px;
             }
             .surfaced-fr-progress-step.is-completed:not(:last-child)::after {
-                background: #312e81;
+                background: #059669;
             }
             .surfaced-fr-progress-marker {
                 position: relative;
@@ -81,31 +81,31 @@
                 line-height: 1.3;
             }
             .surfaced-fr-progress-step.is-completed .surfaced-fr-progress-marker {
-                border-color: #312e81;
-                background: #312e81;
+                border-color: #059669;
+                background: #059669;
                 color: #ffffff;
-                box-shadow: 0 0 0 4px rgba(49, 46, 129, 0.15);
+                box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.16);
             }
             .surfaced-fr-progress-step.is-completed .surfaced-fr-progress-label {
-                color: #1e1b4b;
+                color: #0f172a;
             }
             .surfaced-fr-progress-step.is-completed .surfaced-fr-progress-status {
-                color: #312e81;
-                font-weight: 750;
+                color: #047857;
+                font-weight: 700;
             }
             .surfaced-fr-progress-step.is-current .surfaced-fr-progress-marker {
-                border-color: #2563eb;
-                background: #ffffff;
-                color: #2563eb;
-                box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18);
-                transform: scale(1.05);
+                border-color: #0b4da2;
+                background: linear-gradient(135deg, #002858, #0b4da2);
+                color: #ffffff;
+                box-shadow: 0 0 0 5px rgba(11, 77, 162, 0.18);
+                transform: scale(1.06);
             }
             .surfaced-fr-progress-step.is-current .surfaced-fr-progress-label {
-                color: #2563eb;
+                color: #002858;
             }
             .surfaced-fr-progress-step.is-current .surfaced-fr-progress-status {
-                font-weight: 750;
-                color: #2563eb;
+                font-weight: 700;
+                color: #0b4da2;
             }
             .surfaced-fr-progress-step.is-not-applicable .surfaced-fr-progress-marker {
                 border-color: #64748b;
@@ -126,21 +126,21 @@
                 opacity: 0.55;
             }
             .surfaced-fr-progress-description {
-                margin: 1.25rem 0 0;
-                padding: 0.9rem 1.25rem;
-                background: #eef2ff;
-                border: 1px solid #c7d2fe;
-                border-left: 4px solid #312e81;
+                margin: 1.15rem 0 0;
+                padding: 0.85rem 1.15rem;
+                background: #eef4fc;
+                border: 1.5px solid rgba(11, 77, 162, 0.22);
+                border-left: 4px solid #002858;
                 border-radius: 12px;
-                color: #1e1b4b;
+                color: #0f172a;
                 font-size: 0.84rem;
                 display: flex;
                 align-items: center;
                 gap: 0.65rem;
             }
             .surfaced-fr-progress-description i {
-                font-size: 1.25rem;
-                color: #312e81;
+                font-size: 1.2rem;
+                color: #0b4da2;
                 flex-shrink: 0;
             }
             @media(max-width:991px){
@@ -176,7 +176,7 @@
 <section class="profile-card mb-4 surfaced-fr-progress" aria-labelledby="surfaced-fr-progress-heading">
     <div class="profile-card-header">
         <h2 id="surfaced-fr-progress-heading">
-            <i class="mdi mdi-checkbox-marked-circle-outline" style="color: #312e81;" aria-hidden="true"></i>
+            <i class="mdi mdi-checkbox-marked-circle-outline" style="color: #002858;" aria-hidden="true"></i>
             <span>Surfaced FR Progress</span>
         </h2>
     </div>

@@ -18,30 +18,30 @@
         flex-wrap: wrap;
         gap: 0.75rem;
         background: #ffffff;
-        border: 1px solid #e2e8f0;
+        border: 1.5px solid #cbd5e1;
         border-radius: 12px;
-        padding: 0.75rem 1.25rem;
-        margin-bottom: 1.25rem;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        padding: 0.72rem 1.2rem;
+        margin-bottom: 1.2rem;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
     .module-back-link {
         display: inline-flex;
         align-items: center;
         gap: 0.45rem;
-        color: #475569;
+        color: #334155;
         font-size: 0.8125rem;
         font-weight: 700;
         padding: 0.4rem 0.85rem;
         border-radius: 8px;
         background: #f8fafc;
-        border: 1px solid #e2e8f0;
+        border: 1px solid #cbd5e1;
         text-decoration: none !important;
-        transition: all 0.2s ease;
+        transition: all 0.18s ease;
     }
     .module-back-link:hover {
-        background: #eef2ff;
-        border-color: #c7d2fe;
-        color: #4338ca;
+        background: #eef4fc;
+        border-color: rgba(11, 77, 162, 0.35);
+        color: #002858;
         transform: translateX(-2px);
     }
     .module-back-link i {
@@ -58,16 +58,16 @@
         list-style: none;
     }
     .module-breadcrumb li a {
-        color: #64748b;
+        color: #475569;
         text-decoration: none;
         font-weight: 600;
         transition: color 0.15s ease;
     }
     .module-breadcrumb li a:hover {
-        color: #4338ca;
+        color: #0b4da2;
     }
     .module-breadcrumb li.active {
-        color: #0f172a;
+        color: #002858;
         font-weight: 700;
     }
     .module-breadcrumb .separator {
@@ -75,14 +75,16 @@
         font-size: 0.75rem;
     }
 
-    /* Hero Banner */
+    /* ALLSHIELD Crest Hero Banner */
     .fea-workspace-hero {
-        background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%);
+        background: linear-gradient(135deg, #ffffff 0%, #f8fbff 68%, #fffaf0 100%);
+        border: 1.5px solid #cbd5e1;
+        border-left: 4px solid #002858;
         border-radius: 16px;
-        color: #ffffff;
-        padding: 1.25rem 1.75rem;
-        margin-bottom: 1.25rem;
-        box-shadow: 0 10px 25px -5px rgba(30, 27, 75, 0.25);
+        color: #0f172a;
+        padding: 1.35rem 1.75rem;
+        margin-bottom: 1.35rem;
+        box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.08);
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -99,48 +101,49 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 50px;
-        height: 50px;
-        flex: 0 0 50px;
+        width: 52px;
+        height: 52px;
+        flex: 0 0 52px;
         border-radius: 14px;
-        background: rgba(255, 255, 255, 0.12);
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        color: #67e8f9;
+        background: #eef4fc;
+        border: 1.5px solid rgba(11, 77, 162, 0.2);
+        color: #002858;
         font-size: 1.5rem;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        box-shadow: 0 2px 8px rgba(0, 40, 88, 0.08);
     }
     .fea-workspace-hero h2 {
-        color: #ffffff;
+        color: #0f172a;
         font-size: 1.35rem;
         font-weight: 800;
         letter-spacing: -0.02em;
         margin-bottom: 0.15rem;
     }
     .fea-workspace-hero p {
-        color: #c7d2fe;
-        font-size: 0.8125rem;
+        color: #475569;
+        font-size: 0.84rem;
+        font-weight: 500;
         margin: 0;
     }
     .overall-badge {
-        background: rgba(255, 255, 255, 0.15);
-        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: linear-gradient(135deg, #002858, #0b4da2);
+        border: none;
         border-radius: 9999px;
         color: #ffffff;
-        font-size: 0.8125rem;
+        font-size: 0.8rem;
         font-weight: 750;
-        padding: 0.4rem 1.15rem;
-        letter-spacing: 0.03em;
+        padding: 0.42rem 1.1rem;
+        letter-spacing: 0.02em;
         display: inline-flex;
         align-items: center;
         gap: 0.45rem;
-        backdrop-filter: blur(4px);
+        box-shadow: 0 4px 12px -4px rgba(0, 40, 88, 0.4);
     }
     .overall-badge::before {
         content: '';
         width: 8px;
         height: 8px;
         border-radius: 50%;
-        background: #f59e0b;
+        background: #f8a000;
     }
 
     /* Lock Alert Banner */
@@ -166,15 +169,15 @@
 
     /* Document workspace */
     .fea-panel {
-        border: 1px solid #e2e8f0;
+        border: 1.5px solid #cbd5e1;
         border-radius: 16px;
-        box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+        box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.06);
         background: #ffffff;
         overflow: hidden;
     }
     .fea-panel .card-header {
-        background: #fafbfc;
-        border-bottom: 1px solid #e2e8f0;
+        background: #f8fafc;
+        border-bottom: 1px solid #cbd5e1;
         padding: 0.95rem 1.25rem;
         display: flex;
         align-items: center;
@@ -220,16 +223,16 @@
         flex: 1 0 165px;
     }
     .doc-nav-btn:hover {
-        background: #eef2ff;
-        border-color: #c7d2fe;
-        color: #4338ca;
+        background: #eef4fc;
+        border-color: rgba(11, 77, 162, 0.35);
+        color: #002858;
         transform: translateY(-2px);
     }
     .doc-nav-btn.active {
-        background: linear-gradient(135deg, #312e81 0%, #4338ca 100%);
-        border-color: #312e81;
+        background: linear-gradient(135deg, #002858 0%, #0b4da2 100%);
+        border-color: #002858;
         color: #ffffff !important;
-        box-shadow: 0 4px 14px rgba(67, 56, 202, 0.28);
+        box-shadow: 0 4px 12px -4px rgba(0, 40, 88, 0.38);
     }
     .doc-nav-btn.active .doc-nav-num {
         background: rgba(255, 255, 255, 0.22);
@@ -341,42 +344,71 @@
         border-top: 1px solid #f1f5f9;
     }
     .btn-action-primary {
-        background: #4338ca;
-        border: 1px solid #4338ca;
+        background: linear-gradient(135deg, #002858, #0b4da2);
+        border: none;
         color: #ffffff;
-        font-weight: 750;
+        font-weight: 700;
         font-size: 0.8125rem;
-        padding: 0.45rem 1rem;
-        border-radius: 8px;
+        padding: 0.48rem 1.05rem;
+        border-radius: 9px;
         display: inline-flex;
         align-items: center;
         gap: 0.35rem;
         text-decoration: none !important;
-        transition: all 0.2s ease;
+        box-shadow: 0 4px 12px -4px rgba(0, 40, 88, 0.36);
+        transition: all 0.18s ease;
     }
     .btn-action-primary:hover {
-        background: #312e81;
-        border-color: #312e81;
+        filter: brightness(1.07);
         color: #ffffff;
+        transform: translateY(-1px);
     }
     .btn-action-outline {
         background: #ffffff;
-        border: 1px solid #cbd5e1;
-        color: #475569;
+        border: 1.5px solid #cbd5e1;
+        color: #334155;
         font-weight: 700;
         font-size: 0.8125rem;
         padding: 0.45rem 0.95rem;
-        border-radius: 8px;
+        border-radius: 9px;
         display: inline-flex;
         align-items: center;
         gap: 0.35rem;
         text-decoration: none !important;
-        transition: all 0.2s ease;
+        transition: all 0.18s ease;
     }
     .btn-action-outline:hover {
-        background: #eef2ff;
-        border-color: #c7d2fe;
-        color: #4338ca;
+        background: #eef4fc;
+        border-color: #0b4da2;
+        color: #002858;
+    }
+    .fea-workspace-container .btn-primary {
+        background: linear-gradient(135deg, #002858, #0b4da2) !important;
+        border: none !important;
+        color: #ffffff !important;
+        font-weight: 700;
+        border-radius: 9px;
+    }
+    .fea-workspace-container .btn-outline-primary {
+        background: #ffffff !important;
+        border: 1.5px solid #0b4da2 !important;
+        color: #002858 !important;
+        font-weight: 700;
+        border-radius: 9px;
+    }
+    .fea-workspace-container .btn-outline-primary:hover {
+        background: #eef4fc !important;
+    }
+    .fea-workspace-container .form-control,
+    .fea-workspace-container .form-select {
+        border: 1.5px solid #cbd5e1;
+        border-radius: 9px;
+    }
+    .fea-workspace-container .form-control:focus,
+    .fea-workspace-container .form-select:focus {
+        border-color: #0b4da2;
+        box-shadow: 0 0 0 3px rgba(11, 77, 162, 0.14);
+        outline: none;
     }
 
     /* Selected-document upload controls */
@@ -412,9 +444,10 @@
     {{-- Top Navigation & History Breadcrumb --}}
     <div class="module-nav-top">
         <div class="d-flex align-items-center gap-2 flex-wrap">
-            <span class="badge" style="background:#eef2ff; color:#4338ca; font-weight:750; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.04em;">
+            <span class="badge" style="background:#eef4fc; color:#002858; border: 1px solid rgba(11, 77, 162, 0.2); font-weight:750; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.04em;">
                 <i class="mdi mdi-file-document-box"></i> FEA Workspace
             </span>
+            @unless($readOnlyViewer ?? false)
             <nav aria-label="Breadcrumb">
                 <ol class="module-breadcrumb">
                     <li><a href="{{ route('ib39.dashboard') }}"><i class="mdi mdi-view-dashboard-outline me-1"></i>Dashboard</a></li>
@@ -424,10 +457,11 @@
                     <li class="active" aria-current="page">{{ $record->reference_number }}</li>
                 </ol>
             </nav>
+            @endunless
         </div>
-        <a href="{{ route('ib39.fea.index') }}" class="module-back-link">
+        <a href="{{ $backUrl ?? route('ib39.fea.index') }}" class="module-back-link">
             <i class="mdi mdi-arrow-left"></i>
-            <span>Back to FEA Processing</span>
+            <span>{{ $backLabel ?? 'Back to FEA Processing' }}</span>
         </a>
     </div>
 

@@ -12,15 +12,16 @@
 
 
 
-    /* Standard Unified Executive Hero Banner */
+    /* ALLSHIELD Crest Executive Hero Banner */
     .fea-hero {
-        background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%) !important;
-        border: 1px solid rgba(255, 255, 255, 0.12) !important;
-        border-radius: 14px !important;
-        color: #ffffff !important;
-        padding: 1.25rem 1.75rem !important;
-        margin-bottom: 1.25rem !important;
-        box-shadow: 0 8px 24px -4px rgba(30, 27, 75, 0.25) !important;
+        background: linear-gradient(135deg, #ffffff 0%, #f8fbff 68%, #fffaf0 100%) !important;
+        border: 1.5px solid #cbd5e1 !important;
+        border-left: 4px solid #002858 !important;
+        border-radius: 16px !important;
+        color: #0f172a !important;
+        padding: 1.35rem 1.75rem !important;
+        margin-bottom: 1.35rem !important;
+        box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.08) !important;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -30,15 +31,7 @@
         overflow: hidden !important;
     }
     .fea-hero::after {
-        content: '';
-        position: absolute;
-        right: -30px;
-        bottom: -30px;
-        width: 160px;
-        height: 160px;
-        background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, transparent 70%);
-        border-radius: 50%;
-        pointer-events: none;
+        display: none;
     }
     .hero-main {
         display: flex;
@@ -52,35 +45,35 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 50px;
-        height: 50px;
-        flex: 0 0 50px;
-        border-radius: 12px;
-        background: rgba(255, 255, 255, 0.14);
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        color: #67e8f9;
-        font-size: 1.45rem;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        width: 52px;
+        height: 52px;
+        flex: 0 0 52px;
+        border-radius: 14px;
+        background: #eef4fc;
+        border: 1.5px solid rgba(11, 77, 162, 0.2);
+        color: #002858;
+        font-size: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0, 40, 88, 0.08);
     }
     .hero-eyebrow {
-        color: #f59e0b;
-        font-size: 0.6875rem;
+        color: #d98200;
+        font-size: 0.7rem;
         font-weight: 800;
-        letter-spacing: 0.1em;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
         margin-bottom: 0.2rem;
     }
     .fea-hero h2 {
-        color: #ffffff !important;
+        color: #0f172a !important;
         font-size: 1.35rem !important;
         font-weight: 800 !important;
-        letter-spacing: -0.01em !important;
+        letter-spacing: -0.02em !important;
         margin: 0 0 0.2rem 0 !important;
         line-height: 1.25 !important;
     }
     .fea-hero p {
         font-size: 0.85rem !important;
-        color: #c7d2fe !important;
+        color: #475569 !important;
         margin: 0 !important;
         font-weight: 500 !important;
         max-width: 700px;
@@ -95,43 +88,44 @@
         z-index: 1;
     }
     .hero-stat-card {
-        background: rgba(255, 255, 255, 0.14);
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        backdrop-filter: blur(8px);
-        border-radius: 9px;
-        padding: 0.5rem 0.95rem;
-        min-height: 40px;
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 11px;
+        padding: 0.55rem 0.95rem;
+        min-height: 44px;
         display: flex;
         align-items: center;
         gap: 0.65rem;
-        color: #ffffff;
+        color: #0f172a;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
     }
     .hero-stat-card i {
         font-size: 1.25rem;
-        color: #93c5fd;
+        color: #0b4da2;
     }
     .hero-stat-info .stat-val {
         font-size: 1.15rem;
         font-weight: 800;
         line-height: 1;
+        color: #002858;
     }
     .hero-stat-info .stat-lbl {
         font-size: 0.65rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.05em;
-        color: #c7d2fe;
+        color: #64748b;
         margin-top: 0.2rem;
     }
 
     /* Workflow Prerequisite Banner */
     .fea-info-strip {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-left: 4px solid #4338ca;
-        border-radius: 10px;
-        padding: 0.85rem 1.25rem;
-        margin-bottom: 1.25rem;
+        background: #eef4fc;
+        border: 1px solid rgba(11, 77, 162, 0.2);
+        border-left: 4px solid #002858;
+        border-radius: 12px;
+        padding: 0.9rem 1.25rem;
+        margin-bottom: 1.35rem;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -142,24 +136,24 @@
         display: flex;
         align-items: center;
         gap: 0.65rem;
-        color: #334155;
-        font-size: 0.8125rem;
+        color: #1e3a5f;
+        font-size: 0.825rem;
     }
     .fea-info-left i {
-        color: #4338ca;
+        color: #002858;
         font-size: 1.2rem;
         flex-shrink: 0;
     }
     .fea-info-left strong {
-        color: #0f172a;
+        color: #002858;
         font-weight: 750;
     }
 
     /* Modern Table Card */
     .fea-card {
-        border: 1px solid #e2e8f0;
+        border: 1.5px solid #cbd5e1;
         border-radius: 16px;
-        box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+        box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.06);
         background: #ffffff;
         margin-bottom: 1.5rem;
     }
@@ -169,11 +163,11 @@
         justify-content: space-between;
         flex-wrap: wrap;
         gap: 1rem;
-        padding: 1.2rem 1.5rem;
-        border-bottom: 1px solid #f1f5f9;
-        background: #fafbfc;
-        border-top-left-radius: 16px;
-        border-top-right-radius: 16px;
+        padding: 1.15rem 1.5rem;
+        border-bottom: 1px solid #cbd5e1;
+        background: #f8fafc;
+        border-top-left-radius: 14px;
+        border-top-right-radius: 14px;
     }
     .fea-card-title {
         display: flex;
@@ -182,18 +176,18 @@
     }
     .fea-card-title h3 {
         color: #0f172a;
-        font-size: 0.95rem;
+        font-size: 0.96rem;
         font-weight: 800;
         margin: 0;
     }
     .fea-card-badge {
-        background: #eef2ff;
-        color: #4338ca;
+        background: #eef4fc;
+        color: #002858;
         font-size: 0.72rem;
         font-weight: 800;
-        padding: 0.2rem 0.65rem;
+        padding: 0.22rem 0.68rem;
         border-radius: 9999px;
-        border: 1px solid #c7d2fe;
+        border: 1px solid rgba(11, 77, 162, 0.22);
     }
     .fea-filter-box {
         position: relative;
@@ -204,22 +198,22 @@
         left: 0.85rem;
         top: 50%;
         transform: translateY(-50%);
-        color: #94a3b8;
+        color: #64748b;
         font-size: 1rem;
     }
     .fea-filter-input {
         background: #ffffff;
-        border: 1px solid #cbd5e1;
+        border: 1.5px solid #cbd5e1;
         border-radius: 10px;
         color: #0f172a;
-        font-size: 0.8125rem;
-        padding: 0.45rem 0.85rem 0.45rem 2.2rem;
+        font-size: 0.84rem;
+        padding: 0.5rem 0.85rem 0.5rem 2.25rem;
         width: 100%;
-        transition: all 0.2s ease;
+        transition: all 0.16s ease;
     }
     .fea-filter-input:focus {
-        border-color: #4338ca;
-        box-shadow: 0 0 0 3px rgba(67, 56, 202, 0.12);
+        border-color: #0b4da2;
+        box-shadow: 0 0 0 3px rgba(11, 77, 162, 0.14);
         outline: 0;
     }
 
@@ -260,18 +254,18 @@
         display: inline-flex;
         align-items: center;
         gap: 0.35rem;
-        background: #eef2ff;
-        border: 1px solid #c7d2fe;
-        color: #3730a3;
+        background: #eef4fc;
+        border: 1px solid rgba(11, 77, 162, 0.22);
+        color: #002858;
         font-weight: 800;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 0.82rem;
-        padding: 0.25rem 0.6rem;
+        padding: 0.25rem 0.65rem;
         border-radius: 7px;
         white-space: nowrap;
     }
     .fea-reference-badge i {
-        color: #4338ca;
+        color: #0b4da2;
         font-size: 0.9rem;
     }
 
@@ -354,21 +348,21 @@
         justify-content: center;
         gap: 0.45rem;
         background: #ffffff;
-        border: 1.5px solid #4338ca;
+        border: 1.5px solid #0b4da2;
         border-radius: 9px;
-        color: #4338ca;
+        color: #002858;
         font-size: 0.8125rem;
-        font-weight: 750;
+        font-weight: 700;
         padding: 0.45rem 1rem;
         text-decoration: none !important;
-        transition: all 0.2s ease;
-        box-shadow: 0 2px 6px rgba(67, 56, 202, 0.06);
+        transition: all 0.18s ease;
+        box-shadow: 0 2px 6px rgba(0, 40, 88, 0.06);
     }
     .btn-fea-action:hover {
-        background: #4338ca;
-        border-color: #4338ca;
+        background: linear-gradient(135deg, #002858, #0b4da2);
+        border-color: #002858;
         color: #ffffff;
-        box-shadow: 0 4px 12px rgba(67, 56, 202, 0.25);
+        box-shadow: 0 6px 14px -4px rgba(0, 40, 88, 0.38);
         transform: translateY(-1px);
     }
     .btn-fea-action i {

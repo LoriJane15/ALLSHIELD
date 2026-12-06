@@ -13,10 +13,10 @@
                 <a class="workflow-tile text-decoration-none" href="{{ $links[$key] }}" aria-label="Open {{ $summary['label'] }} records">
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <strong class="mb-0">{{ $summary['label'] }}</strong>
-                        <i class="mdi mdi-file-document-outline text-primary" style="font-size: 1.1rem; opacity: 0.75;"></i>
+                        <i class="mdi mdi-file-document-outline" style="font-size: 1.15rem; color: #0b4da2;"></i>
                     </div>
                     <span>{{ $summary['status'] }}</span>
-                    <span class="mt-2 text-primary font-weight-bold d-inline-flex align-items-center gap-1" style="font-size: 0.78rem;">
+                    <span class="mt-2 fw-bold d-inline-flex align-items-center gap-1" style="font-size: 0.78rem; color: #0b4da2;">
                         Open records <i class="mdi mdi-chevron-right" aria-hidden="true"></i>
                     </span>
                 </a>

@@ -66,7 +66,7 @@ class Ib39SurfacedFormerRebelProfileViewTest extends TestCase
         $response = $this->actingAs($user)
             ->get(route('ib39.fr-profiles.show', $record))
             ->assertOk()
-            ->assertSee('Read-only surfaced former rebel profile')
+            ->assertDontSee('Read-only surfaced former rebel profile')
             ->assertSee('FR-VIEW-001')
             ->assertSee('Approved Profile')
             ->assertSee('Approved category detail')

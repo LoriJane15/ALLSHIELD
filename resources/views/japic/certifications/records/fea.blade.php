@@ -21,8 +21,8 @@
         width: 40px;
         height: 40px;
         border-radius: 10px;
-        background: #eef2ff;
-        color: #312e81;
+        background: #eef4fc;
+        color: #002858;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -80,13 +80,13 @@
     <section class="mblrc-form-card mb-4" aria-labelledby="fea-docs-heading">
         <div class="mblrc-form-card-header d-flex justify-content-between align-items-center">
             <div class="d-flex align-items-center gap-2">
-                <i class="mdi mdi-file-document-box-outline" style="font-size: 1.25rem; color: #312e81;"></i>
+                <i class="mdi mdi-file-document-box-outline" style="font-size: 1.25rem; color: #0b4da2;"></i>
                 <h2 id="fea-docs-heading" class="mb-0" style="font-size: 0.95rem; font-weight: 800; color: #0f172a;">
                     Evaluation Documents
                 </h2>
             </div>
             @if(count($documents) > 0)
-                <span class="badge" style="background: #eef2ff; color: #312e81; font-weight: 800; border-radius: 6px; padding: 0.35rem 0.75rem;">
+                <span class="badge" style="background: #eef4fc; color: #002858; font-weight: 800; border-radius: 6px; padding: 0.35rem 0.75rem;">
                     {{ count($documents) }} {{ count($documents) === 1 ? 'Category' : 'Categories' }}
                 </span>
             @endif
@@ -96,7 +96,7 @@
                 <div class="record-doc-item">
                     <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom" style="border-color: #f1f5f9 !important;">
                         <h3 class="font-weight-bold mb-0" style="color: #0f172a; font-size: 0.95rem;">{{ $document['label'] }}</h3>
-                        <span class="badge" style="background: #eef2ff; color: #312e81; font-weight: 750; border-radius: 6px; padding: 0.3rem 0.65rem; border: 1px solid #c7d2fe;">
+                        <span class="badge" style="background: #eef4fc; color: #002858; font-weight: 750; border-radius: 6px; padding: 0.3rem 0.65rem; border: 1px solid rgba(11, 77, 162, 0.24);">
                             Status: {{ $document['status'] }}
                         </span>
                     </div>
@@ -110,13 +110,13 @@
                                 <div>
                                     <strong style="color: #334155; font-size: 0.875rem;">{{ $version['label'] }}</strong>
                                     <small class="d-block text-muted">
-                                        <i class="mdi mdi-calendar-clock mr-1" style="color: #312e81;"></i>
+                                        <i class="mdi mdi-calendar-clock mr-1" style="color: #0b4da2;"></i>
                                         <strong>{{ $version['date']['label'] ? $version['date']['label'].':' : '' }}</strong>{{ $version['date']['label'] ? ' ' : '' }}{{ $version['date']['value'] }}
                                     </small>
                                 </div>
                             </div>
                             <div class="d-flex align-items-center gap-2 flex-wrap">
-                                <a class="btn btn-sm" href="{{ $version['previewUrl'] }}" style="background: #312e81; color: #ffffff; font-weight: 750; border-radius: 8px; padding: 0.4rem 0.95rem; border: none; box-shadow: 0 2px 6px rgba(49, 46, 129, 0.18);">
+                                <a class="btn btn-sm" href="{{ $version['previewUrl'] }}" style="background: #002858; color: #ffffff; font-weight: 750; border-radius: 8px; padding: 0.4rem 0.95rem; border: none; box-shadow: 0 2px 6px rgba(0, 40, 88, 0.18);">
                                     <i class="mdi mdi-eye-outline mr-1"></i> View
                                 </a>
                                 @if($version['downloadUrl'])
@@ -133,7 +133,7 @@
                     <div class="mb-3 mx-auto" style="width: 56px; height: 56px; border-radius: 50%; background: #f1f5f9; display: flex; align-items: center; justify-content: center;">
                         <i class="mdi mdi-file-outline" style="font-size: 2rem; color: #94a3b8;"></i>
                     </div>
-                    <span class="font-weight-bold d-block mb-1" style="font-size: 1rem; color: #1e1b4b;">No documents available</span>
+                    <span class="font-weight-bold d-block mb-1" style="font-size: 1rem; color: #002858;">No documents available</span>
                     <small class="text-muted">No FEA technical processing documents have been recorded for this case profile.</small>
                 </div>
             @endforelse
@@ -142,7 +142,7 @@
 
     {{-- Security Notice Footer --}}
     <div class="record-security-note">
-        <i class="mdi mdi-shield-lock-outline" style="font-size: 1.35rem; color: #312e81; flex-shrink: 0;"></i>
+        <i class="mdi mdi-shield-lock-outline" style="font-size: 1.35rem; color: #0b4da2; flex-shrink: 0;"></i>
         <div>
             <strong>Technical Compliance &middot; Read-Only Dossier:</strong> All FEA documentation conforms to inter-agency disarmament standards and is cryptographically validated at rest.
         </div>

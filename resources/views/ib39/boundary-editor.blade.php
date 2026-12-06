@@ -15,7 +15,31 @@
             background: rgba(255,255,255,.95); border-radius: 8px; padding: .5rem .85rem;
             font-size: .8rem; color: #334155; box-shadow: 0 3px 12px rgba(0,0,0,.18); max-width: 22rem;
         }
-        .editor-hint strong { color: #35127d; }
+        .editor-hint strong { color: #002858; }
+        .editor-wrap .btn-primary,
+        #importModal .btn-primary {
+            background: linear-gradient(135deg, #002858, #0b4da2) !important;
+            border: none !important;
+            color: #ffffff !important;
+            font-weight: 700;
+            border-radius: 8px;
+        }
+        .editor-wrap .btn-outline-primary {
+            background: #ffffff !important;
+            border: 1.5px solid #0b4da2 !important;
+            color: #002858 !important;
+            font-weight: 700;
+            border-radius: 8px;
+        }
+        .editor-wrap .btn-outline-primary:hover {
+            background: #eef4fc !important;
+        }
+        #importModal .modal-header {
+            height: auto !important;
+            padding: 1rem 1.25rem;
+            background: #f8fafc;
+            border-bottom: 1px solid #cbd5e1;
+        }
         .editor-status {
             position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 1000;
             background: #0f172a; color: #fff; border-radius: 9999px; padding: .4rem 1rem;
@@ -83,7 +107,7 @@
                   enctype="multipart/form-data">
                 @csrf
                 <div class="modal-header">
-                    <h5 class="modal-title" style="color:#35127d;font-weight:bold;">Import boundaries</h5>
+                    <h5 class="modal-title" style="color:#002858;font-weight:800;">Import boundaries</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">

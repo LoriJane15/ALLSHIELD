@@ -3,412 +3,623 @@
 @section('heading', 'JAPIC Certification')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/mblrc-dashboard.css') }}">
 <style>
+    .japic-dash {
+        width: 100%;
+        max-width: 1520px;
+        margin: 0 auto;
+        padding-bottom: 2rem;
+    }
+
+    /* Executive Header */
+    .japic-hero {
+        background: linear-gradient(135deg, #ffffff 0%, #f8fbff 68%, #fffaf0 100%);
+        border: 1.5px solid #cbd5e1;
+        border-left: 4px solid #002858;
+        border-radius: 16px;
+        padding: 1.25rem 1.65rem;
+        margin-bottom: 1.25rem;
+        box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.08);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    .japic-hero-main {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        min-width: 0;
+    }
+    .japic-hero-icon {
+        width: 48px;
+        height: 48px;
+        flex: 0 0 48px;
+        border-radius: 12px;
+        background: #eef4fc;
+        border: 1.5px solid rgba(11, 77, 162, 0.2);
+        color: #002858;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+    }
+    .japic-hero-title {
+        font-size: 1.32rem;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.02em;
+        margin: 0 0 0.15rem;
+        line-height: 1.2;
+    }
+    .japic-hero-sub {
+        font-size: 0.84rem;
+        color: #475569;
+        margin: 0;
+        font-weight: 500;
+    }
+    .japic-btn-primary {
+        background: linear-gradient(135deg, #002858, #0b4da2);
+        color: #ffffff !important;
+        border: none;
+        border-radius: 10px;
+        padding: 0.52rem 1.15rem;
+        font-size: 0.82rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        text-decoration: none !important;
+        box-shadow: 0 4px 12px -4px rgba(0, 40, 88, 0.4);
+        transition: all 0.16s ease;
+    }
+    .japic-btn-primary:hover {
+        filter: brightness(1.07);
+        transform: translateY(-1px);
+    }
+
+    /* 4 KPI Cards */
+    .japic-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+    }
     .japic-kpi-card {
         background: #ffffff;
-        border: 1px solid #e2e8f0;
+        border: 1.5px solid #cbd5e1;
         border-radius: 14px;
-        padding: 1.15rem 1.35rem;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-        height: 100%;
+        padding: 1.15rem 1.25rem;
+        box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.06);
         display: flex;
         flex-direction: column;
         justify-content: space-between;
         position: relative;
+        overflow: hidden;
+        transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
     .japic-kpi-card:hover {
         transform: translateY(-2px);
-        box-shadow: 0 8px 18px -4px rgba(15, 23, 42, 0.08);
-        border-color: #cbd5e1;
+        box-shadow: 0 8px 18px -6px rgba(0, 40, 88, 0.12);
     }
-    .japic-kpi-card.card-total { border-top: 3px solid #312e81; }
-    .japic-kpi-card.card-total .kpi-num { color: #1e1b4b; }
-    .japic-kpi-card.card-total .kpi-icon { background: #eef2ff; color: #312e81; }
-
-    .japic-kpi-card.card-duesoon { border-top: 3px solid #d97706; }
-    .japic-kpi-card.card-duesoon .kpi-num { color: #78350f; }
-    .japic-kpi-card.card-duesoon .kpi-icon { background: #fffbeb; color: #d97706; }
-
-    .japic-kpi-card.card-overdue { border-top: 3px solid #e11d48; }
-    .japic-kpi-card.card-overdue .kpi-num { color: #881337; }
-    .japic-kpi-card.card-overdue .kpi-icon { background: #fff1f2; color: #e11d48; }
-
-    .japic-kpi-card.card-completed { border-top: 3px solid #2563eb; }
-    .japic-kpi-card.card-completed .kpi-num { color: #1e3a8a; }
-    .japic-kpi-card.card-completed .kpi-icon { background: #eff6ff; color: #2563eb; }
-
-    .japic-kpi-card.card-cancelled { border-top: 3px solid #64748b; }
-    .japic-kpi-card.card-cancelled .kpi-num { color: #334155; }
-    .japic-kpi-card.card-cancelled .kpi-icon { background: #f1f5f9; color: #64748b; }
-
-    .kpi-title {
-        font-size: 0.75rem;
-        font-weight: 800;
-        color: #64748b;
+    .japic-kpi-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3.5px;
+    }
+    .japic-kpi-navy::before { background: linear-gradient(90deg, #002858, #0b4da2); }
+    .japic-kpi-amber::before { background: #d98200; }
+    .japic-kpi-red::before { background: #dc2626; }
+    .japic-kpi-emerald::before { background: #059669; }
+    .japic-kpi-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-bottom: 0.55rem;
+    }
+    .japic-kpi-label {
+        font-size: 0.74rem;
+        font-weight: 750;
         text-transform: uppercase;
-        letter-spacing: 0.06em;
+        letter-spacing: 0.04em;
+        color: #475569;
+        margin: 0;
     }
-    .kpi-num {
+    .japic-kpi-ico {
+        width: 36px;
+        height: 36px;
+        border-radius: 9px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15rem;
+        flex-shrink: 0;
+    }
+    .japic-kpi-navy .japic-kpi-ico { background: #eef4fc; color: #002858; }
+    .japic-kpi-amber .japic-kpi-ico { background: #fffbeb; color: #b45309; }
+    .japic-kpi-red .japic-kpi-ico { background: #fef2f2; color: #dc2626; }
+    .japic-kpi-emerald .japic-kpi-ico { background: #ecfdf5; color: #059669; }
+    .japic-kpi-val {
         font-size: 2rem;
         font-weight: 800;
-        line-height: 1.1;
-        margin: 0.25rem 0 0 0;
+        color: #0f172a;
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+        margin-bottom: 0.25rem;
     }
-    .kpi-icon {
-        width: 40px;
-        height: 40px;
-        border-radius: 10px;
+    .japic-kpi-meta {
+        font-size: 0.76rem;
+        color: #64748b;
+        font-weight: 500;
+        margin: 0;
+    }
+
+    /* Panels */
+    .japic-panel {
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 16px;
+        box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.06);
+        overflow: hidden;
+        height: 100%;
+    }
+    .japic-panel-head {
+        padding: 0.95rem 1.3rem;
+        background: #f8fafc;
+        border-bottom: 1px solid #cbd5e1;
         display: flex;
         align-items: center;
-        justify-content: center;
-        font-size: 1.25rem;
-        flex-shrink: 0;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.5rem;
     }
-    .japic-list-item {
-        padding: 0.85rem 1rem;
-        border-radius: 10px;
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        transition: all 0.2s ease;
-        margin-bottom: 0.65rem;
-        text-decoration: none !important;
-        display: block;
-    }
-    .japic-list-item:hover {
-        background: #ffffff;
-        border-color: #cbd5e1;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
-        transform: translateX(2px);
-    }
-    .sop-step-card {
-        padding: 0.85rem 1rem;
-        border-radius: 10px;
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        margin-bottom: 0.75rem;
-        display: flex;
-        align-items: flex-start;
-        gap: 0.85rem;
-        transition: all 0.2s ease;
-    }
-    .sop-step-card:hover {
-        border-color: #c7d2fe;
-        background: #f8fafc;
-    }
-    .sop-step-num {
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        background: #eef2ff;
-        color: #312e81;
+    .japic-panel-title {
+        font-size: 0.95rem;
         font-weight: 800;
-        font-size: 0.8125rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
+        color: #0f172a;
+        margin: 0;
+        letter-spacing: -0.01em;
     }
-    .quick-filter-chip {
+    .japic-panel-sub {
+        font-size: 0.75rem;
+        color: #64748b;
+        margin: 0.1rem 0 0;
+        font-weight: 500;
+    }
+    .japic-panel-body {
+        padding: 1.2rem 1.3rem;
+    }
+
+    /* Charts */
+    .japic-charts-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+        gap: 1.25rem;
+        margin-bottom: 1.25rem;
+    }
+    .japic-chart-box {
+        position: relative;
+        height: 240px;
+        width: 100%;
+    }
+    .japic-stage-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-top: 0.9rem;
+        padding-top: 0.85rem;
+        border-top: 1px solid #f1f5f9;
+    }
+    .japic-stage-pill {
         display: inline-flex;
         align-items: center;
         gap: 0.4rem;
-        padding: 0.45rem 0.85rem;
+        padding: 0.26rem 0.65rem;
         border-radius: 8px;
-        font-size: 0.8125rem;
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        font-size: 0.74rem;
         font-weight: 700;
+        color: #334155;
         text-decoration: none !important;
         transition: all 0.15s ease;
-        border: 1px solid transparent;
     }
-    .quick-filter-chip:hover {
-        transform: translateY(-1px);
+    .japic-stage-pill:hover {
+        background: #eef4fc;
+        border-color: #0b4da2;
+        color: #002858;
+    }
+    .japic-stage-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    /* Notifications & Attention Split */
+    .japic-notif-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+        gap: 1.25rem;
+    }
+    .japic-feed-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.75rem 0.95rem;
+        border-radius: 11px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        margin-bottom: 0.6rem;
+        text-decoration: none !important;
+        transition: all 0.15s ease;
+    }
+    .japic-feed-item:last-child { margin-bottom: 0; }
+    .japic-feed-item:hover {
+        background: #ffffff;
+        border-color: #0b4da2;
+        box-shadow: 0 4px 12px -6px rgba(0, 40, 88, 0.16);
+    }
+    .japic-feed-ref {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-weight: 800;
+        font-size: 0.84rem;
+        color: #002858;
+    }
+    .japic-feed-sub {
+        font-size: 0.74rem;
+        color: #64748b;
+        margin-top: 0.12rem;
+    }
+    .japic-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.2rem 0.58rem;
+        border-radius: 999px;
+        font-size: 0.7rem;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+    .japic-pill-overdue { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .japic-pill-active { background: #eef4fc; color: #002858; border: 1px solid rgba(11, 77, 162, 0.22); }
+    .japic-pill-warn { background: #fffbeb; color: #b45309; border: 1px solid rgba(217, 130, 0, 0.28); }
+    .japic-pill-unread { background: #0b4da2; color: #ffffff; }
+
+    @media (max-width: 1199px) {
+        .japic-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .japic-charts-grid, .japic-notif-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 575px) {
+        .japic-kpi-grid { grid-template-columns: 1fr; }
     }
 </style>
 @endpush
 
 @section('content')
-<div class="mblrc-dashboard-container">
-    {{-- Modern Hero Banner --}}
-    <div class="mblrc-hero mb-4">
-        <div class="d-flex justify-content-between align-items-center flex-wrap" style="position: relative; z-index: 2; gap: 1rem;">
-            <div class="d-flex align-items-center" style="gap: 1.25rem;">
-                <div class="mblrc-hero-icon-box">
-                    <i class="mdi mdi-certificate"></i>
-                </div>
+@php
+    $receivedTotal = (int) ($stats->total ?? 0);
+    $requiringAction = (int) ($stats->requiring_action ?? 0);
+    $overdueCount = (int) ($stats->overdue ?? 0);
+    $completedThisMonth = (int) ($stats->completed_this_month ?? 0);
+    $cancelledCount = (int) ($stats->cancelled ?? 0);
+    $stageColors = ['#64748b', '#1a6fc4', '#d98200', '#0b4da2', '#059669'];
+@endphp
+<div class="japic-dash">
+    {{-- 1. Executive Header --}}
+    <header class="japic-hero">
+        <div class="japic-hero-main">
+            <div class="japic-hero-icon">
+                <i class="mdi mdi-certificate" aria-hidden="true"></i>
+            </div>
+            <div>
+                <h1 class="japic-hero-title">JAPIC Certification Dashboard</h1>
+                <p class="japic-hero-sub">Certification caseload, stage progress, and intake notifications</p>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            @if ($cancelledCount > 0)
+                <span class="badge border" style="background: #f1f5f9; color: #475569; font-weight: 700; font-size: 0.74rem; padding: 0.38rem 0.7rem; border-radius: 8px;">
+                    Cancelled: {{ number_format($cancelledCount) }}
+                </span>
+            @endif
+            <a class="japic-btn-primary" href="{{ route('japic.certifications.index') }}">
+                <i class="mdi mdi-format-list-bulleted"></i>
+                <span>FRs for Certification</span>
+            </a>
+        </div>
+    </header>
+
+    {{-- 2. Four Summary Cards --}}
+    <section class="japic-kpi-grid" aria-label="JAPIC certification summary">
+        <div class="japic-kpi-card japic-kpi-navy">
+            <div class="japic-kpi-top">
+                <h2 class="japic-kpi-label">Received for Certification</h2>
+                <span class="japic-kpi-ico"><i class="mdi mdi-inbox-arrow-down" aria-hidden="true"></i></span>
+            </div>
+            <div class="japic-kpi-val">{{ number_format($receivedTotal) }}</div>
+            <p class="japic-kpi-meta">Eligible cases from completed CDR</p>
+        </div>
+
+        <div class="japic-kpi-card japic-kpi-amber">
+            <div class="japic-kpi-top">
+                <h2 class="japic-kpi-label">Requiring Action</h2>
+                <span class="japic-kpi-ico"><i class="mdi mdi-clipboard-alert-outline" aria-hidden="true"></i></span>
+            </div>
+            <div class="japic-kpi-val">{{ number_format($requiringAction) }}</div>
+            <p class="japic-kpi-meta">Certifications not yet completed</p>
+        </div>
+
+        <div class="japic-kpi-card japic-kpi-red">
+            <div class="japic-kpi-top">
+                <h2 class="japic-kpi-label">Overdue</h2>
+                <span class="japic-kpi-ico"><i class="mdi mdi-alert-circle-outline" aria-hidden="true"></i></span>
+            </div>
+            <div class="japic-kpi-val">{{ number_format($overdueCount) }}</div>
+            <p class="japic-kpi-meta">Exceeding certification due date</p>
+        </div>
+
+        <div class="japic-kpi-card japic-kpi-emerald">
+            <div class="japic-kpi-top">
+                <h2 class="japic-kpi-label">Completed This Month</h2>
+                <span class="japic-kpi-ico"><i class="mdi mdi-check-circle-outline" aria-hidden="true"></i></span>
+            </div>
+            <div class="japic-kpi-val">{{ number_format($completedThisMonth) }}</div>
+            <p class="japic-kpi-meta">Final certifications in {{ now()->format('F Y') }}</p>
+        </div>
+    </section>
+
+    {{-- 3. Analytics Charts --}}
+    <section class="japic-charts-grid" aria-label="Certification analytics">
+        {{-- Certification-Stage Distribution --}}
+        <div class="japic-panel">
+            <div class="japic-panel-head">
                 <div>
-                    <div class="mblrc-hero-eyebrow">
-                        Joint AFP-PNP Intelligence Committee &middot; JAPIC Operations
-                    </div>
-                    <h1 class="mblrc-hero-title">Certification Dashboard</h1>
-                    <p class="mblrc-hero-sub">Read-only overview of surfaced FR certification intake and verification workflows.</p>
+                    <h2 class="japic-panel-title" id="status-heading">Certification-Stage Distribution</h2>
+                    <p class="japic-panel-sub">Cases by current certification stage</p>
                 </div>
             </div>
-            <div class="d-flex align-items-center gap-2 flex-wrap">
-                <a class="btn" href="{{ route('japic.certifications.index') }}" style="background: #ffffff; color: #312e81; font-weight: 800; font-size: 0.875rem; padding: 0.6rem 1.35rem; border-radius: 10px; border: none; box-shadow: 0 4px 14px rgba(0,0,0,0.18); transition: all 0.2s ease;">
-                    <i class="mdi mdi-format-list-bulleted mr-1"></i> View All Tasks
-                </a>
+            <div class="japic-panel-body">
+                @if ($receivedTotal === 0)
+                    <div class="text-center py-5 text-muted" style="font-size: 0.85rem;">
+                        No certification tasks are currently available.
+                    </div>
+                @else
+                    <div class="japic-chart-box">
+                        <canvas id="japicStageChart" role="img" aria-label="Horizontal bar chart of certification cases across Pending, Drafting, For Signing, Awaiting Final Upload, and Completed"></canvas>
+                    </div>
+                    <div class="japic-stage-pills">
+                        @foreach ($stageChartData['labels'] as $idx => $label)
+                            <a href="{{ route('japic.certifications.index', ['status' => $label]) }}" class="japic-stage-pill">
+                                <span class="japic-stage-dot" style="background: {{ $stageColors[$idx] }};"></span>
+                                <span>{{ $label }}: <strong>{{ number_format($stageChartData['counts'][$idx]) }}</strong></span>
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
             </div>
         </div>
-    </div>
 
-    @php
-        $totalVal = (int) ($stats->total ?? 0);
-        $dueSoonVal = (int) ($stats->due_soon ?? 0);
-        $overdueVal = (int) ($stats->overdue ?? 0);
-        $completedVal = (int) ($stats->completed ?? 0);
-        $cancelledVal = (int) ($stats->cancelled ?? 0);
-
-        $cards = [
-            ['Total Tasks', $totalVal, 'mdi-layers-outline', 'card-total'],
-            ['Due Soon', $dueSoonVal, 'mdi-clock-outline', 'card-duesoon'],
-            ['Overdue', $overdueVal, 'mdi-alert-circle-outline', 'card-overdue'],
-            ['Completed', $completedVal, 'mdi-check-circle-outline', 'card-completed'],
-            ['Cancelled', $cancelledVal, 'mdi-close-circle-outline', 'card-cancelled'],
-        ];
-
-        $activePending = max(0, $totalVal - $completedVal - $cancelledVal);
-        $onTimeRate = $totalVal > 0 ? round((($totalVal - $overdueVal) / $totalVal) * 100) : 100;
-    @endphp
-
-    {{-- 5 KPI Metric Cards --}}
-    <div class="row g-3 mb-4">
-        @foreach($cards as [$label, $count, $icon, $themeClass])
-            <div class="col-6 col-md-4 col-xl mb-2">
-                <div class="japic-kpi-card {{ $themeClass }}">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <span class="kpi-title">{{ $label }}</span>
-                        <div class="kpi-icon"><i class="mdi {{ $icon }}"></i></div>
-                    </div>
-                    <div class="kpi-num">{{ number_format($count) }}</div>
+        {{-- Monthly Received vs Completed Trend (Last 12 Months) --}}
+        <div class="japic-panel">
+            <div class="japic-panel-head">
+                <div>
+                    <h2 class="japic-panel-title" id="trend-heading">Monthly Received vs. Completed Trend</h2>
+                    <p class="japic-panel-sub">Last 12 months</p>
                 </div>
             </div>
-        @endforeach
-    </div>
-
-    {{-- Row 1: Status Distribution & Operational SLA Insights --}}
-    <div class="row g-4 mb-4">
-        {{-- Status Distribution --}}
-        <div class="col-lg-7 mb-3 mb-lg-0">
-            <section class="mblrc-form-card h-100" aria-labelledby="status-heading">
-                <div class="mblrc-form-card-header d-flex justify-content-between align-items-center">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="mblrc-form-header-icon" style="background: #eef2ff; color: #312e81;">
-                            <i class="mdi mdi-chart-donut"></i>
-                        </div>
-                        <div>
-                            <h2 id="status-heading" class="mb-0" style="font-size: 0.95rem; font-weight: 800; color: #0f172a;">Current status distribution</h2>
-                            <p class="mb-0 text-muted" style="font-size: 0.8125rem;">Active caseload breakdown across workflow stages</p>
-                        </div>
-                    </div>
-                    <a href="{{ route('japic.certifications.index') }}" class="btn btn-sm" style="background: #f8fafc; border: 1px solid #cbd5e1; color: #312e81; font-weight: 750; font-size: 0.775rem; border-radius: 8px;">
-                        Manage <i class="mdi mdi-arrow-right"></i>
-                    </a>
+            <div class="japic-panel-body">
+                <div class="japic-chart-box" style="height: 278px;">
+                    <canvas id="japicTrendChart" role="img" aria-label="Combined chart comparing cases received for certification and certifications completed over the last 12 months"></canvas>
                 </div>
-                <div class="mblrc-form-card-body">
-                    @if($statusCounts->isEmpty())
-                        <div class="text-center py-5 text-muted">
-                            <i class="mdi mdi-folder-outline font-size-24 d-block mb-2" style="font-size: 2.25rem; color: #94a3b8;"></i>
-                            <p class="mb-0 font-weight-bold">No certification tasks are currently available.</p>
-                        </div>
-                    @else
-                        @php($totalCount = max(1, $totalVal))
-                        <div class="d-flex flex-column gap-2">
-                            @foreach($statusCounts as $status => $count)
-                                @php($pct = min(100, round(($count / $totalCount) * 100)))
-                                <a href="{{ route('japic.certifications.index', ['status' => $status]) }}" class="japic-list-item">
-                                    <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span class="font-weight-bold" style="color: #1e293b; font-size: 0.9rem;">{{ $status }}</span>
-                                        </div>
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span class="badge" style="background: #eef2ff; color: #312e81; font-weight: 800; font-size: 0.8125rem; border-radius: 6px; padding: 0.25rem 0.6rem;">
-                                                <strong>{{ $count }}</strong>
-                                            </span>
-                                            <span class="text-muted small">({{ $pct }}%)</span>
-                                        </div>
-                                    </div>
-                                    <div class="progress" style="height: 6px; background: #e2e8f0; border-radius: 9999px;">
-                                        <div class="progress-bar" role="progressbar" style="width: {{ $pct }}%; background: #312e81;" aria-valuenow="{{ $pct }}" aria-valuemin="0" aria-valuemax="100"></div>
-                                    </div>
-                                </a>
-                            @endforeach
-                        </div>
-                    @endif
-                </div>
-            </section>
+            </div>
         </div>
+    </section>
 
-        {{-- SLA & Operational Performance Card --}}
-        <div class="col-lg-5 mb-3 mb-lg-0">
-            <section class="mblrc-form-card h-100" aria-labelledby="sla-heading">
-                <div class="mblrc-form-card-header">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="mblrc-form-header-icon" style="background: #eff6ff; color: #2563eb;">
-                            <i class="mdi mdi-timer-sand"></i>
-                        </div>
-                        <div>
-                            <h2 id="sla-heading" class="mb-0" style="font-size: 0.95rem; font-weight: 800; color: #0f172a;">Operational SLA Performance</h2>
-                            <p class="mb-0 text-muted" style="font-size: 0.8125rem;">Intake timeliness and workflow compliance</p>
-                        </div>
+    {{-- 4. Notifications & Cases Requiring Attention --}}
+    <section class="japic-panel" aria-labelledby="notifications-heading">
+        <div class="japic-panel-head">
+            <div>
+                <h2 class="japic-panel-title" id="notifications-heading">Notifications &amp; Cases Requiring Attention</h2>
+                <p class="japic-panel-sub">Active cases due soon or overdue, plus recent intake alerts</p>
+            </div>
+            @if ($notifications->whereNull('read_at')->isNotEmpty())
+                <form method="POST" action="{{ route('notifications.mark-all-read') }}" class="m-0">
+                    @csrf
+                    <button type="submit" class="btn btn-sm" style="background: #eef4fc; color: #002858; border: 1px solid rgba(11, 77, 162, 0.22); border-radius: 8px; font-weight: 700; font-size: 0.76rem;">
+                        <i class="mdi mdi-check-all mr-1"></i> Mark all read
+                    </button>
+                </form>
+            @endif
+        </div>
+        <div class="japic-panel-body">
+            <div class="japic-notif-grid">
+                {{-- Left: Cases Requiring Attention --}}
+                <div>
+                    <div class="small font-weight-bold text-uppercase mb-2" style="color: #475569; letter-spacing: 0.05em;">
+                        Cases Requiring Attention ({{ $attentionCases->count() }})
                     </div>
-                </div>
-                <div class="mblrc-form-card-body d-flex flex-column justify-content-between">
-                    <div>
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="font-weight-bold" style="color: #0f172a; font-size: 0.875rem;">Timeliness Compliance Rate</span>
-                            <span class="badge" style="background: #eef2ff; color: #312e81; font-size: 0.875rem; font-weight: 800; border-radius: 6px;">
-                                {{ $onTimeRate }}%
-                            </span>
-                        </div>
-                        <div class="progress mb-4" style="height: 8px; background: #e2e8f0; border-radius: 9999px;">
-                            <div class="progress-bar" role="progressbar" style="width: {{ $onTimeRate }}%; background: linear-gradient(90deg, #312e81 0%, #2563eb 100%);" aria-valuenow="{{ $onTimeRate }}" aria-valuemin="0" aria-valuemax="100"></div>
-                        </div>
-
-                        <div class="row g-2 mb-3">
-                            <div class="col-6">
-                                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.75rem;">
-                                    <small class="text-muted d-block font-weight-bold" style="font-size: 0.725rem; text-transform: uppercase;">Active Caseload</small>
-                                    <div style="font-size: 1.25rem; font-weight: 800; color: #1e1b4b;">{{ $activePending }} <span style="font-size: 0.75rem; color: #64748b; font-weight: 600;">tasks</span></div>
+                    @forelse ($attentionCases as $case)
+                        @php
+                            $isOverdue = $case->due_at && $case->due_at->copy()->startOfDay()->lt(today());
+                        @endphp
+                        <a href="{{ route('japic.certifications.show', $case) }}" class="japic-feed-item">
+                            <div>
+                                <div class="japic-feed-ref">{{ $case->surfacedFormerRebel?->reference_number ?? 'Case #'.$case->id }}</div>
+                                <div class="japic-feed-sub">
+                                    {{ $case->status->value }} &middot; Due {{ $case->due_at?->format('M d, Y') ?? '—' }}
                                 </div>
                             </div>
-                            <div class="col-6">
-                                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.75rem;">
-                                    <small class="text-muted d-block font-weight-bold" style="font-size: 0.725rem; text-transform: uppercase;">Overdue Tasks</small>
-                                    <div style="font-size: 1.25rem; font-weight: 800; color: {{ $overdueVal > 0 ? '#e11d48' : '#312e81' }};">{{ $overdueVal }} <span style="font-size: 0.75rem; color: #64748b; font-weight: 600;">cases</span></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div style="background: #f8fafc; border-left: 3px solid #312e81; border-radius: 6px; padding: 0.65rem 0.85rem; font-size: 0.8rem; color: #475569;">
-                        <i class="mdi mdi-information-outline mr-1" style="color: #312e81;"></i>
-                        Standard JAPIC turnaround timeline is <strong>14 days</strong> from verified CDR document intake.
-                    </div>
-                </div>
-            </section>
-        </div>
-    </div>
-
-    {{-- Row 2: Recent Notifications & Standard Protocol Guide --}}
-    <div class="row g-4 mb-4">
-        {{-- Notifications --}}
-        <div class="col-lg-6 mb-3 mb-lg-0">
-            <section class="mblrc-form-card h-100" aria-labelledby="notifications-heading">
-                <div class="mblrc-form-card-header d-flex justify-content-between align-items-center">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="mblrc-form-header-icon" style="background: #fffbeb; color: #d97706;">
-                            <i class="mdi mdi-bell-outline"></i>
-                        </div>
-                        <div>
-                            <h2 id="notifications-heading" class="mb-0" style="font-size: 0.95rem; font-weight: 800; color: #0f172a;">Recent notifications</h2>
-                            <p class="mb-0 text-muted" style="font-size: 0.8125rem;">Intake updates and certification milestones</p>
-                        </div>
-                    </div>
-                    @if($notifications->isNotEmpty())
-                        <span class="badge" style="background: #fffbeb; color: #d97706; font-weight: 800; font-size: 0.75rem; border-radius: 6px;">
-                            {{ $notifications->count() }} alerts
-                        </span>
-                    @endif
-                </div>
-                <div class="mblrc-form-card-body">
-                    @forelse($notifications as $notification)
-                        <a class="japic-list-item" href="{{ route('japic.certifications.show', $notification->data['processing_id']) }}">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <strong style="color: #312e81; font-size: 0.9rem;">{{ $notification->data['fr_reference'] ?? 'Certification intake' }}</strong>
-                                <span class="badge" style="background: #eff6ff; color: #2563eb; font-weight: 750; font-size: 0.725rem; border-radius: 6px;">Intake</span>
-                            </div>
-                            <span class="d-block small text-muted">
-                                <i class="mdi mdi-calendar mr-1"></i> Received {{ $notification->data['received_date'] ?? '—' }} &middot; <i class="mdi mdi-clock-outline mr-1"></i> Due {{ $notification->data['due_date'] ?? '—' }}
+                            <span class="japic-pill {{ $isOverdue ? 'japic-pill-overdue' : 'japic-pill-warn' }}">
+                                {{ $isOverdue ? 'Overdue' : $case->deadline_label }}
                             </span>
                         </a>
                     @empty
-                        <div class="text-center py-5 text-muted">
-                            <i class="mdi mdi-bell-sleep-outline d-block mb-2" style="font-size: 2.25rem; color: #94a3b8;"></i>
-                            <p class="mb-0 font-weight-bold">No intake notifications are available.</p>
+                        <div class="text-center py-4 text-muted" style="font-size: 0.83rem; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px;">
+                            No active cases currently requiring attention.
                         </div>
                     @endforelse
                 </div>
-            </section>
-        </div>
 
-        {{-- JAPIC Certification SOP / Process Guide --}}
-        <div class="col-lg-6 mb-3 mb-lg-0">
-            <section class="mblrc-form-card h-100" aria-labelledby="sop-heading">
-                <div class="mblrc-form-card-header">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="mblrc-form-header-icon" style="background: #eef2ff; color: #312e81;">
-                            <i class="mdi mdi-book-open-page-variant"></i>
-                        </div>
-                        <div>
-                            <h2 id="sop-heading" class="mb-0" style="font-size: 0.95rem; font-weight: 800; color: #0f172a;">Certification Protocol &amp; Standards</h2>
-                            <p class="mb-0 text-muted" style="font-size: 0.8125rem;">Standard 4-stage operational validation workflow</p>
-                        </div>
+                {{-- Right: Intake Notifications --}}
+                <div>
+                    <div class="small font-weight-bold text-uppercase mb-2" style="color: #475569; letter-spacing: 0.05em;">
+                        Intake Notifications ({{ $notifications->count() }})
                     </div>
-                </div>
-                <div class="mblrc-form-card-body">
-                    <div class="sop-step-card">
-                        <div class="sop-step-num">1</div>
-                        <div>
-                            <strong class="d-block" style="color: #0f172a; font-size: 0.875rem;">Intake &amp; Document Matching</strong>
-                            <span class="text-muted small">Automatic intake triggered upon 39th IB CDR final document completion and verification.</span>
-                        </div>
-                    </div>
-                    <div class="sop-step-card">
-                        <div class="sop-step-num">2</div>
-                        <div>
-                            <strong class="d-block" style="color: #0f172a; font-size: 0.875rem;">Encrypted Narrative Drafting</strong>
-                            <span class="text-muted small">Prepare certification control record and record dynamic attestation personnel.</span>
-                        </div>
-                    </div>
-                    <div class="sop-step-card">
-                        <div class="sop-step-num">3</div>
-                        <div>
-                            <strong class="d-block" style="color: #0f172a; font-size: 0.875rem;">Multi-Signatory Endorsement</strong>
-                            <span class="text-muted small">Freeze draft version and submit for joint AFP-PNP committee clearance and signatures.</span>
-                        </div>
-                    </div>
-                    <div class="sop-step-card">
-                        <div class="sop-step-num">4</div>
-                        <div>
-                            <strong class="d-block" style="color: #0f172a; font-size: 0.875rem;">Final Signed Upload &amp; Seal</strong>
-                            <span class="text-muted small">Upload official signed PDF with cryptographic SHA-256 validation to unlock PSWDO phase.</span>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        </div>
-    </div>
-
-    {{-- Row 3: Operational Quick Actions & Security Standards --}}
-    <div class="row g-4">
-        <div class="col-12">
-            <div class="p-3" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);">
-                <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap: 1rem;">
-                    <div class="d-flex align-items-center gap-2 flex-wrap">
-                        <span class="text-muted font-weight-bold small text-uppercase" style="letter-spacing: 0.05em;">Quick Filter:</span>
-                        <a href="{{ route('japic.certifications.index', ['status' => 'Pending']) }}" class="quick-filter-chip" style="background: #f8fafc; border-color: #cbd5e1; color: #334155;">
-                            <i class="mdi mdi-clock-outline text-muted"></i> Pending Intake
+                    @forelse ($notifications as $notification)
+                        @php
+                            $processingId = (int) ($notification->data['processing_id'] ?? 0);
+                            $ref = $notification->data['fr_reference'] ?? ('Case #'.$processingId);
+                            $dueStr = $notification->data['due_date'] ?? null;
+                            $isUnread = is_null($notification->read_at);
+                        @endphp
+                        <a href="{{ route('japic.certifications.show', $processingId) }}" class="japic-feed-item">
+                            <div>
+                                <div class="japic-feed-ref">{{ $ref }}</div>
+                                <div class="japic-feed-sub">
+                                    Received for certification
+                                    @if ($dueStr)
+                                        &middot; Due {{ \Carbon\Carbon::parse($dueStr)->format('M d, Y') }}
+                                    @endif
+                                </div>
+                            </div>
+                            <span class="japic-pill {{ $isUnread ? 'japic-pill-unread' : 'japic-pill-active' }}">
+                                {{ $isUnread ? 'New' : 'Viewed' }}
+                            </span>
                         </a>
-                        <a href="{{ route('japic.certifications.index', ['status' => 'Drafting']) }}" class="quick-filter-chip" style="background: #eef2ff; border-color: #c7d2fe; color: #312e81;">
-                            <i class="mdi mdi-pencil-outline" style="color: #312e81;"></i> Drafting
-                        </a>
-                        <a href="{{ route('japic.certifications.index', ['status' => 'For Signature']) }}" class="quick-filter-chip" style="background: #eff6ff; border-color: #bfdbfe; color: #2563eb;">
-                            <i class="mdi mdi-draw" style="color: #2563eb;"></i> For Signature
-                        </a>
-                        <a href="{{ route('japic.certifications.index', ['status' => 'Completed']) }}" class="quick-filter-chip" style="background: #f1f5f9; border-color: #cbd5e1; color: #1e293b;">
-                            <i class="mdi mdi-check-circle-outline" style="color: #312e81;"></i> Completed
-                        </a>
-                    </div>
-                    <div class="d-flex align-items-center gap-2 text-muted small">
-                        <i class="mdi mdi-shield-check" style="color: #312e81; font-size: 1.1rem;"></i>
-                        <span>End-to-End Cryptographic Encryption (AES-256) &middot; Immutable Audit Logging</span>
-                    </div>
+                    @empty
+                        <div class="text-center py-4 text-muted" style="font-size: 0.83rem; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px;">
+                            No intake notifications are available.
+                        </div>
+                    @endforelse
                 </div>
             </div>
         </div>
-    </div>
+    </section>
 </div>
+
+<script type="application/json" id="japicStageChartData">@json($stageChartData)</script>
+<script type="application/json" id="japicTrendChartData">@json($monthlyTrendData)</script>
 @endsection
 
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (typeof Chart === 'undefined') return;
+
+    const stageCanvas = document.getElementById('japicStageChart');
+    const stageDataEl = document.getElementById('japicStageChartData');
+    if (stageCanvas && stageDataEl && stageCanvas.dataset.chartInitialized !== 'true') {
+        const stage = JSON.parse(stageDataEl.textContent || '{}');
+        stageCanvas.dataset.chartInitialized = 'true';
+
+        new Chart(stageCanvas.getContext('2d'), {
+            type: 'horizontalBar',
+            data: {
+                labels: stage.labels || [],
+                datasets: [{
+                    data: stage.counts || [],
+                    backgroundColor: ['#64748b', '#1a6fc4', '#d98200', '#0b4da2', '#059669'],
+                    barThickness: 20,
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                legend: { display: false },
+                tooltips: {
+                    backgroundColor: '#0f172a',
+                    xPadding: 10,
+                    yPadding: 8,
+                    cornerRadius: 8,
+                    callbacks: {
+                        label: function (item) {
+                            const count = (stage.counts || [])[item.index] ?? 0;
+                            const pct = (stage.percentages || [])[item.index] ?? 0;
+                            return ' ' + count + ' case(s) (' + pct + '%)';
+                        },
+                    },
+                },
+                scales: {
+                    xAxes: [{
+                        ticks: { beginAtZero: true, precision: 0, fontColor: '#475569', fontSize: 11 },
+                        gridLines: { color: 'rgba(203, 213, 225, 0.5)', zeroLineColor: '#cbd5e1' },
+                    }],
+                    yAxes: [{
+                        ticks: { fontColor: '#0f172a', fontStyle: 'bold', fontSize: 11 },
+                        gridLines: { display: false },
+                    }],
+                },
+            },
+        });
+    }
+
+    const trendCanvas = document.getElementById('japicTrendChart');
+    const trendDataEl = document.getElementById('japicTrendChartData');
+    if (trendCanvas && trendDataEl && trendCanvas.dataset.chartInitialized !== 'true') {
+        const trend = JSON.parse(trendDataEl.textContent || '{}');
+        trendCanvas.dataset.chartInitialized = 'true';
+
+        new Chart(trendCanvas.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: trend.labels || [],
+                datasets: [
+                    {
+                        type: 'bar',
+                        label: 'Cases received for certification',
+                        data: trend.received || [],
+                        backgroundColor: 'rgba(11, 77, 162, 0.78)',
+                        hoverBackgroundColor: '#002858',
+                        maxBarThickness: 22,
+                    },
+                    {
+                        type: 'line',
+                        label: 'Certifications completed',
+                        data: trend.completed || [],
+                        borderColor: '#059669',
+                        backgroundColor: 'rgba(5, 150, 105, 0.12)',
+                        borderWidth: 2.5,
+                        pointRadius: 3.5,
+                        pointBackgroundColor: '#059669',
+                        fill: false,
+                        lineTension: 0.25,
+                    },
+                ],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                legend: {
+                    position: 'top',
+                    labels: { fontColor: '#334155', fontSize: 11, fontStyle: 'bold', usePointStyle: true },
+                },
+                tooltips: {
+                    mode: 'index',
+                    intersect: false,
+                    backgroundColor: '#0f172a',
+                    xPadding: 10,
+                    yPadding: 8,
+                    cornerRadius: 8,
+                },
+                scales: {
+                    xAxes: [{
+                        ticks: { fontColor: '#475569', fontSize: 11 },
+                        gridLines: { display: false },
+                    }],
+                    yAxes: [{
+                        ticks: { beginAtZero: true, precision: 0, fontColor: '#475569', fontSize: 11 },
+                        gridLines: { color: 'rgba(203, 213, 225, 0.5)', zeroLineColor: '#cbd5e1' },
+                    }],
+                },
+            },
+        });
+    }
+});
+</script>
+@endpush

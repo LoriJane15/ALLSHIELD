@@ -52,6 +52,97 @@ npm run build
 php artisan serve
 ```
 
+## Document Text Editor (Docker / ONLYOFFICE Docs)
+
+ALLSHIELD embeds a self-hosted **ONLYOFFICE Docs** Word editor so authorized officers can edit, auto-save, print, and download `.docx` drafts directly in the browser for:
+
+- **39th IB**: Case Disposition Report (CDR) and Firearm & Explosives Appraisal (FEA) drafts
+- **JAPIC**: JAPIC Certification drafts
+- **PSWDO**: E-CLIP Enrollment Form, Initial Interview Form, Profiling Interview Form, and Endorsement Letter drafts
+
+When ONLYOFFICE is disabled (`ONLYOFFICE_ENABLED=false`) or unreachable, draft previews gracefully fall back to the built-in HTML preview and `.docx` / PDF downloads.
+
+### Prerequisites
+
+- **Docker Desktop** (Windows / macOS) or **Docker Engine** with Docker Compose v2 (Linux)
+- **PHP `zip` extension** enabled (required for `.docx` generation via `phpoffice/phpword`)
+- Local ports `8000` (Laravel) and `8082` (ONLYOFFICE Docs, configurable) free
+
+### 1. Configure `.env`
+
+Update the ONLYOFFICE block in your `.env` file (created from `.env.example`):
+
+```dotenv
+APP_URL=http://127.0.0.1:8000
+
+ONLYOFFICE_ENABLED=true
+ONLYOFFICE_PORT=8082
+ONLYOFFICE_URL="http://localhost:8082"
+ONLYOFFICE_INTERNAL_APP_URL="http://host.docker.internal:8000"
+ONLYOFFICE_JWT_SECRET="replace-with-a-strong-random-secret"
+```
+
+What each variable controls:
+
+| Variable | Purpose |
+|---|---|
+| `ONLYOFFICE_ENABLED` | Set to `true` to enable the embedded Word editor (`false` uses HTML preview fallback). |
+| `ONLYOFFICE_PORT` | Host port mapped to container port `80` in `docker-compose.onlyoffice.yml` (defaults to `8082`). |
+| `ONLYOFFICE_URL` | Browser-reachable URL of ONLYOFFICE Docs (loads `/web-apps/apps/api/documents/api.js`). Must match `ONLYOFFICE_PORT`. |
+| `ONLYOFFICE_INTERNAL_APP_URL` | Base URL **the Docker container uses** to reach Laravel for fetching drafts, HTML-to-DOCX conversion, and auto-save callbacks. Use `http://host.docker.internal:8000` when running `php artisan serve` on port `8000`. If using XAMPP/Apache/Laragon/Nginx on another port, point this to that port (e.g., `http://host.docker.internal`). |
+| `ONLYOFFICE_JWT_SECRET` | Shared HMAC-SHA256 secret used by both Laravel (`config/onlyoffice.php`) and the Docker container (`docker-compose.onlyoffice.yml` reads it directly from `.env`). Replace the default with a strong random string (e.g., `openssl rand -hex 32`). |
+
+### 2. Start the ONLYOFFICE Docker container
+
+From the repository root, start the container using `docker-compose.onlyoffice.yml` (Docker Compose automatically loads `ONLYOFFICE_PORT` and `ONLYOFFICE_JWT_SECRET` from `.env`):
+
+```bash
+docker compose -f docker-compose.onlyoffice.yml up -d
+```
+
+Wait **30–60 seconds** on first launch while ONLYOFFICE initializes its internal services, then verify it is healthy:
+
+```bash
+docker ps --filter name=allshield-onlyoffice-docs
+curl http://localhost:8082/healthcheck
+```
+
+`healthcheck` should return `true` (and opening `http://localhost:8082/web-apps/apps/api/documents/api.js` in a browser should return JavaScript).
+
+### 3. Start Laravel so the container can reach it
+
+Clear any cached Laravel configuration and start the dev server bound to all interfaces (`0.0.0.0`) so `host.docker.internal:8000` is reachable from inside Docker:
+
+```bash
+php artisan config:clear
+php artisan serve --host=0.0.0.0 --port=8000
+```
+
+> **Windows note:** If Windows Defender Firewall prompts when starting `php artisan serve --host=0.0.0.0`, allow access on Private networks so the Docker container can reach port `8000`.
+>
+> **Linux note:** `docker-compose.onlyoffice.yml` already includes `extra_hosts: ["host.docker.internal:host-gateway"]` and `ALLOW_PRIVATE_IP_ADDRESS=true` so container-to-host callbacks work out of the box.
+
+### Useful Docker commands
+
+```bash
+# Inspect ONLYOFFICE container logs
+docker compose -f docker-compose.onlyoffice.yml logs -f
+
+# Recreate container after changing ONLYOFFICE_JWT_SECRET or ONLYOFFICE_PORT in .env
+docker compose -f docker-compose.onlyoffice.yml up -d --force-recreate
+php artisan config:clear
+
+# Stop the container (keeps data volumes)
+docker compose -f docker-compose.onlyoffice.yml down
+```
+
+### Troubleshooting
+
+- **"Unable to connect to ONLYOFFICE Docs" in the editor page:** The container is stopped or still booting. Wait ~60 seconds after startup and confirm `http://localhost:8082/healthcheck` returns `true`, and verify `ONLYOFFICE_URL` matches `ONLYOFFICE_PORT`.
+- **"Download failed", stuck on "Preparing Word document...", or falling back to HTML preview:** The container cannot reach Laravel at `ONLYOFFICE_INTERNAL_APP_URL`. Ensure Laravel is running with `php artisan serve --host=0.0.0.0 --port=8000`, verify the port matches `ONLYOFFICE_INTERNAL_APP_URL`, and inspect `storage/logs/laravel.log` and `docker compose -f docker-compose.onlyoffice.yml logs`.
+- **403 / JWT token errors when opening or saving:** `ONLYOFFICE_JWT_SECRET` in `.env` does not match what the running container booted with, or Laravel config is cached. Run `docker compose -f docker-compose.onlyoffice.yml up -d --force-recreate` followed by `php artisan config:clear`.
+- **Port `8082` already in use:** Set `ONLYOFFICE_PORT=8083` and `ONLYOFFICE_URL="http://localhost:8083"` in `.env`, then recreate the container and run `php artisan config:clear`.
+
 ## Roles and areas
 
 Each role area mirrors one legacy `accounts/<role>/` folder and is gated by the

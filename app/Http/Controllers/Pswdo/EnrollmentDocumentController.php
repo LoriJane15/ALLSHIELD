@@ -8,6 +8,9 @@ use App\Http\Requests\Pswdo\UploadFinalEnrollmentDocumentRequest;
 use App\Models\PswdoEnrollment;
 use App\Models\PswdoEnrollmentDocument;
 use App\Models\PswdoEnrollmentDocumentDraft;
+use App\Services\EclipDraftDocxService;
+use App\Services\OnlyOfficeDraftService;
+use App\Services\OnlyOfficeService;
 use App\Services\PswdoEnrollmentDocumentService;
 use App\Support\OfficialDocumentPdf;
 use Illuminate\Contracts\View\View;
@@ -17,9 +20,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Throwable;
 
 class EnrollmentDocumentController extends Controller
 {
@@ -83,20 +89,172 @@ class EnrollmentDocumentController extends Controller
         );
     }
 
-    public function previewEclipDraft(PswdoEnrollment $pswdoEnrollment): View
-    {
+    public function previewEclipDraft(
+        Request $request,
+        PswdoEnrollment $pswdoEnrollment,
+        EclipDraftDocxService $docxService,
+        OnlyOfficeService $onlyOffice,
+    ): View {
         Gate::authorize('view', $pswdoEnrollment);
         $draft = $this->eclipDraft($pswdoEnrollment);
+        $canEdit = Gate::allows('editDraft', [$pswdoEnrollment, PswdoEnrollmentDocumentType::EclipEnrollmentForm]);
+
+        $backUrl = route('pswdo.enrollments.workspace', [
+            'pswdoEnrollment' => $pswdoEnrollment,
+            'document_type' => PswdoEnrollmentDocumentType::EclipEnrollmentForm->value,
+        ]);
+        $downloadUrl = route('pswdo.enrollments.eclip-draft.download', $pswdoEnrollment);
+        $downloadDocxUrl = route('pswdo.enrollments.eclip-draft.download-docx', $pswdoEnrollment);
+        $regenerateDocxUrl = route('pswdo.enrollments.eclip-draft.regenerate-docx', $pswdoEnrollment);
+
+        if ($onlyOffice->isEnabled()) {
+            $ensured = $docxService->ensureDocx($pswdoEnrollment, $draft);
+            $meta = $ensured['meta'];
+            $documentKey = $docxService->documentKey($pswdoEnrollment, $meta);
+            $fileToken = $onlyOffice->createFileAccessToken($pswdoEnrollment->id, $documentKey);
+
+            $fileUrl = $onlyOffice->toInternalUrl(route('onlyoffice.pswdo.eclip-draft.file', [
+                'pswdoEnrollment' => $pswdoEnrollment,
+                'token' => $fileToken,
+            ]));
+            $callbackUrl = $onlyOffice->toInternalUrl(route('onlyoffice.pswdo.eclip-draft.callback', [
+                'pswdoEnrollment' => $pswdoEnrollment,
+            ]));
+
+            $editorConfig = $onlyOffice->buildEditorConfig(
+                documentKey: $documentKey,
+                title: 'eclip-enrollment-form-'.$pswdoEnrollment->id.'.docx',
+                fileUrl: $fileUrl,
+                callbackUrl: $callbackUrl,
+                user: $request->user(),
+                canEdit: $canEdit,
+            );
+
+            return view('pswdo.enrollments.documents.eclip-onlyoffice', [
+                'documentServerUrl' => $onlyOffice->documentServerUrl(),
+                'editorConfig' => $editorConfig,
+                'backUrl' => $backUrl,
+                'downloadUrl' => $downloadUrl,
+                'downloadDocxUrl' => $downloadDocxUrl,
+                'regenerateDocxUrl' => $regenerateDocxUrl,
+                'canEdit' => $canEdit,
+                'customEdited' => (bool) ($meta['custom_edited'] ?? false),
+                'hasNewerFormRevision' => (bool) ($meta['custom_edited'] ?? false)
+                    && (int) ($meta['source_revision'] ?? 0) !== (int) $draft->revision,
+            ]);
+        }
 
         return view('pswdo.enrollments.documents.eclip-enrollment-form', [
             'payload' => $draft->payload,
             'printMode' => false,
-            'backUrl' => route('pswdo.enrollments.workspace', [
-                'pswdoEnrollment' => $pswdoEnrollment,
-                'document_type' => PswdoEnrollmentDocumentType::EclipEnrollmentForm->value,
-            ]),
-            'downloadUrl' => route('pswdo.enrollments.eclip-draft.download', $pswdoEnrollment),
+            'backUrl' => $backUrl,
+            'downloadUrl' => $downloadUrl,
+            'downloadDocxUrl' => $downloadDocxUrl,
         ]);
+    }
+
+    public function downloadEclipDraftDocx(
+        PswdoEnrollment $pswdoEnrollment,
+        EclipDraftDocxService $docxService,
+    ): StreamedResponse {
+        Gate::authorize('view', $pswdoEnrollment);
+        $draft = $this->eclipDraft($pswdoEnrollment);
+        $ensured = $docxService->ensureDocx($pswdoEnrollment, $draft);
+        $filename = 'eclip-enrollment-form-'.$pswdoEnrollment->id.'.docx';
+
+        return Storage::disk('local')->download($ensured['path'], $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function regenerateEclipDraftDocx(
+        PswdoEnrollment $pswdoEnrollment,
+        EclipDraftDocxService $docxService,
+    ): RedirectResponse {
+        Gate::authorize('editDraft', [$pswdoEnrollment, PswdoEnrollmentDocumentType::EclipEnrollmentForm]);
+        $draft = $this->eclipDraft($pswdoEnrollment);
+        $docxService->regenerate($pswdoEnrollment, $draft);
+
+        return redirect()
+            ->route('pswdo.enrollments.eclip-draft.preview', $pswdoEnrollment)
+            ->with('status', 'Draft .docx was regenerated from the structured form fields.');
+    }
+
+    public function onlyOfficeEclipDraftFile(
+        Request $request,
+        PswdoEnrollment $pswdoEnrollment,
+        EclipDraftDocxService $docxService,
+        OnlyOfficeService $onlyOffice,
+    ): StreamedResponse {
+        abort_unless($onlyOffice->isEnabled(), 404);
+
+        $token = $request->query('token');
+        $claims = $onlyOffice->verifyFileAccessToken(is_string($token) ? $token : null, $pswdoEnrollment->id);
+        abort_unless($claims !== null, 403);
+
+        $path = $docxService->storagePath($pswdoEnrollment);
+        if (! Storage::disk('local')->exists($path)) {
+            $draft = $this->eclipDraft($pswdoEnrollment);
+            $docxService->ensureDocx($pswdoEnrollment, $draft);
+        }
+
+        return Storage::disk('local')->response($path, 'eclip-enrollment-form-'.$pswdoEnrollment->id.'.docx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function onlyOfficeEclipDraftCallback(
+        Request $request,
+        PswdoEnrollment $pswdoEnrollment,
+        EclipDraftDocxService $docxService,
+        OnlyOfficeService $onlyOffice,
+    ): JsonResponse {
+        if (! $onlyOffice->isEnabled()) {
+            return response()->json(['error' => 1], 404);
+        }
+
+        $payload = $onlyOffice->verifyCallbackRequest($request);
+        if ($payload === null) {
+            return response()->json(['error' => 1], 403);
+        }
+
+        $status = (int) ($payload['status'] ?? 0);
+        // Status 2 = ready for saving (all users closed editor), Status 6 = force save (Ctrl+S / Save button).
+        if (in_array($status, [2, 6], true)) {
+            $pswdoEnrollment->loadMissing('documents');
+            $finalLocked = $pswdoEnrollment->documents->contains(
+                fn ($document): bool => $document->document_type === PswdoEnrollmentDocumentType::EclipEnrollmentForm
+                    && $document->isConfirmedFinal()
+            );
+            if ($finalLocked) {
+                return response()->json(['error' => 1], 409);
+            }
+
+            $downloadUrl = $payload['url'] ?? null;
+            if (! is_string($downloadUrl) || $downloadUrl === '') {
+                return response()->json(['error' => 1], 422);
+            }
+
+            try {
+                $binary = $onlyOffice->fetchEditedDocument($downloadUrl);
+                $docxService->saveEditedBinary($pswdoEnrollment, $binary);
+            } catch (Throwable $exception) {
+                Log::warning('ONLYOFFICE E-CLIP draft callback save failed.', [
+                    'enrollment_id' => $pswdoEnrollment->id,
+                    'status' => $status,
+                    'message' => $exception->getMessage(),
+                ]);
+
+                return response()->json(['error' => 1], 500);
+            }
+        }
+
+        return response()->json(['error' => 0]);
     }
 
     public function downloadEclipDraft(PswdoEnrollment $pswdoEnrollment, OfficialDocumentPdf $pdf): Response
@@ -136,19 +294,47 @@ class EnrollmentDocumentController extends Controller
         );
     }
 
-    public function previewInitialInterviewDraft(PswdoEnrollment $pswdoEnrollment): View
-    {
+    public function previewInitialInterviewDraft(
+        Request $request,
+        PswdoEnrollment $pswdoEnrollment,
+        OnlyOfficeDraftService $onlyOfficeDrafts,
+    ): View|Response {
         Gate::authorize('view', $pswdoEnrollment);
         $draft = $this->documentDraft($pswdoEnrollment, PswdoEnrollmentDocumentType::InitialInterviewForm);
+        $backUrl = route('pswdo.enrollments.workspace', [
+            'pswdoEnrollment' => $pswdoEnrollment,
+            'document_type' => PswdoEnrollmentDocumentType::InitialInterviewForm->value,
+        ]);
+        $downloadUrl = route('pswdo.enrollments.initial-interview-draft.download', $pswdoEnrollment);
+
+        $editorResponse = $onlyOfficeDrafts->tryRenderEditorResponse(
+            scope: 'pswdo-initial-interview',
+            entityId: $pswdoEnrollment->id,
+            documentTitle: 'Initial Interview Form Draft',
+            filename: 'initial-interview-form-'.$pswdoEnrollment->id.'.docx',
+            sourceHash: 'rev-'.(int) $draft->revision,
+            htmlProvider: fn (): string => view('pswdo.enrollments.documents.initial-interview-form', [
+                'payload' => $draft->payload,
+                'printMode' => true,
+                'backUrl' => '',
+                'downloadUrl' => '',
+            ])->render(),
+            user: $request->user(),
+            canEdit: Gate::allows('editDraft', [$pswdoEnrollment, PswdoEnrollmentDocumentType::InitialInterviewForm]),
+            backUrl: $backUrl,
+            backLabel: 'Back to PSWDO Workspace',
+            downloadPdfUrl: $downloadUrl,
+            previewUrl: route('pswdo.enrollments.initial-interview-draft.preview', $pswdoEnrollment),
+        );
+        if ($editorResponse !== null) {
+            return $editorResponse;
+        }
 
         return view('pswdo.enrollments.documents.initial-interview-form', [
             'payload' => $draft->payload,
             'printMode' => false,
-            'backUrl' => route('pswdo.enrollments.workspace', [
-                'pswdoEnrollment' => $pswdoEnrollment,
-                'document_type' => PswdoEnrollmentDocumentType::InitialInterviewForm->value,
-            ]),
-            'downloadUrl' => route('pswdo.enrollments.initial-interview-draft.download', $pswdoEnrollment),
+            'backUrl' => $backUrl,
+            'downloadUrl' => $downloadUrl,
         ]);
     }
 
@@ -192,14 +378,39 @@ class EnrollmentDocumentController extends Controller
         );
     }
 
-    public function previewProfilingInterviewDraft(PswdoEnrollment $pswdoEnrollment): View
-    {
+    public function previewProfilingInterviewDraft(
+        Request $request,
+        PswdoEnrollment $pswdoEnrollment,
+        OnlyOfficeDraftService $onlyOfficeDrafts,
+    ): View|Response {
         Gate::authorize('view', $pswdoEnrollment);
         $draft = $this->documentDraft($pswdoEnrollment, PswdoEnrollmentDocumentType::ProfilingInterviewForm);
+        $viewData = $this->profilingInterviewViewData($pswdoEnrollment, $draft, false);
+
+        $editorResponse = $onlyOfficeDrafts->tryRenderEditorResponse(
+            scope: 'pswdo-profiling-interview',
+            entityId: $pswdoEnrollment->id,
+            documentTitle: 'Profiling Interview Form Draft',
+            filename: 'profiling-interview-form-'.$pswdoEnrollment->id.'.docx',
+            sourceHash: 'rev-'.(int) $draft->revision,
+            htmlProvider: fn (): string => view(
+                'pswdo.enrollments.documents.profiling-interview-form',
+                $this->profilingInterviewViewData($pswdoEnrollment, $draft, true),
+            )->render(),
+            user: $request->user(),
+            canEdit: Gate::allows('editDraft', [$pswdoEnrollment, PswdoEnrollmentDocumentType::ProfilingInterviewForm]),
+            backUrl: $viewData['backUrl'],
+            backLabel: 'Back to PSWDO Workspace',
+            downloadPdfUrl: $viewData['downloadUrl'],
+            previewUrl: route('pswdo.enrollments.profiling-interview-draft.preview', $pswdoEnrollment),
+        );
+        if ($editorResponse !== null) {
+            return $editorResponse;
+        }
 
         return view(
             'pswdo.enrollments.documents.profiling-interview-form',
-            $this->profilingInterviewViewData($pswdoEnrollment, $draft, false),
+            $viewData,
         );
     }
 
@@ -238,14 +449,39 @@ class EnrollmentDocumentController extends Controller
         );
     }
 
-    public function previewEndorsementLetterDraft(PswdoEnrollment $pswdoEnrollment): View
-    {
+    public function previewEndorsementLetterDraft(
+        Request $request,
+        PswdoEnrollment $pswdoEnrollment,
+        OnlyOfficeDraftService $onlyOfficeDrafts,
+    ): View|Response {
         Gate::authorize('view', $pswdoEnrollment);
         $draft = $this->documentDraft($pswdoEnrollment, PswdoEnrollmentDocumentType::EndorsementLetter);
+        $viewData = $this->endorsementLetterViewData($pswdoEnrollment, $draft, false);
+
+        $editorResponse = $onlyOfficeDrafts->tryRenderEditorResponse(
+            scope: 'pswdo-endorsement-letter',
+            entityId: $pswdoEnrollment->id,
+            documentTitle: 'Endorsement Letter Draft',
+            filename: 'endorsement-letter-'.$pswdoEnrollment->id.'.docx',
+            sourceHash: 'rev-'.(int) $draft->revision,
+            htmlProvider: fn (): string => view(
+                'pswdo.enrollments.documents.endorsement-letter',
+                $this->endorsementLetterViewData($pswdoEnrollment, $draft, true),
+            )->render(),
+            user: $request->user(),
+            canEdit: Gate::allows('editDraft', [$pswdoEnrollment, PswdoEnrollmentDocumentType::EndorsementLetter]),
+            backUrl: $viewData['backUrl'],
+            backLabel: 'Back to PSWDO Workspace',
+            downloadPdfUrl: $viewData['downloadUrl'],
+            previewUrl: route('pswdo.enrollments.endorsement-letter-draft.preview', $pswdoEnrollment),
+        );
+        if ($editorResponse !== null) {
+            return $editorResponse;
+        }
 
         return view(
             'pswdo.enrollments.documents.endorsement-letter',
-            $this->endorsementLetterViewData($pswdoEnrollment, $draft, false),
+            $viewData,
         );
     }
 

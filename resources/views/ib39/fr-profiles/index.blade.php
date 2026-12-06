@@ -5,33 +5,26 @@
 @push('styles')
 <style>
     .fr-list-page {
-        --navy: #1e1b4b;
-        --border: #e2e8f0;
+        --navy: #002858;
+        --border: #cbd5e1;
     }
     .fr-list-hero {
         align-items: center;
-        background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%) !important;
-        border: 1px solid rgba(255, 255, 255, 0.12) !important;
-        border-radius: 14px !important;
-        color: #fff !important;
+        background: linear-gradient(135deg, #ffffff 0%, #f8fbff 68%, #fffaf0 100%) !important;
+        border: 1.5px solid #cbd5e1 !important;
+        border-left: 4px solid #002858 !important;
+        border-radius: 16px !important;
+        color: #0f172a !important;
         display: flex;
         justify-content: space-between;
         overflow: hidden !important;
-        padding: 1.25rem 1.75rem !important;
+        padding: 1.35rem 1.75rem !important;
         position: relative !important;
-        margin-bottom: 1.25rem !important;
-        box-shadow: 0 8px 24px -4px rgba(30, 27, 75, 0.25) !important;
+        margin-bottom: 1.35rem !important;
+        box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.08) !important;
     }
     .fr-list-hero::after {
-        content: '';
-        position: absolute;
-        right: -30px;
-        bottom: -30px;
-        width: 160px;
-        height: 160px;
-        background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 70%);
-        border-radius: 50%;
-        pointer-events: none;
+        display: none;
     }
     .hero-title-main {
         align-items: center;
@@ -43,51 +36,51 @@
     }
     .module-title-icon {
         align-items: center;
-        background: rgba(255, 255, 255, 0.14);
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        border-radius: 12px;
-        color: #67e8f9;
+        background: #eef4fc;
+        border: 1.5px solid rgba(11, 77, 162, 0.2);
+        border-radius: 14px;
+        color: #002858;
         display: flex;
-        flex: 0 0 50px;
-        font-size: 1.45rem;
-        height: 50px;
+        flex: 0 0 52px;
+        font-size: 1.5rem;
+        height: 52px;
         justify-content: center;
-        width: 50px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        width: 52px;
+        box-shadow: 0 2px 8px rgba(0, 40, 88, 0.08);
     }
     .hero-content {
         position: relative;
         z-index: 1;
     }
     .hero-eyebrow {
-        color: #f59e0b;
-        font-size: 0.6875rem;
+        color: #d98200;
+        font-size: 0.7rem;
         font-weight: 800;
-        letter-spacing: 0.1em;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
         margin-bottom: 0.2rem;
     }
     .fr-list-hero h2 {
-        color: #ffffff !important;
+        color: #0f172a !important;
         font-size: 1.35rem !important;
         font-weight: 800 !important;
-        letter-spacing: -0.01em !important;
+        letter-spacing: -0.02em !important;
         margin-bottom: 0.2rem !important;
         line-height: 1.25 !important;
     }
     .fr-list-hero p {
-        color: #c7d2fe !important;
+        color: #475569 !important;
         font-size: 0.85rem !important;
         margin-bottom: 0 !important;
         font-weight: 500 !important;
     }
     .register-button {
         align-items: center;
-        background: #ffffff !important;
+        background: linear-gradient(135deg, #002858, #0b4da2) !important;
         border: none !important;
-        border-radius: 9px !important;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15) !important;
-        color: #1e1b4b !important;
+        border-radius: 10px !important;
+        box-shadow: 0 4px 12px -4px rgba(0, 40, 88, 0.42) !important;
+        color: #ffffff !important;
         display: inline-flex;
         font-size: 0.84rem !important;
         font-weight: 700 !important;
@@ -96,30 +89,30 @@
         gap: 0.45rem !important;
         position: relative;
         text-decoration: none !important;
-        transition: all 0.2s ease !important;
+        transition: all 0.18s ease !important;
         z-index: 1;
     }
     .register-button i {
-        color: #4338ca !important;
-        font-size: 1.15rem !important;
+        color: #ffffff !important;
+        font-size: 1.12rem !important;
     }
     .register-button:hover {
-        background: #f8fafc !important;
-        color: #1e1b4b !important;
+        filter: brightness(1.07);
+        color: #ffffff !important;
         transform: translateY(-1px);
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2) !important;
+        box-shadow: 0 8px 18px -6px rgba(0, 40, 88, 0.5) !important;
     }
     .list-card {
         background: #ffffff;
-        border: 1px solid var(--border);
+        border: 1.5px solid var(--border);
         border-radius: 16px;
-        box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+        box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.06);
         overflow: hidden;
     }
     .filter-bar {
         align-items: flex-end;
-        background: #fafbfc;
-        border-bottom: 1px solid #e2e8f0;
+        background: #f8fafc;
+        border-bottom: 1px solid #cbd5e1;
         display: flex;
         flex-wrap: wrap;
         gap: 0.85rem;
@@ -132,9 +125,9 @@
         flex: 1 1 260px;
     }
     .filter-field label {
-        color: #64748b;
+        color: #475569;
         display: block;
-        font-size: 0.6875rem;
+        font-size: 0.7rem;
         font-weight: 700;
         margin-bottom: 0.35rem;
         text-transform: uppercase;
@@ -144,16 +137,32 @@
         display: flex;
         gap: 0.5rem;
     }
-    .form-control {
-        border-color: #cbd5e1;
-        border-radius: 10px;
-        font-size: 0.8125rem;
-        padding: 0.55rem 0.85rem;
+    .fr-list-page .form-control {
+        border: 1.5px solid #cbd5e1;
+        border-radius: 9px;
+        font-size: 0.84rem;
+        padding: 0.52rem 0.85rem;
+        min-height: 42px;
         height: auto;
+        color: #0f172a;
+        background: #ffffff;
     }
-    .form-control:focus {
-        border-color: #4338ca;
-        box-shadow: 0 0 0 3px rgba(67, 56, 202, 0.12);
+    .fr-list-page .form-control:focus {
+        border-color: #0b4da2;
+        box-shadow: 0 0 0 3px rgba(11, 77, 162, 0.14);
+        outline: none;
+    }
+    .fr-list-page .btn-outline-primary {
+        background: #ffffff !important;
+        border: 1.5px solid #0b4da2 !important;
+        color: #002858 !important;
+        font-weight: 700;
+        transition: all 0.15s ease;
+    }
+    .fr-list-page .btn-outline-primary:hover {
+        background: linear-gradient(135deg, #002858, #0b4da2) !important;
+        border-color: #002858 !important;
+        color: #ffffff !important;
     }
     .records-table {
         margin: 0;
@@ -184,8 +193,8 @@
         vertical-align: middle;
     }
     .reference {
-        color: #4338ca;
-        font-weight: 700;
+        color: #002858;
+        font-weight: 750;
         font-family: monospace;
         font-size: 0.85rem;
     }
@@ -217,9 +226,9 @@
         border: 1px solid #e2e8f0;
     }
     .badge-new {
-        background: #eef2ff;
-        color: #4338ca;
-        border: 1px solid #c7d2fe;
+        background: #eef4fc;
+        color: #002858;
+        border: 1px solid rgba(11, 77, 162, 0.24);
     }
     .list-footer {
         align-items: center;
@@ -284,9 +293,7 @@
         <div class="hero-title-main">
             <span class="module-title-icon"><i class="mdi mdi-account-group-outline" aria-hidden="true"></i></span>
             <div class="hero-content">
-                <div class="hero-eyebrow">Battalion Registry · 39th Infantry Battalion</div>
-                <h2 class="mb-1">Surfaced FR Profiles</h2>
-                <p class="mb-0">Authorized register of standalone surfaced former rebel records.</p>
+                <h2 class="mb-0">Surfaced FR Profiles</h2>
             </div>
         </div>
         <a href="{{ route('ib39.fr-profiles.create') }}" class="register-button"><i class="mdi mdi-account-plus"></i>Record Surfaced FR</a>
@@ -325,8 +332,8 @@
                 </select>
             </div>
             <div class="filter-actions">
-                <button type="submit" class="btn btn-primary font-weight-bold px-3 py-2 rounded-lg" style="background-color: #4338ca; border-color: #4338ca;">Apply Filters</button>
-                <a href="{{ route('ib39.fr-profiles.index') }}" class="btn btn-light font-weight-bold px-3 py-2 rounded-lg border">Reset Filters</a>
+                <button type="submit" class="btn btn-primary font-weight-bold px-3 py-2" style="background: linear-gradient(135deg, #002858, #0b4da2); border: none; border-radius: 9px; min-height: 42px;">Apply Filters</button>
+                <a href="{{ route('ib39.fr-profiles.index') }}" class="btn btn-light font-weight-bold px-3 py-2 border" style="border-radius: 9px; min-height: 42px; display: inline-flex; align-items: center;">Reset Filters</a>
             </div>
         </form>
 
@@ -335,13 +342,13 @@
                 <caption class="sr-only">Authorized surfaced former rebel profiles</caption>
                 <thead>
                     <tr>
-                        <th>FR Reference Number</th>
+                        <th>Reference</th>
                         <th>Name</th>
-                        <th>FR Category</th>
-                        <th>Area of Surfacing</th>
-                        <th>Date of Surfacing</th>
-                        <th>Firearms Indicator</th>
-                        <th>Overall Case Status</th>
+                        <th>Category</th>
+                        <th>Area</th>
+                        <th>Surfaced Date</th>
+                        <th>Firearms</th>
+                        <th>Status</th>
                         <th>Action</th>
                     </tr>
                 </thead>
@@ -402,7 +409,7 @@
                             <div class="p-3 mb-3 text-start" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px;">
                                 <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
                                     <span class="text-muted small font-weight-bold text-uppercase">Reference Code</span>
-                                    <span class="badge font-monospace" style="background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; font-size: 0.9rem; padding: 0.35rem 0.65rem;">
+                                    <span class="badge font-monospace" style="background: #eef4fc; color: #002858; border: 1px solid rgba(11, 77, 162, 0.24); font-size: 0.9rem; padding: 0.35rem 0.65rem;">
                                         {{ $modalData['reference_number'] }}
                                     </span>
                                 </div>
@@ -433,7 +440,7 @@
 
                         <div class="d-grid gap-2">
                             @if ($modalData && !empty($modalData['show_url']))
-                                <a href="{{ $modalData['show_url'] }}" class="btn btn-primary font-weight-bold py-2" style="background: #4338ca; border-color: #4338ca; border-radius: 10px;">
+                                <a href="{{ $modalData['show_url'] }}" class="btn btn-primary font-weight-bold py-2" style="background: linear-gradient(135deg, #002858, #0b4da2); border: none; border-radius: 10px;">
                                     <i class="mdi mdi-account-card-details-outline me-1"></i> View FR Profile
                                 </a>
                             @endif

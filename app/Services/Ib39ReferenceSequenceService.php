@@ -29,4 +29,13 @@ class Ib39ReferenceSequenceService
 
         return 'FR'.str_pad((string) $number, 3, '0', STR_PAD_LEFT);
     }
+
+    public function previewNextSurfacedFormerRebelReference(): string
+    {
+        $current = (int) (DB::table('ib39_reference_sequences')
+            ->where('sequence_name', Ib39ReferenceSequence::SURFACED_FORMER_REBELS)
+            ->value('current_value') ?? 0);
+
+        return 'FR'.str_pad((string) ($current + 1), 3, '0', STR_PAD_LEFT);
+    }
 }
