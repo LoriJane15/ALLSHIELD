@@ -404,8 +404,229 @@
         font-weight: 700;
         margin-top: 0.65rem;
     }
+    .selected-photo-feedback.is-uploading {
+        color: #0b4da2;
+    }
+    .selected-photo-feedback.is-error {
+        color: #dc2626;
+    }
     .selected-photo-feedback i {
         font-size: 1rem;
+    }
+
+    /* Photo Crop & Resize Modal */
+    .photo-crop-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.68);
+        backdrop-filter: blur(4px);
+        z-index: 1060;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+    }
+    .photo-crop-modal-backdrop.is-open {
+        display: flex;
+    }
+    .photo-crop-modal {
+        background: #ffffff;
+        border-radius: 16px;
+        width: 100%;
+        max-width: 540px;
+        max-height: 92vh;
+        overflow-y: auto;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+        border: 1px solid #e2e8f0;
+    }
+    .photo-crop-modal-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 1.1rem 1.35rem;
+        border-bottom: 1px solid #e2e8f0;
+        background: #f8fafc;
+        border-radius: 16px 16px 0 0;
+    }
+    .photo-crop-modal-title {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 800;
+        color: #002858;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+    .photo-crop-modal-subtitle {
+        margin: 0.2rem 0 0;
+        font-size: 0.76rem;
+        color: #64748b;
+    }
+    .photo-crop-close-btn {
+        background: transparent;
+        border: 0;
+        color: #64748b;
+        font-size: 1.35rem;
+        line-height: 1;
+        padding: 0.15rem 0.35rem;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+    .photo-crop-close-btn:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+    }
+    .photo-crop-modal-body {
+        padding: 1.15rem 1.35rem;
+    }
+    .photo-crop-stage {
+        background: #0f172a;
+        border-radius: 12px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        margin-bottom: 1rem;
+        border: 1px solid #1e293b;
+    }
+    .photo-crop-stage.is-dragging {
+        cursor: grabbing;
+    }
+    .photo-crop-stage canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-width: 460px;
+    }
+    .photo-crop-control-row {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.85rem;
+    }
+    .photo-crop-control-label {
+        font-size: 0.72rem;
+        font-weight: 750;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #475569;
+        min-width: 58px;
+    }
+    .photo-crop-zoom-slider {
+        flex: 1;
+        min-width: 120px;
+        accent-color: #0b4da2;
+        cursor: pointer;
+    }
+    .photo-crop-mini-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        color: #334155;
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 0.32rem 0.6rem;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .photo-crop-mini-btn:hover {
+        background: #eef4fc;
+        border-color: #0b4da2;
+        color: #002858;
+    }
+    .photo-crop-mini-btn.is-active {
+        background: #002858;
+        border-color: #002858;
+        color: #ffffff;
+    }
+    .photo-crop-meta-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 0.6rem 0.85rem;
+    }
+    .photo-crop-resize-select {
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+        padding: 0.28rem 0.55rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #1e293b;
+        background: #ffffff;
+    }
+    .photo-crop-dimensions {
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #475569;
+    }
+    .photo-crop-error {
+        display: none;
+        align-items: center;
+        gap: 0.45rem;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #b91c1c;
+        border-radius: 9px;
+        padding: 0.55rem 0.8rem;
+        font-size: 0.78rem;
+        font-weight: 650;
+        margin-top: 0.85rem;
+    }
+    .photo-crop-modal-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.65rem;
+        padding: 0.95rem 1.35rem;
+        border-top: 1px solid #e2e8f0;
+        background: #f8fafc;
+        border-radius: 0 0 16px 16px;
+    }
+    .photo-crop-btn-cancel {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        color: #475569;
+        font-size: 0.82rem;
+        font-weight: 700;
+        padding: 0.55rem 1.05rem;
+        border-radius: 9px;
+        cursor: pointer;
+    }
+    .photo-crop-btn-cancel:hover {
+        background: #f1f5f9;
+        color: #0f172a;
+    }
+    .photo-crop-btn-confirm {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        background: linear-gradient(135deg, #002858 0%, #0b4da2 100%);
+        border: 0;
+        color: #ffffff;
+        font-size: 0.82rem;
+        font-weight: 700;
+        padding: 0.58rem 1.2rem;
+        border-radius: 9px;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(0, 40, 88, 0.25);
+    }
+    .photo-crop-btn-confirm:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
     }
 
     .repeat-table-wrapper {
@@ -1308,6 +1529,70 @@
         @include('components.processing-workspace.sidebar', ['sidebarId' => 'cdr', 'comments' => $cdr->comments, 'events' => $workspaceEvents, 'commentAction' => route('cdr.comments.store', $cdr), 'canComment' => Gate::allows('comment', $cdr)])
     </div>
 </div>
+
+@unless(($viewerPreview ?? false) || $readOnly)
+<div id="photoCropModalBackdrop" class="photo-crop-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="photoCropModalTitle" aria-hidden="true">
+    <div class="photo-crop-modal">
+        <div class="photo-crop-modal-header">
+            <div>
+                <h2 id="photoCropModalTitle" class="photo-crop-modal-title">
+                    <i class="mdi mdi-crop"></i>
+                    <span>Crop &amp; Resize Photograph</span>
+                </h2>
+                <p class="photo-crop-modal-subtitle">Drag to reposition and adjust zoom or size before uploading.</p>
+            </div>
+            <button type="button" class="photo-crop-close-btn" id="btnClosePhotoCrop" aria-label="Close crop dialog">&times;</button>
+        </div>
+        <div class="photo-crop-modal-body">
+            <div class="photo-crop-stage" id="photoCropStage">
+                <canvas id="photoCropCanvas" width="460" height="340"></canvas>
+            </div>
+
+            <div class="photo-crop-control-row">
+                <span class="photo-crop-control-label">Zoom</span>
+                <button type="button" class="photo-crop-mini-btn" id="btnCropZoomOut" title="Zoom out" aria-label="Zoom out"><i class="mdi mdi-minus"></i></button>
+                <input type="range" id="photoCropZoom" class="photo-crop-zoom-slider" min="1" max="3" step="0.01" value="1" aria-label="Zoom level">
+                <button type="button" class="photo-crop-mini-btn" id="btnCropZoomIn" title="Zoom in" aria-label="Zoom in"><i class="mdi mdi-plus"></i></button>
+                <span id="photoCropZoomLabel" style="font-size: 0.75rem; font-weight: 700; color: #334155; min-width: 40px; text-align: right;">100%</span>
+                <button type="button" class="photo-crop-mini-btn" id="btnCropRotate" title="Rotate 90 degrees"><i class="mdi mdi-rotate-right"></i> Rotate</button>
+                <button type="button" class="photo-crop-mini-btn" id="btnCropReset" title="Reset crop"><i class="mdi mdi-refresh"></i> Reset</button>
+            </div>
+
+            <div class="photo-crop-control-row">
+                <span class="photo-crop-control-label">Aspect</span>
+                <button type="button" class="photo-crop-mini-btn is-active" data-crop-aspect="5:6">5:6 CDR ID</button>
+                <button type="button" class="photo-crop-mini-btn" data-crop-aspect="1:1">1:1 Square</button>
+                <button type="button" class="photo-crop-mini-btn" data-crop-aspect="3:4">3:4 Portrait</button>
+                <button type="button" class="photo-crop-mini-btn" data-crop-aspect="original">Original</button>
+            </div>
+
+            <div class="photo-crop-meta-row">
+                <div class="d-flex align-items-center gap-2">
+                    <label for="photoCropSize" class="photo-crop-control-label mb-0" style="min-width: auto;">Resize</label>
+                    <select id="photoCropSize" class="photo-crop-resize-select">
+                        <option value="400">Compact (400 px)</option>
+                        <option value="600" selected>Standard (600 px)</option>
+                        <option value="900">High (900 px)</option>
+                    </select>
+                </div>
+                <span id="photoCropDimensions" class="photo-crop-dimensions">500 &times; 600 px</span>
+            </div>
+
+            <div id="photoCropError" class="photo-crop-error" role="alert">
+                <i class="mdi mdi-alert-circle"></i>
+                <span id="photoCropErrorText"></span>
+            </div>
+        </div>
+        <div class="photo-crop-modal-footer">
+            <button type="button" class="photo-crop-btn-cancel" id="btnCancelPhotoCrop">Cancel</button>
+            <button type="button" class="photo-crop-btn-confirm" id="btnConfirmPhotoCrop">
+                <i class="mdi mdi-cloud-upload-outline"></i>
+                <span>Crop &amp; Upload Photo</span>
+            </button>
+        </div>
+    </div>
+</div>
+@endunless
 @endsection
 
 @push('scripts')
@@ -1536,45 +1821,623 @@ document.querySelectorAll('[data-format]').forEach(function(b){
     };
 });
 
-function persistSelectedPhoto(input) {
-    if (input.files && input.files[0]) {
-        var file = input.files[0];
-        var sizeKb = Math.round(file.size / 1024);
-        var feedback = document.getElementById('photoSelectionFeedback');
-        var filenameSpan = document.getElementById('photoSelectionFilename');
-        var chooseText = document.getElementById('btnChoosePhotoText');
-        var placeholder = document.getElementById('frPhotoPlaceholder');
-        var img = document.getElementById('frPhotoImg');
-        var box = document.getElementById('frPhotoBox');
+var photoCropper = (function() {
+    var backdrop = document.getElementById('photoCropModalBackdrop');
+    var stage = document.getElementById('photoCropStage');
+    var canvas = document.getElementById('photoCropCanvas');
+    var zoomSlider = document.getElementById('photoCropZoom');
+    var zoomLabel = document.getElementById('photoCropZoomLabel');
+    var sizeSelect = document.getElementById('photoCropSize');
+    var dimensionsLabel = document.getElementById('photoCropDimensions');
+    var errorBox = document.getElementById('photoCropError');
+    var errorText = document.getElementById('photoCropErrorText');
+    var btnClose = document.getElementById('btnClosePhotoCrop');
+    var btnCancel = document.getElementById('btnCancelPhotoCrop');
+    var btnConfirm = document.getElementById('btnConfirmPhotoCrop');
+    var btnZoomIn = document.getElementById('btnCropZoomIn');
+    var btnZoomOut = document.getElementById('btnCropZoomOut');
+    var btnRotate = document.getElementById('btnCropRotate');
+    var btnReset = document.getElementById('btnCropReset');
+    var aspectButtons = backdrop ? backdrop.querySelectorAll('[data-crop-aspect]') : [];
 
-        if (filenameSpan) filenameSpan.textContent = file.name + ' (' + sizeKb + ' KB) uploading...';
-        if (feedback) feedback.style.display = 'inline-flex';
-        if (chooseText) chooseText.textContent = 'Change selected photo...';
+    var STAGE_W = 460;
+    var STAGE_H = 340;
+    var STAGE_PAD = 22;
 
-        if (img) {
-            img.src = URL.createObjectURL(file);
-            img.classList.remove('d-none');
-            if (placeholder) placeholder.classList.add('d-none');
-            if (box) box.classList.add('has-photo');
+    var state = {
+        input: null,
+        file: null,
+        sourceUrl: null,
+        image: null,
+        aspectKey: '5:6',
+        targetSize: 600,
+        zoom: 1,
+        rotation: 0,
+        offsetX: 0,
+        offsetY: 0,
+        dragging: false,
+        dragStartX: 0,
+        dragStartY: 0,
+        dragOriginX: 0,
+        dragOriginY: 0,
+        uploading: false
+    };
+
+    function getRotatedDimensions() {
+        if (!state.image) return { w: 1, h: 1 };
+        var swapped = (state.rotation % 180) !== 0;
+        return {
+            w: swapped ? state.image.naturalHeight : state.image.naturalWidth,
+            h: swapped ? state.image.naturalWidth : state.image.naturalHeight
+        };
+    }
+
+    function getAspectRatio() {
+        if (state.aspectKey === '1:1') return 1;
+        if (state.aspectKey === '3:4') return 3 / 4;
+        if (state.aspectKey === 'original') {
+            var dims = getRotatedDimensions();
+            return dims.w / dims.h;
+        }
+        return 5 / 6;
+    }
+
+    function getCropBox() {
+        var aspect = getAspectRatio();
+        var maxW = STAGE_W - STAGE_PAD * 2;
+        var maxH = STAGE_H - STAGE_PAD * 2;
+        var cropW, cropH;
+        if (maxW / maxH > aspect) {
+            cropH = maxH;
+            cropW = Math.round(cropH * aspect);
+        } else {
+            cropW = maxW;
+            cropH = Math.round(cropW / aspect);
+        }
+        return {
+            x: (STAGE_W - cropW) / 2,
+            y: (STAGE_H - cropH) / 2,
+            w: cropW,
+            h: cropH
+        };
+    }
+
+    function getOutputDimensions() {
+        var aspect = getAspectRatio();
+        var maxSide = parseInt(state.targetSize, 10) || 600;
+        var outW, outH;
+        if (aspect >= 1) {
+            outW = maxSide;
+            outH = Math.max(1, Math.round(maxSide / aspect));
+        } else {
+            outH = maxSide;
+            outW = Math.max(1, Math.round(maxSide * aspect));
+        }
+        return { w: outW, h: outH };
+    }
+
+    function getScale(cropBox) {
+        var dims = getRotatedDimensions();
+        var baseScale = Math.max(cropBox.w / dims.w, cropBox.h / dims.h);
+        return baseScale * state.zoom;
+    }
+
+    function clampOffsets(cropBox, scale) {
+        var dims = getRotatedDimensions();
+        var dispW = dims.w * scale;
+        var dispH = dims.h * scale;
+        var maxX = Math.max(0, (dispW - cropBox.w) / 2);
+        var maxY = Math.max(0, (dispH - cropBox.h) / 2);
+        state.offsetX = Math.max(-maxX, Math.min(maxX, state.offsetX));
+        state.offsetY = Math.max(-maxY, Math.min(maxY, state.offsetY));
+    }
+
+    function showCropError(message) {
+        if (!errorBox || !errorText) return;
+        if (!message) {
+            errorBox.style.display = 'none';
+            errorText.textContent = '';
+            return;
+        }
+        errorText.textContent = message;
+        errorBox.style.display = 'flex';
+    }
+
+    function render() {
+        if (!canvas || !state.image) return;
+        var dpr = window.devicePixelRatio || 1;
+        if (canvas.width !== STAGE_W * dpr || canvas.height !== STAGE_H * dpr) {
+            canvas.width = STAGE_W * dpr;
+            canvas.height = STAGE_H * dpr;
         }
 
-        if (input.form) {
-            if (typeof input.form.requestSubmit === 'function') {
-                input.form.requestSubmit();
-            } else {
-                input.form.submit();
-            }
+        var ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+
+        var crop = getCropBox();
+        var scale = getScale(crop);
+        clampOffsets(crop, scale);
+
+        ctx.save();
+        ctx.translate(STAGE_W / 2 + state.offsetX, STAGE_H / 2 + state.offsetY);
+        ctx.rotate((state.rotation * Math.PI) / 180);
+        ctx.scale(scale, scale);
+        ctx.drawImage(state.image, -state.image.naturalWidth / 2, -state.image.naturalHeight / 2);
+        ctx.restore();
+
+        // Darkened mask outside crop frame
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.62)';
+        ctx.fillRect(0, 0, STAGE_W, crop.y);
+        ctx.fillRect(0, crop.y + crop.h, STAGE_W, STAGE_H - (crop.y + crop.h));
+        ctx.fillRect(0, crop.y, crop.x, crop.h);
+        ctx.fillRect(crop.x + crop.w, crop.y, STAGE_W - (crop.x + crop.w), crop.h);
+
+        // Rule-of-thirds guides
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(crop.x + crop.w / 3, crop.y);
+        ctx.lineTo(crop.x + crop.w / 3, crop.y + crop.h);
+        ctx.moveTo(crop.x + (crop.w * 2) / 3, crop.y);
+        ctx.lineTo(crop.x + (crop.w * 2) / 3, crop.y + crop.h);
+        ctx.moveTo(crop.x, crop.y + crop.h / 3);
+        ctx.lineTo(crop.x + crop.w, crop.y + crop.h / 3);
+        ctx.moveTo(crop.x, crop.y + (crop.h * 2) / 3);
+        ctx.lineTo(crop.x + crop.w, crop.y + (crop.h * 2) / 3);
+        ctx.stroke();
+
+        // Crop frame border
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(crop.x, crop.y, crop.w, crop.h);
+
+        // Corner accents
+        var corner = 14;
+        ctx.strokeStyle = '#60a5fa';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        // Top-left
+        ctx.moveTo(crop.x, crop.y + corner); ctx.lineTo(crop.x, crop.y); ctx.lineTo(crop.x + corner, crop.y);
+        // Top-right
+        ctx.moveTo(crop.x + crop.w - corner, crop.y); ctx.lineTo(crop.x + crop.w, crop.y); ctx.lineTo(crop.x + crop.w, crop.y + corner);
+        // Bottom-left
+        ctx.moveTo(crop.x, crop.y + crop.h - corner); ctx.lineTo(crop.x, crop.y + crop.h); ctx.lineTo(crop.x + corner, crop.y + crop.h);
+        // Bottom-right
+        ctx.moveTo(crop.x + crop.w - corner, crop.y + crop.h); ctx.lineTo(crop.x + crop.w, crop.y + crop.h); ctx.lineTo(crop.x + crop.w, crop.y + crop.h - corner);
+        ctx.stroke();
+
+        ctx.restore();
+
+        if (zoomSlider) zoomSlider.value = String(state.zoom);
+        if (zoomLabel) zoomLabel.textContent = Math.round(state.zoom * 100) + '%';
+        if (dimensionsLabel) {
+            var out = getOutputDimensions();
+            var fmt = (state.file && state.file.type === 'image/png') ? 'PNG' : 'JPEG';
+            dimensionsLabel.textContent = out.w + ' \u00d7 ' + out.h + ' px \u00b7 ' + fmt;
         }
     }
+
+    function setZoom(nextZoom) {
+        state.zoom = Math.max(1, Math.min(3, Math.round(nextZoom * 100) / 100));
+        render();
+    }
+
+    function resetTransform() {
+        state.zoom = 1;
+        state.rotation = 0;
+        state.offsetX = 0;
+        state.offsetY = 0;
+        render();
+    }
+
+    function close(clearInput) {
+        if (!backdrop) return;
+        backdrop.classList.remove('is-open');
+        backdrop.setAttribute('aria-hidden', 'true');
+        showCropError('');
+        if (state.sourceUrl) {
+            URL.revokeObjectURL(state.sourceUrl);
+            state.sourceUrl = null;
+        }
+        if (clearInput && state.input) {
+            state.input.value = '';
+        }
+        state.image = null;
+        state.file = null;
+        state.uploading = false;
+        if (btnConfirm) {
+            btnConfirm.disabled = false;
+            btnConfirm.innerHTML = '<i class="mdi mdi-cloud-upload-outline"></i><span>Crop &amp; Upload Photo</span>';
+        }
+        if (btnCancel) btnCancel.disabled = false;
+    }
+
+    function exportCroppedFile() {
+        return new Promise(function(resolve, reject) {
+            if (!state.image || !state.file) {
+                reject(new Error('No image loaded for cropping.'));
+                return;
+            }
+            var crop = getCropBox();
+            var scale = getScale(crop);
+            clampOffsets(crop, scale);
+            var out = getOutputDimensions();
+            var exportRatio = out.w / crop.w;
+
+            var outCanvas = document.createElement('canvas');
+            outCanvas.width = out.w;
+            outCanvas.height = out.h;
+            var octx = outCanvas.getContext('2d');
+
+            octx.fillStyle = '#ffffff';
+            octx.fillRect(0, 0, out.w, out.h);
+            octx.translate(out.w / 2 + state.offsetX * exportRatio, out.h / 2 + state.offsetY * exportRatio);
+            octx.rotate((state.rotation * Math.PI) / 180);
+            octx.scale(scale * exportRatio, scale * exportRatio);
+            octx.drawImage(state.image, -state.image.naturalWidth / 2, -state.image.naturalHeight / 2);
+
+            var preferredMime = state.file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+            var baseName = (state.file.name || 'fr-photo').replace(/\.[^.]+$/, '');
+
+            function finalizeBlob(blob, mime) {
+                if (!blob) {
+                    reject(new Error('Could not generate cropped image.'));
+                    return;
+                }
+                var ext = mime === 'image/png' ? '.png' : '.jpg';
+                resolve(new File([blob], baseName + ext, { type: mime }));
+            }
+
+            outCanvas.toBlob(function(blob) {
+                // Keep output safely within 5 MB server limit if PNG is unexpectedly large
+                if (preferredMime === 'image/png' && blob && blob.size > 4.8 * 1024 * 1024) {
+                    outCanvas.toBlob(function(jpegBlob) {
+                        finalizeBlob(jpegBlob, 'image/jpeg');
+                    }, 'image/jpeg', 0.92);
+                    return;
+                }
+                finalizeBlob(blob, preferredMime);
+            }, preferredMime, preferredMime === 'image/jpeg' ? 0.92 : undefined);
+        });
+    }
+
+    function open(input, file) {
+        if (!backdrop || !canvas) {
+            uploadPreparedPhoto(file, input);
+            return;
+        }
+        state.input = input;
+        state.file = file;
+        state.zoom = 1;
+        state.rotation = 0;
+        state.offsetX = 0;
+        state.offsetY = 0;
+        state.uploading = false;
+        showCropError('');
+
+        if (state.sourceUrl) {
+            URL.revokeObjectURL(state.sourceUrl);
+        }
+        state.sourceUrl = URL.createObjectURL(file);
+
+        var loadedImg = new Image();
+        loadedImg.onload = function() {
+            state.image = loadedImg;
+            backdrop.classList.add('is-open');
+            backdrop.setAttribute('aria-hidden', 'false');
+            render();
+        };
+        loadedImg.onerror = function() {
+            URL.revokeObjectURL(state.sourceUrl);
+            state.sourceUrl = null;
+            if (input) input.value = '';
+            showInlinePhotoError('The selected file could not be read as a valid image.');
+        };
+        loadedImg.src = state.sourceUrl;
+    }
+
+    if (stage && canvas) {
+        stage.addEventListener('pointerdown', function(e) {
+            if (!state.image || state.uploading) return;
+            state.dragging = true;
+            state.dragStartX = e.clientX;
+            state.dragStartY = e.clientY;
+            state.dragOriginX = state.offsetX;
+            state.dragOriginY = state.offsetY;
+            stage.classList.add('is-dragging');
+            if (typeof stage.setPointerCapture === 'function') {
+                stage.setPointerCapture(e.pointerId);
+            }
+        });
+
+        stage.addEventListener('pointermove', function(e) {
+            if (!state.dragging) return;
+            var rect = canvas.getBoundingClientRect();
+            var ratioX = rect.width ? (STAGE_W / rect.width) : 1;
+            var ratioY = rect.height ? (STAGE_H / rect.height) : 1;
+            state.offsetX = state.dragOriginX + (e.clientX - state.dragStartX) * ratioX;
+            state.offsetY = state.dragOriginY + (e.clientY - state.dragStartY) * ratioY;
+            render();
+        });
+
+        var endDrag = function() {
+            if (!state.dragging) return;
+            state.dragging = false;
+            stage.classList.remove('is-dragging');
+        };
+        stage.addEventListener('pointerup', endDrag);
+        stage.addEventListener('pointercancel', endDrag);
+
+        stage.addEventListener('wheel', function(e) {
+            if (!state.image || state.uploading) return;
+            e.preventDefault();
+            var delta = e.deltaY < 0 ? 0.1 : -0.1;
+            setZoom(state.zoom + delta);
+        }, { passive: false });
+    }
+
+    if (zoomSlider) {
+        zoomSlider.addEventListener('input', function() {
+            setZoom(parseFloat(zoomSlider.value));
+        });
+    }
+    if (btnZoomIn) {
+        btnZoomIn.addEventListener('click', function() { setZoom(state.zoom + 0.15); });
+    }
+    if (btnZoomOut) {
+        btnZoomOut.addEventListener('click', function() { setZoom(state.zoom - 0.15); });
+    }
+    if (btnRotate) {
+        btnRotate.addEventListener('click', function() {
+            state.rotation = (state.rotation + 90) % 360;
+            state.offsetX = 0;
+            state.offsetY = 0;
+            render();
+        });
+    }
+    if (btnReset) {
+        btnReset.addEventListener('click', resetTransform);
+    }
+
+    aspectButtons.forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            state.aspectKey = btn.getAttribute('data-crop-aspect') || '5:6';
+            aspectButtons.forEach(function(b) { b.classList.toggle('is-active', b === btn); });
+            state.offsetX = 0;
+            state.offsetY = 0;
+            render();
+        });
+    });
+
+    if (sizeSelect) {
+        sizeSelect.addEventListener('change', function() {
+            state.targetSize = parseInt(sizeSelect.value, 10) || 600;
+            render();
+        });
+    }
+
+    if (btnClose) btnClose.addEventListener('click', function() { if (!state.uploading) close(true); });
+    if (btnCancel) btnCancel.addEventListener('click', function() { if (!state.uploading) close(true); });
+    if (backdrop) {
+        backdrop.addEventListener('click', function(e) {
+            if (e.target === backdrop && !state.uploading) close(true);
+        });
+    }
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && backdrop && backdrop.classList.contains('is-open') && !state.uploading) {
+            close(true);
+        }
+    });
+
+    if (btnConfirm) {
+        btnConfirm.addEventListener('click', function() {
+            if (state.uploading) return;
+            state.uploading = true;
+            showCropError('');
+            btnConfirm.disabled = true;
+            btnConfirm.innerHTML = '<i class="mdi mdi-loading spin-icon"></i><span>Uploading...</span>';
+            if (btnCancel) btnCancel.disabled = true;
+
+            var targetInput = state.input;
+            exportCroppedFile()
+                .then(function(croppedFile) {
+                    return uploadPreparedPhoto(croppedFile, targetInput);
+                })
+                .then(function(data) {
+                    close(true);
+                    showPhotoUploadSuccessAlert(data && data.message ? data.message : 'Photograph successfully uploaded.');
+                })
+                .catch(function(err) {
+                    state.uploading = false;
+                    btnConfirm.disabled = false;
+                    btnConfirm.innerHTML = '<i class="mdi mdi-cloud-upload-outline"></i><span>Crop &amp; Upload Photo</span>';
+                    if (btnCancel) btnCancel.disabled = false;
+                    showCropError((err && err.message) ? err.message : 'Failed to upload photograph. Please try again.');
+                });
+        });
+    }
+
+    return { open: open, close: close };
+})();
+
+function showInlinePhotoError(message) {
+    var feedback = document.getElementById('photoSelectionFeedback');
+    var feedbackIcon = feedback ? feedback.querySelector('i') : null;
+    var filenameSpan = document.getElementById('photoSelectionFilename');
+    if (feedback) {
+        feedback.classList.remove('is-uploading');
+        feedback.classList.add('is-error');
+        feedback.style.display = 'inline-flex';
+    }
+    if (feedbackIcon) feedbackIcon.className = 'mdi mdi-alert-circle';
+    if (filenameSpan) filenameSpan.textContent = message;
+}
+
+function showPhotoUploadSuccessAlert(message) {
+    if (typeof window.swal === 'function') {
+        window.swal({
+            title: 'Photo Uploaded!',
+            text: message || 'CDR photograph has been successfully uploaded.',
+            icon: 'success',
+            button: {
+                text: 'OK',
+                className: 'btn btn-primary'
+            },
+            timer: 3000
+        });
+    }
+}
+
+function uploadPreparedPhoto(file, input) {
+    var sizeKb = Math.max(1, Math.round(file.size / 1024));
+    var feedback = document.getElementById('photoSelectionFeedback');
+    var feedbackIcon = feedback ? feedback.querySelector('i') : null;
+    var filenameSpan = document.getElementById('photoSelectionFilename');
+    var chooseText = document.getElementById('btnChoosePhotoText');
+    var placeholder = document.getElementById('frPhotoPlaceholder');
+    var img = document.getElementById('frPhotoImg');
+    var box = document.getElementById('frPhotoBox');
+    var photoForm = (input && input.form) || document.getElementById('fr-photo-upload');
+
+    var previousSrc = img ? img.getAttribute('src') : null;
+    var hadPhoto = box ? box.classList.contains('has-photo') : false;
+    var previousChooseText = chooseText ? chooseText.textContent : '';
+    var objectUrl = URL.createObjectURL(file);
+
+    if (feedback) {
+        feedback.classList.remove('is-error');
+        feedback.classList.add('is-uploading');
+        feedback.style.display = 'inline-flex';
+    }
+    if (feedbackIcon) feedbackIcon.className = 'mdi mdi-loading spin-icon';
+    if (filenameSpan) filenameSpan.textContent = file.name + ' (' + sizeKb + ' KB) uploading...';
+
+    if (img) {
+        img.src = objectUrl;
+        img.classList.remove('d-none');
+        if (placeholder) placeholder.classList.add('d-none');
+        if (box) box.classList.add('has-photo');
+    }
+
+    if (!photoForm) {
+        URL.revokeObjectURL(objectUrl);
+        return Promise.reject(new Error('Photo upload form is unavailable.'));
+    }
+
+    var formData = new FormData(photoForm);
+    formData.set('photo', file);
+    if (!formData.has('photo_type')) {
+        formData.set('photo_type', 'fr_photo');
+    }
+    var tokenInput = photoForm.querySelector('input[name="_token"]');
+    var token = tokenInput ? tokenInput.value : '';
+
+    if (input) input.disabled = true;
+
+    return fetch(photoForm.action, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': token
+        }
+    })
+    .then(function(res) {
+        return res.json().catch(function() { return {}; }).then(function(data) {
+            if (!res.ok) {
+                var errorMsg = (data.errors && data.errors.photo && data.errors.photo[0])
+                    || (data.errors && data.errors.photo_type && data.errors.photo_type[0])
+                    || data.message
+                    || 'Failed to upload photograph. Please try again.';
+                throw new Error(errorMsg);
+            }
+            return data;
+        });
+    })
+    .then(function(data) {
+        if (img && data.preview_url) {
+            var serverImg = new Image();
+            serverImg.onload = function() {
+                img.src = data.preview_url;
+                URL.revokeObjectURL(objectUrl);
+            };
+            serverImg.onerror = function() {
+                URL.revokeObjectURL(objectUrl);
+            };
+            serverImg.src = data.preview_url;
+        } else {
+            URL.revokeObjectURL(objectUrl);
+        }
+
+        if (box && !box.querySelector('.photo-badge-overlay')) {
+            var badge = document.createElement('span');
+            badge.className = 'photo-badge-overlay';
+            badge.innerHTML = '<i class="mdi mdi-check"></i> Current Photo';
+            box.appendChild(badge);
+        }
+
+        if (chooseText) chooseText.textContent = 'Choose Replacement Image...';
+        if (feedback) {
+            feedback.classList.remove('is-uploading', 'is-error');
+            feedback.style.display = 'inline-flex';
+        }
+        if (feedbackIcon) feedbackIcon.className = 'mdi mdi-check-circle';
+        if (filenameSpan) filenameSpan.textContent = file.name + ' (' + sizeKb + ' KB) successfully uploaded';
+
+        return data;
+    })
+    .catch(function(err) {
+        URL.revokeObjectURL(objectUrl);
+        if (img) {
+            if (hadPhoto && previousSrc) {
+                img.src = previousSrc;
+            } else {
+                img.removeAttribute('src');
+                img.classList.add('d-none');
+                if (placeholder) placeholder.classList.remove('d-none');
+                if (box) box.classList.remove('has-photo');
+            }
+        }
+        if (chooseText) chooseText.textContent = previousChooseText;
+        showInlinePhotoError((err && err.message) ? err.message : 'Failed to upload photograph.');
+        throw err;
+    })
+    .finally(function() {
+        if (input) {
+            input.disabled = false;
+            input.value = '';
+        }
+    });
+}
+
+function persistSelectedPhoto(input) {
+    if (!(input.files && input.files[0])) return;
+
+    var file = input.files[0];
+    if (file.type && file.type !== 'image/jpeg' && file.type !== 'image/png') {
+        showInlinePhotoError('Please select a JPEG or PNG image.');
+        input.value = '';
+        return;
+    }
+
+    photoCropper.open(input, file);
 }
 
 /* ==========================================================================
    Auto-Save Draft Engine (Local Storage + Asynchronous Background Sync)
    ========================================================================== */
+var isSubmitting = false;
 @if($readOnly)
 function scheduleAutoSave() {}
+function flushDraftBeforeNavigation() { return Promise.resolve(); }
 @else
 var draftForm = document.getElementById('cdrDraftForm');
+var frPhotoForm = document.getElementById('fr-photo-upload');
 var isReadOnlyWorkspace = draftForm && draftForm.dataset.readOnly === 'true';
 if (isReadOnlyWorkspace) {
     draftForm.querySelectorAll('input, select, textarea, button').forEach(function(control) {
@@ -1584,6 +2447,8 @@ if (isReadOnlyWorkspace) {
 var autoSaveTimer = null;
 var isFormDirty = false;
 var isAutoSaving = false;
+var dirtyVersion = 0;
+var activeAutoSavePromise = null;
 var cdrStorageKey = 'shield_cdr_backup_{{ $cdr->id }}';
 
 var autoSaveIndicator = document.getElementById('autoSaveIndicator');
@@ -1628,8 +2493,9 @@ function saveToLocalStorage() {
 }
 
 function performAutoSave() {
-    if (!isFormDirty || isAutoSaving || !draftForm) return;
+    if (!isFormDirty || isAutoSaving || !draftForm) return activeAutoSavePromise || Promise.resolve();
     isAutoSaving = true;
+    var saveVersion = dirtyVersion;
     setAutoSaveStatus('saving');
     saveToLocalStorage();
 
@@ -1637,7 +2503,7 @@ function performAutoSave() {
     var tokenInput = draftForm.querySelector('input[name="_token"]');
     var token = tokenInput ? tokenInput.value : '';
 
-    fetch(draftForm.action, {
+    activeAutoSavePromise = fetch(draftForm.action, {
         method: 'POST',
         body: formData,
         headers: {
@@ -1651,21 +2517,38 @@ function performAutoSave() {
         return res.json();
     })
     .then(function(data) {
-        isFormDirty = false;
-        isAutoSaving = false;
-        var timeLabel = data.formatted_time || new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-        setAutoSaveStatus('saved', 'Auto-saved at ' + timeLabel);
-        try {
-            localStorage.removeItem(cdrStorageKey);
-        } catch(e) {}
+        if (dirtyVersion === saveVersion) {
+            isFormDirty = false;
+            var timeLabel = data.formatted_time || new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            setAutoSaveStatus('saved', 'Auto-saved at ' + timeLabel);
+            try {
+                localStorage.removeItem(cdrStorageKey);
+            } catch(e) {}
+        }
     })
     .catch(function() {
-        isAutoSaving = false;
         setAutoSaveStatus('local', 'Saved to browser cache');
+    })
+    .finally(function() {
+        isAutoSaving = false;
+        activeAutoSavePromise = null;
+    });
+
+    return activeAutoSavePromise;
+}
+
+function flushDraftBeforeNavigation() {
+    clearTimeout(autoSaveTimer);
+    var pending = activeAutoSavePromise ? activeAutoSavePromise : Promise.resolve();
+    return pending.then(function() {
+        if (isFormDirty) {
+            return performAutoSave();
+        }
     });
 }
 
 function scheduleAutoSave(delay) {
+    dirtyVersion += 1;
     isFormDirty = true;
     setAutoSaveStatus('unsaved');
     saveToLocalStorage();
@@ -1674,20 +2557,30 @@ function scheduleAutoSave(delay) {
 }
 
 if (draftForm && !isReadOnlyWorkspace) {
-    draftForm.addEventListener('input', function() {
+    draftForm.addEventListener('input', function(e) {
+        if (e.target && e.target.form && e.target.form !== draftForm) return;
         scheduleAutoSave(2000);
     });
 
-    draftForm.addEventListener('change', function() {
+    draftForm.addEventListener('change', function(e) {
+        if (e.target && e.target.form && e.target.form !== draftForm) return;
         scheduleAutoSave(1000);
     });
 
     draftForm.addEventListener('submit', function() {
+        isSubmitting = true;
         isFormDirty = false;
         clearTimeout(autoSaveTimer);
         try {
             localStorage.removeItem(cdrStorageKey);
         } catch(e) {}
+    });
+}
+
+if (frPhotoForm) {
+    frPhotoForm.addEventListener('submit', function() {
+        isSubmitting = true;
+        clearTimeout(autoSaveTimer);
     });
 }
 
@@ -1700,7 +2593,7 @@ setInterval(function() {
 
 // Warn if accidentally navigating away or refreshing with unsaved changes
 window.addEventListener('beforeunload', function(e) {
-    if (isFormDirty) {
+    if (isFormDirty && !isSubmitting) {
         saveToLocalStorage();
         e.preventDefault();
         e.returnValue = 'You have unsaved changes in your CDR draft.';

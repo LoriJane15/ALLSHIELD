@@ -319,6 +319,32 @@ class Ib39CdrEditorTest extends TestCase
         $this->assertDatabaseCount('ib39_cdr_final_documents', 0);
     }
 
+    public function test_photo_upload_returns_json_for_ajax_requests(): void
+    {
+        Storage::fake('local');
+        $cdr = $this->record->cdrProcessing;
+        $route = route('ib39.cdr.photos.store', $cdr);
+
+        $response = $this->actingAs($this->actor)->postJson($route, [
+            'photo_type' => Ib39CdrPhotoType::FrPhoto->value,
+            'photo' => $this->fakePng('ajax-photo.png'),
+        ]);
+
+        $version = Ib39CdrPhotoVersion::query()->latest('id')->firstOrFail();
+
+        $response->assertOk()
+            ->assertJson([
+                'message' => 'CDR photograph saved.',
+                'preview_url' => route('ib39.cdr.photos.show', $version),
+                'version_id' => $version->id,
+            ]);
+
+        $this->actingAs($this->actor)->postJson($route, [
+            'photo_type' => Ib39CdrPhotoType::FrPhoto->value,
+            'photo' => $this->fakePng('too-large.png', 5121),
+        ])->assertUnprocessable()->assertJsonValidationErrors('photo');
+    }
+
     public function test_workspace_link_is_on_profile_and_stage_four_does_not_create_external_workflows(): void
     {
         $cdr = $this->record->cdrProcessing;

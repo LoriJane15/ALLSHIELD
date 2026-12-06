@@ -9,6 +9,7 @@ use App\Http\Requests\Ib39\UploadCdrPhotoRequest;
 use App\Models\Ib39CdrPhotoVersion;
 use App\Models\Ib39CdrProcessing;
 use App\Services\Ib39CdrPhotoService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -20,8 +21,8 @@ class CdrPhotoController extends Controller
         UploadCdrPhotoRequest $request,
         Ib39CdrProcessing $cdr,
         Ib39CdrPhotoService $photos,
-    ): RedirectResponse {
-        $photos->store(
+    ): RedirectResponse|JsonResponse {
+        $version = $photos->store(
             $cdr,
             Ib39CdrPhotoType::from($request->validated('photo_type')),
             $request->file('photo'),
@@ -29,6 +30,14 @@ class CdrPhotoController extends Controller
             $request->ip(),
             $request->userAgent(),
         );
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'CDR photograph saved.',
+                'preview_url' => route('ib39.cdr.photos.show', $version),
+                'version_id' => $version->id,
+            ]);
+        }
 
         return redirect()->route('ib39.cdr.edit', $cdr)->with('status', 'CDR photograph saved.');
     }

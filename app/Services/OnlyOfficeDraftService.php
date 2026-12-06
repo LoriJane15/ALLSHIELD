@@ -338,6 +338,99 @@ class OnlyOfficeDraftService
     }
 
     /**
+     * Build the full-page ONLYOFFICE editor Response using a native PHPWord
+     * .docx generator (instant, zero HTML conversion lag, native Word headers/footers).
+     *
+     * @param  callable(): string  $docxBinaryProvider
+     */
+    public function tryRenderNativeDocxEditorResponse(
+        string $scope,
+        int $entityId,
+        string $documentTitle,
+        string $filename,
+        string $sourceHash,
+        callable $docxBinaryProvider,
+        User $user,
+        bool $canEdit,
+        string $backUrl,
+        string $backLabel,
+        ?string $downloadPdfUrl,
+        string $previewUrl,
+    ): ?Response {
+        if (! $this->onlyOffice->isEnabled()) {
+            return null;
+        }
+
+        try {
+            if ($this->hasReadyDocx($scope, $entityId, $sourceHash)) {
+                $meta = $this->readMeta($scope, $entityId);
+            } else {
+                $saved = $this->storeConvertedBinary($scope, $entityId, $sourceHash, $docxBinaryProvider());
+                $meta = $saved['meta'];
+            }
+        } catch (Throwable $exception) {
+            Log::warning('ONLYOFFICE native .docx preparation failed; falling back to HTML preview.', [
+                'scope' => $scope,
+                'entity_id' => $entityId,
+                'message' => $exception->getMessage(),
+            ]);
+
+            return null;
+        }
+
+        $documentKey = $this->documentKey($scope, $entityId, $meta);
+        $fileToken = $this->onlyOffice->createScopedFileAccessToken($scope, $entityId, $documentKey);
+
+        $fileUrl = $this->onlyOffice->toInternalUrl(route('onlyoffice.drafts.file', [
+            'scope' => $scope,
+            'entityId' => $entityId,
+            'token' => $fileToken,
+        ]));
+        $callbackUrl = $this->onlyOffice->toInternalUrl(route('onlyoffice.drafts.callback', [
+            'scope' => $scope,
+            'entityId' => $entityId,
+        ]));
+
+        $editorConfig = $this->onlyOffice->buildEditorConfig(
+            documentKey: $documentKey,
+            title: $filename,
+            fileUrl: $fileUrl,
+            callbackUrl: $callbackUrl,
+            user: $user,
+            canEdit: $canEdit,
+        );
+
+        return response()->view('onlyoffice.editor', [
+            'pageTitle' => $documentTitle,
+            'documentServerUrl' => $this->onlyOffice->documentServerUrl(),
+            'editorConfig' => $editorConfig,
+            'preparing' => false,
+            'pollConvertUrl' => '',
+            'backUrl' => $backUrl,
+            'backLabel' => $backLabel,
+            'downloadUrl' => $downloadPdfUrl,
+            'downloadDocxUrl' => route('onlyoffice.drafts.download-docx', [
+                'scope' => $scope,
+                'entityId' => $entityId,
+            ]),
+            'regenerateDocxUrl' => route('onlyoffice.drafts.regenerate-docx', [
+                'scope' => $scope,
+                'entityId' => $entityId,
+                'return' => $previewUrl,
+            ]),
+            'canEdit' => $canEdit,
+            'hasNewerFormRevision' => (bool) ($meta['custom_edited'] ?? false)
+                && (string) ($meta['source_hash'] ?? '') !== $sourceHash,
+        ])->withHeaders([
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+            'Expires' => '0',
+            'X-Robots-Tag' => 'noindex, nofollow, noarchive',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /**
      * Build the full-page ONLYOFFICE editor Response for any draft scope, or
      * return null if ONLYOFFICE is disabled or temporarily unreachable so the
      * caller can fall back to its built-in HTML preview.

@@ -234,6 +234,89 @@ class PswdoEclipOnlyOfficeTest extends TestCase
         Storage::disk('local')->assertMissing($drafts->storagePath('pswdo-initial-interview', $this->enrollment->id));
     }
 
+    public function test_cdr_preview_generates_strict_native_docx_with_headers_footers_and_grouped_tables(): void
+    {
+        config()->set('onlyoffice.enabled', true);
+        config()->set('onlyoffice.document_server_url', 'http://localhost:8082');
+        config()->set('onlyoffice.internal_app_url', 'http://host.docker.internal:8000');
+        config()->set('onlyoffice.jwt_secret', 'test-secret-key-123');
+
+        $ib39 = User::factory()->role('39th_ib')->create();
+        $municipality = Municipality::query()->create(['name' => 'CDR Docx '.uniqid()]);
+        $record = app(Ib39SurfacedFormerRebelService::class)->create([
+            'first_name' => 'Klien',
+            'last_name' => 'Tuan',
+            'category' => Ib39FrCategory::RegularMember->value,
+            'municipality_id' => $municipality->id,
+            'surfaced_at' => '2026-09-01',
+            'possessed_firearms' => true,
+        ], $ib39)->load('cdrProcessing');
+
+        $cdr = $record->cdrProcessing;
+        $cdr->update(['status' => 'Ongoing']);
+        $cdr->form()->updateOrCreate([], [
+            'schema_version' => 2,
+            'content' => [
+                'report_date' => '2024-01-18',
+                'cdr_reference' => '39IB/C',
+                'subject_name' => 'Klien Tuan',
+                'alias' => 'Boi',
+                'gender' => 'Male',
+                'individual_affiliation' => 'NPA Member DGF72 LGU',
+                'date_of_birth' => '1992-12-21',
+                'place_of_birth' => 'Makilala, Cotabato',
+                'height' => '5 ft 6 in',
+                'build' => 'Medium',
+                'neutralization_classification' => 'Voluntary surrendered',
+                'personalities' => [
+                    ['team_platoon' => 'Platoon Uno', 'name_alias' => '@LUPI', 'fas' => 'M16', 'position' => 'CO'],
+                    ['team_platoon' => 'Platoon Dos', 'name_alias' => '@EUGENE', 'fas' => 'AK47', 'position' => 'CO'],
+                ],
+                'assessment' => 'The Subject was cooperative during the conduct of interview.',
+                'recommendation' => 'This unit recommends for the approval of the JAPIC certificate.',
+                'debriefer_name' => 'PFC Mark Anthony B Marcelino (Inf) PA',
+                'approving_officer_name' => '1LT VICTOR D MARQUEZ (INF) PA',
+            ],
+            'updated_by' => $ib39->id,
+        ]);
+
+        $this->actingAs($ib39)
+            ->get(route('ib39.cdr.preview', $cdr))
+            ->assertOk()
+            ->assertSee('DocsAPI.DocEditor', false)
+            ->assertDontSee('Preparing Word document');
+
+        $download = $this->actingAs($ib39)
+            ->get(route('onlyoffice.drafts.download-docx', ['ib39-cdr', $cdr->id]))
+            ->assertOk();
+
+        $binary = $download->streamedContent();
+        $this->assertTrue(str_starts_with($binary, "PK\x03\x04"));
+
+        $tmp = tempnam(sys_get_temp_dir(), 'cdr_zip_');
+        file_put_contents($tmp, $binary);
+        $zip = new ZipArchive();
+        $zip->open($tmp);
+        $docXml = (string) $zip->getFromName('word/document.xml');
+        $headerXml = (string) $zip->getFromName('word/header1.xml');
+        $footerXml = (string) $zip->getFromName('word/footer1.xml');
+        $zip->close();
+        @unlink($tmp);
+
+        $this->assertStringContainsString('C O N F I D E N T I A L', $headerXml);
+        $this->assertStringContainsString('ARMY 2040', $headerXml);
+        $this->assertStringContainsString('C O N F I D E N T I A L', $footerXml);
+        $this->assertStringContainsString('Honor. Patriotism. Duty', $footerXml);
+        $this->assertStringContainsString('CUSTODIAL DEBRIEFING REPORT (CDR)', $docXml);
+        $this->assertStringContainsString('18 January 2024', $docXml);
+        $this->assertStringContainsString('PERSONAL DATA', $docXml);
+        $this->assertStringContainsString('PHYSICAL DESCRIPTION', $docXml);
+        $this->assertStringContainsString('Platoon Uno', $docXml);
+        $this->assertStringContainsString('Platoon Dos', $docXml);
+        $this->assertStringContainsString('PFC MARK ANTHONY B MARCELINO (INF) PA', $docXml);
+        $this->assertStringContainsString('1LT VICTOR D MARQUEZ (INF) PA', $docXml);
+    }
+
     private function seedEclipDraft(): void
     {
         $this->enrollment->documentDrafts()->updateOrCreate(

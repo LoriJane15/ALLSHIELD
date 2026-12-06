@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Ib39\SaveCdrDraftRequest;
 use App\Http\Requests\Ib39\StartCdrProcessingRequest;
 use App\Models\Ib39CdrProcessing;
+use App\Services\CdrDraftDocxService;
 use App\Services\Ib39CdrDraftService;
 use App\Services\Ib39CdrStatusService;
 use App\Services\OnlyOfficeDraftService;
@@ -140,8 +141,11 @@ class CdrController extends Controller
         return redirect()->route('ib39.cdr.edit', $cdr)->with('status', 'CDR draft saved.');
     }
 
-    public function preview(Ib39CdrProcessing $cdr, OnlyOfficeDraftService $onlyOfficeDrafts): Response|RedirectResponse
-    {
+    public function preview(
+        Ib39CdrProcessing $cdr,
+        OnlyOfficeDraftService $onlyOfficeDrafts,
+        CdrDraftDocxService $cdrDocx,
+    ): Response|RedirectResponse {
         Gate::authorize('view', $cdr);
         if (! request()->user()->hasRole('39th_ib') && $cdr->status !== Ib39CdrStatus::Completed) {
             $cdr->loadMissing('surfacedFormerRebel.pswdoEnrollment', 'surfacedFormerRebel.japicCertificationProcessing');
@@ -157,35 +161,22 @@ class CdrController extends Controller
         if (! request()->routeIs('cdr.draft.preview')) {
             $data = $this->draftDocumentData($cdr);
             $sourceHash = hash('sha256', json_encode([
+                'format' => 'cdr-native-v1',
                 'updated_at' => $cdr->form?->updated_at?->toIso8601String(),
                 'photo_id' => $data['photoVersion']?->id,
-            ]) ?: 'cdr-'.$cdr->id);
+            ]) ?: 'cdr-native-'.$cdr->id);
 
-            $editorResponse = $onlyOfficeDrafts->tryRenderEditorResponse(
+            $editorResponse = $onlyOfficeDrafts->tryRenderNativeDocxEditorResponse(
                 scope: 'ib39-cdr',
                 entityId: $cdr->id,
                 documentTitle: 'CDR Draft — '.$cdr->surfacedFormerRebel->reference_number,
                 filename: Str::slug($cdr->surfacedFormerRebel->reference_number, '_').'_CDR_Draft.docx',
                 sourceHash: $sourceHash,
-                htmlProvider: function () use ($data): string {
-                    $photoVersion = $data['photoVersion'];
-                    $photoSource = null;
-                    if ($photoVersion !== null
-                        && in_array($photoVersion->mime_type, ['image/jpeg', 'image/png'], true)
-                        && Storage::disk('local')->exists($photoVersion->storage_path)) {
-                        $photoSource = 'data:'.$photoVersion->mime_type.';base64,'.base64_encode(Storage::disk('local')->get($photoVersion->storage_path));
-                    }
-
-                    return view('ib39.cdr.document', [
-                        ...$data,
-                        'autoPrint' => false,
-                        'canPrint' => false,
-                        'embedded' => false,
-                        'pdfMode' => true,
-                        'isFinal' => false,
-                        'photoSource' => $photoSource,
-                    ])->render();
-                },
+                docxBinaryProvider: fn (): string => $cdrDocx->buildDocxBinary(
+                    $cdr,
+                    $data['content'],
+                    $data['photoVersion'],
+                ),
                 user: request()->user(),
                 canEdit: Gate::allows('updateDraft', $cdr),
                 backUrl: route('ib39.cdr.edit', $cdr),
