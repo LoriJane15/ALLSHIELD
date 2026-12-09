@@ -53,10 +53,24 @@ class Ib39CdrDocumentWorkflowTest extends TestCase
         $this->assertStringStartsWith("ib39/cdr/{$cdr->id}/final-documents/", $document->getRawOriginal('storage_path'));
         Storage::disk('local')->assertExists($document->getRawOriginal('storage_path'));
 
+        $secondFile = UploadedFile::fake()->createWithContent('revised-cdr.pdf', "%PDF-1.4\n1 0 obj<</Type/Catalog/Version 2>>endobj\n%%EOF");
         $this->actingAs($this->actor)->post(route('ib39.cdr.documents.upload', $cdr), [
-            'document' => $this->pdf(), 'confirmed' => '1',
-        ])->assertForbidden();
-        $this->assertDatabaseCount('ib39_cdr_final_documents', 1);
+            'document' => $secondFile, 'confirmed' => '1',
+        ])->assertRedirect(route('ib39.cdr.show', $cdr));
+
+        $this->assertDatabaseCount('ib39_cdr_final_documents', 2);
+        $latest = $cdr->fresh()->finalDocument;
+        $this->assertSame('revised-cdr.pdf', $latest->original_filename);
+        $this->assertNotSame($document->id, $latest->id);
+        $this->assertDatabaseHas('ib39_cdr_status_histories', [
+            'cdr_processing_id' => $cdr->id,
+            'event' => 'final_document_replaced',
+            'remarks' => 'revised-cdr.pdf',
+            'user_id' => $this->actor->id,
+        ]);
+
+        $this->expectException(\LogicException::class);
+        $document->update(['original_filename' => 'tampered.pdf']);
     }
 
     public function test_one_to_one_schema_has_no_version_or_replacement_columns(): void
@@ -71,24 +85,6 @@ class Ib39CdrDocumentWorkflowTest extends TestCase
         $this->assertFalse(Schema::hasColumn('ib39_cdr_final_documents', 'version_number'));
         $this->assertFalse(Schema::hasColumn('ib39_cdr_final_documents', 'replaces_version_id'));
         $this->assertFalse(Schema::hasColumn('ib39_cdr_final_documents', 'replacement_reason'));
-
-        $cdr = $this->record->cdrProcessing;
-        $attributes = [
-            'cdr_processing_id' => $cdr->id,
-            'source_type' => 'uploaded',
-            'storage_path' => 'ib39/cdr/duplicate.pdf',
-            'original_filename' => 'duplicate.pdf',
-            'mime_type' => 'application/pdf',
-            'size_bytes' => 1,
-            'sha256' => str_repeat('a', 64),
-            'created_by' => $this->actor->id,
-            'finalized_at' => now(),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ];
-        DB::table('ib39_cdr_final_documents')->insert($attributes);
-        $this->expectException(QueryException::class);
-        DB::table('ib39_cdr_final_documents')->insert($attributes);
     }
 
     public function test_completed_final_document_can_be_viewed_and_downloaded_with_access_audits(): void
@@ -110,7 +106,19 @@ class Ib39CdrDocumentWorkflowTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['entity_type' => Ib39CdrFinalDocument::class, 'entity_id' => $document->id, 'action' => 'ib39_cdr_final_document_download']);
 
         Storage::disk('local')->delete($document->getRawOriginal('storage_path'));
-        $this->actingAs($this->actor)->get(route('ib39.cdr.documents.preview', $cdr))->assertNotFound();
+        $this->actingAs($this->actor)->get(route('cdr.documents.preview', ['cdr' => $cdr, 'file' => 1]))->assertNotFound();
+        $this->actingAs($this->actor)->get(route('ib39.cdr.documents.preview', $cdr))
+            ->assertOk()
+            ->assertSee('completed-cdr.pdf')
+            ->assertSee('is not stored on this local server')
+            ->assertSee(route('cdr.draft.preview', $cdr))
+            ->assertSee('Showing the saved CDR document instead');
+
+        $cdr->form()->delete();
+        $this->actingAs($this->actor)->get(route('ib39.cdr.documents.preview', $cdr))
+            ->assertOk()
+            ->assertSee('Uploaded Final CDR File Unavailable Locally')
+            ->assertSee('completed-cdr.pdf');
     }
 
     public function test_historical_generated_final_document_still_supports_view_print_and_download(): void

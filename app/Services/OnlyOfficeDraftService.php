@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Ib39CdrPhotoVersion;
 use App\Models\User;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
@@ -168,8 +169,11 @@ class OnlyOfficeDraftService
         return ['ready' => true, 'percent' => 100];
     }
 
-    /** @return array{path: string, meta: array<string, mixed>} */
-    private function storeConvertedBinary(string $scope, int $entityId, string $sourceHash, string $binary): array
+    /**
+     * @param  array<string, mixed>  $extraMeta
+     * @return array{path: string, meta: array<string, mixed>}
+     */
+    private function storeConvertedBinary(string $scope, int $entityId, string $sourceHash, string $binary, array $extraMeta = []): array
     {
         if ($binary === '' || strlen($binary) > self::MAX_DOCX_BYTES || ! str_starts_with($binary, "PK\x03\x04")) {
             throw new RuntimeException('Converted .docx from ONLYOFFICE is invalid.');
@@ -183,13 +187,13 @@ class OnlyOfficeDraftService
             throw new RuntimeException('Unable to save converted .docx draft.');
         }
 
-        $meta = [
+        $meta = array_merge($extraMeta, [
             'source_hash' => $sourceHash,
             'custom_edited' => false,
             'docx_version' => $nextVersion,
             'sha256' => hash('sha256', $binary),
             'updated_at' => now()->toIso8601String(),
-        ];
+        ]);
         $this->writeMeta($scope, $entityId, $meta);
 
         return [
@@ -300,13 +304,14 @@ class OnlyOfficeDraftService
             throw new RuntimeException('Unable to save edited .docx draft.');
         }
 
-        $meta = [
+        $meta = array_filter([
             'source_hash' => (string) ($previousMeta['source_hash'] ?? ''),
+            'photo_version_id' => $previousMeta['photo_version_id'] ?? null,
             'custom_edited' => true,
             'docx_version' => $nextVersion,
             'sha256' => hash('sha256', $binary),
             'updated_at' => now()->toIso8601String(),
-        ];
+        ], static fn ($value): bool => $value !== null);
         $this->writeMeta($scope, $entityId, $meta);
 
         return [
@@ -338,10 +343,58 @@ class OnlyOfficeDraftService
     }
 
     /**
+     * Ensure an existing IB39 CDR ONLYOFFICE .docx reflects the latest uploaded
+     * FR photo. For custom-edited drafts, replaces the embedded image in-place
+     * (preserving manual edits) and bumps the document version so ONLYOFFICE
+     * reloads the new photo; otherwise invalidates the cached .docx to rebuild.
+     */
+    public function syncCdrPhoto(int $cdrId, Ib39CdrPhotoVersion $photoVersion, CdrDraftDocxService $cdrDocx): void
+    {
+        $scope = 'ib39-cdr';
+        $path = $this->storagePath($scope, $cdrId);
+        if (! Storage::disk('local')->exists($path)) {
+            return;
+        }
+
+        $meta = $this->readMeta($scope, $cdrId);
+        if ((int) ($meta['photo_version_id'] ?? 0) === $photoVersion->id) {
+            return;
+        }
+
+        if ((bool) ($meta['custom_edited'] ?? false)) {
+            $currentBinary = Storage::disk('local')->get($path);
+            if (is_string($currentBinary) && $currentBinary !== '') {
+                $updatedBinary = $cdrDocx->replacePhotoInDocxBinary($currentBinary, $photoVersion);
+                if ($updatedBinary !== null && strlen($updatedBinary) <= self::MAX_DOCX_BYTES) {
+                    $nextVersion = ((int) ($meta['docx_version'] ?? 0)) + 1;
+                    if (Storage::disk('local')->put($path, $updatedBinary)) {
+                        $this->writeMeta($scope, $cdrId, array_merge($meta, [
+                            'photo_version_id' => $photoVersion->id,
+                            'custom_edited' => true,
+                            'docx_version' => $nextVersion,
+                            'sha256' => hash('sha256', $updatedBinary),
+                            'updated_at' => now()->toIso8601String(),
+                        ]));
+
+                        return;
+                    }
+                }
+            }
+        }
+
+        Storage::disk('local')->delete([
+            $path,
+            $this->metaPath($scope, $cdrId),
+            $this->pendingPath($scope, $cdrId),
+        ]);
+    }
+
+    /**
      * Build the full-page ONLYOFFICE editor Response using a native PHPWord
      * .docx generator (instant, zero HTML conversion lag, native Word headers/footers).
      *
      * @param  callable(): string  $docxBinaryProvider
+     * @param  array<string, mixed>  $extraMeta
      */
     public function tryRenderNativeDocxEditorResponse(
         string $scope,
@@ -356,6 +409,7 @@ class OnlyOfficeDraftService
         string $backLabel,
         ?string $downloadPdfUrl,
         string $previewUrl,
+        array $extraMeta = [],
     ): ?Response {
         if (! $this->onlyOffice->isEnabled()) {
             return null;
@@ -365,7 +419,7 @@ class OnlyOfficeDraftService
             if ($this->hasReadyDocx($scope, $entityId, $sourceHash)) {
                 $meta = $this->readMeta($scope, $entityId);
             } else {
-                $saved = $this->storeConvertedBinary($scope, $entityId, $sourceHash, $docxBinaryProvider());
+                $saved = $this->storeConvertedBinary($scope, $entityId, $sourceHash, $docxBinaryProvider(), $extraMeta);
                 $meta = $saved['meta'];
             }
         } catch (Throwable $exception) {

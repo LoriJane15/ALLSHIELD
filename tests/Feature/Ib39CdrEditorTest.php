@@ -102,7 +102,12 @@ class Ib39CdrEditorTest extends TestCase
         $this->assertSame(Ib39CdrStatus::Ongoing, $cdr->status);
         $this->assertTrue($startedAt->equalTo($cdr->started_at));
         $this->assertNull($cdr->completed_at);
-        $this->assertSame(2, $cdr->statusHistories()->count());
+        $this->assertGreaterThanOrEqual(3, $cdr->statusHistories()->count());
+        $this->assertDatabaseHas('ib39_cdr_status_histories', [
+            'cdr_processing_id' => $cdr->id,
+            'event' => 'draft_updated',
+            'user_id' => $this->actor->id,
+        ]);
         $this->assertDatabaseCount('ib39_cdr_final_documents', 0);
     }
 
@@ -343,6 +348,56 @@ class Ib39CdrEditorTest extends TestCase
             'photo_type' => Ib39CdrPhotoType::FrPhoto->value,
             'photo' => $this->fakePng('too-large.png', 5121),
         ])->assertUnprocessable()->assertJsonValidationErrors('photo');
+    }
+
+    public function test_replacing_fr_photo_updates_existing_custom_edited_onlyoffice_docx(): void
+    {
+        Storage::fake('local');
+        $cdr = $this->record->cdrProcessing;
+        $route = route('ib39.cdr.photos.store', $cdr);
+
+        $this->actingAs($this->actor)->post($route, [
+            'photo_type' => Ib39CdrPhotoType::FrPhoto->value,
+            'photo' => $this->fakePng('initial.png'),
+        ])->assertRedirect();
+
+        $initialVersion = Ib39CdrPhotoVersion::query()->latest('id')->firstOrFail();
+        $docxService = app(\App\Services\CdrDraftDocxService::class);
+        $onlyOfficeDrafts = app(\App\Services\OnlyOfficeDraftService::class);
+
+        $initialBinary = $docxService->buildDocxBinary($cdr, ['subject_name' => 'Test Subject'], $initialVersion);
+        $onlyOfficeDrafts->saveEditedBinary('ib39-cdr', $cdr->id, $initialBinary);
+        $metaBefore = $onlyOfficeDrafts->readMeta('ib39-cdr', $cdr->id);
+        $this->assertTrue((bool) ($metaBefore['custom_edited'] ?? false));
+
+        $replacementFile = $this->fakeJpeg('replacement.jpg');
+        $replacementBytes = file_get_contents($replacementFile->getRealPath());
+
+        $this->actingAs($this->actor)->postJson($route, [
+            'photo_type' => Ib39CdrPhotoType::FrPhoto->value,
+            'photo' => $replacementFile,
+        ])->assertOk();
+
+        $newVersion = Ib39CdrPhotoVersion::query()->latest('id')->firstOrFail();
+        $metaAfter = $onlyOfficeDrafts->readMeta('ib39-cdr', $cdr->id);
+
+        $this->assertSame($newVersion->id, $metaAfter['photo_version_id'] ?? null);
+        $this->assertTrue((bool) ($metaAfter['custom_edited'] ?? false));
+        $this->assertGreaterThan($metaBefore['docx_version'], $metaAfter['docx_version']);
+
+        $updatedBinary = Storage::disk('local')->get($onlyOfficeDrafts->storagePath('ib39-cdr', $cdr->id));
+        $tmpZip = tempnam(sys_get_temp_dir(), 'cdr_test_docx_');
+        file_put_contents($tmpZip, $updatedBinary);
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($tmpZip) === true);
+        $relsXml = (string) $zip->getFromName('word/_rels/document.xml.rels');
+        preg_match('/Type="http:\/\/schemas\.openxmlformats\.org\/officeDocument\/2006\/relationships\/image"\s+Target="([^"]+)"/', $relsXml, $matches);
+        $this->assertNotEmpty($matches[1] ?? null);
+        $embeddedBytes = $zip->getFromName('word/'.ltrim($matches[1], '/'));
+        $zip->close();
+        @unlink($tmpZip);
+
+        $this->assertSame($replacementBytes, $embeddedBytes);
     }
 
     public function test_workspace_link_is_on_profile_and_stage_four_does_not_create_external_workflows(): void

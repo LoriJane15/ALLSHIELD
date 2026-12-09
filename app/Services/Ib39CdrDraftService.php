@@ -34,17 +34,19 @@ class Ib39CdrDraftService
 
             $previousContent = $form->content;
 
+            $hasContentChanged = $previousContent !== $content;
+
             $form->update([
                 'schema_version' => Ib39CdrFormSchema::VERSION,
                 'content' => $content,
                 'last_edited_by' => $actor->id,
             ]);
-            if ($recordHistory) {
+            if ($recordHistory || $hasContentChanged) {
                 $locked->statusHistories()->create([
                     'user_id' => $actor->id,
                     'from_status' => $locked->status,
                     'to_status' => $locked->status,
-                    'event' => $previousContent === null || $previousContent === $content ? 'draft_saved' : 'draft_updated',
+                    'event' => $previousContent === null || ! $hasContentChanged ? 'draft_saved' : 'draft_updated',
                     'remarks' => null,
                     'delay_reason' => null,
                     'ip_address' => $ipAddress,

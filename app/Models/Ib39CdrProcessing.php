@@ -52,7 +52,12 @@ class Ib39CdrProcessing extends Model
 
     public function finalDocument(): HasOne
     {
-        return $this->hasOne(Ib39CdrFinalDocument::class, 'cdr_processing_id');
+        return $this->hasOne(Ib39CdrFinalDocument::class, 'cdr_processing_id')->latestOfMany('id');
+    }
+
+    public function finalDocuments(): HasMany
+    {
+        return $this->hasMany(Ib39CdrFinalDocument::class, 'cdr_processing_id');
     }
 
     public function completedBy(): BelongsTo

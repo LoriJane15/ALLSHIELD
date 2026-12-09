@@ -934,6 +934,115 @@
         font-size: 1.25rem;
         flex-shrink: 0;
     }
+    .cdr-final-upload-form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.65rem;
+        margin: 0;
+    }
+    .cdr-final-file-input {
+        width: auto;
+        max-width: 275px;
+        height: 38px;
+        padding: 0 0.75rem 0 0;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: #475569;
+        background: #f8fafc;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 9px;
+        line-height: 35px;
+        overflow: hidden;
+        transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+    .cdr-final-file-input:hover {
+        border-color: #94a3b8;
+        background: #ffffff;
+    }
+    .cdr-final-file-input:focus {
+        outline: none;
+        border-color: #0b4da2;
+        box-shadow: 0 0 0 3px rgba(11, 77, 162, 0.12);
+        background: #ffffff;
+    }
+    .cdr-final-file-input::file-selector-button {
+        height: 100%;
+        margin: 0 0.7rem 0 0;
+        padding: 0 0.85rem;
+        border: 0;
+        border-right: 1.5px solid #cbd5e1;
+        background: #eef4fc;
+        color: #002858;
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 0.16s ease, color 0.16s ease;
+    }
+    .cdr-final-file-input::file-selector-button:hover {
+        background: #dce8fa;
+        color: #001d42;
+    }
+    .cdr-final-confirm-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        height: 38px;
+        padding: 0 0.8rem;
+        margin: 0;
+        border-radius: 9px;
+        background: #f8fafc;
+        border: 1.5px solid #e2e8f0;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: #334155;
+        cursor: pointer;
+        user-select: none;
+        white-space: nowrap;
+        transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+    }
+    .cdr-final-confirm-label:hover {
+        border-color: #cbd5e1;
+        background: #f1f5f9;
+    }
+    .cdr-final-confirm-label:has(input:checked) {
+        background: #eef4fc;
+        border-color: rgba(11, 77, 162, 0.35);
+        color: #002858;
+    }
+    .cdr-final-confirm-label input[type="checkbox"] {
+        width: 15px;
+        height: 15px;
+        margin: 0;
+        accent-color: #002858;
+        cursor: pointer;
+    }
+    .cdr-final-upload-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        height: 38px;
+        padding: 0 1.05rem;
+        border-radius: 9px;
+        font-size: 0.825rem;
+        font-weight: 700;
+        white-space: nowrap;
+        background: linear-gradient(135deg, #002858 0%, #0b4da2 100%);
+        border: 1px solid #002858;
+        color: #ffffff;
+        box-shadow: 0 2px 6px rgba(0, 40, 88, 0.18);
+        transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+    .cdr-final-upload-btn:hover {
+        filter: brightness(1.06);
+        box-shadow: 0 4px 10px rgba(0, 40, 88, 0.24);
+        transform: translateY(-1px);
+        color: #ffffff;
+    }
+    .cdr-final-upload-btn:active {
+        transform: translateY(0);
+    }
     .cdr-draft-toolbar {
         align-items: center;
         background: #ffffff;
@@ -1190,22 +1299,32 @@
             </div>
             <div>
                 <strong class="d-block text-dark" style="font-size: 0.94rem;">{{ $cdr->finalDocument ? 'Uploaded Final CDR' : 'Upload CDR' }}</strong>
-                <small class="text-muted">{{ $cdr->finalDocument ? 'Final file has already been uploaded.' : 'Upload the single final CDR when it is ready.' }}</small>
+                <small class="text-muted">
+                    @if($cdr->finalDocument)
+                        Current file: <strong>{{ $cdr->finalDocument->original_filename }}</strong> · Uploaded files cannot be edited, but you can upload a new file.
+                    @else
+                        Upload the final CDR file when it is ready to mark this CDR as Completed.
+                    @endif
+                </small>
             </div>
         </div>
-        <div class="d-flex flex-wrap gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
             @if($cdr->finalDocument)
-                <a class="btn btn-primary btn-sm" href="{{ route('ib39.cdr.documents.preview', $cdr) }}" target="_blank" rel="noopener"><i class="mdi mdi-eye mr-1"></i> {{ $cdr->finalDocument->source_type === \App\Enums\Ib39CdrDocumentSource::Uploaded ? 'View Uploaded CDR' : 'View Completed CDR' }}</a>
-            @else
-                @can('uploadFinal', $cdr)
-                    <form method="POST" action="{{ route('ib39.cdr.documents.upload', $cdr) }}" enctype="multipart/form-data" class="d-flex flex-wrap align-items-center gap-2">
-                        @csrf
-                        <input class="form-control form-control-sm" type="file" name="document" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
-                        <label class="mb-0 small"><input type="checkbox" name="confirmed" value="1" required> Confirm final CDR</label>
-                        <button class="btn btn-primary btn-sm" type="submit"><i class="mdi mdi-upload mr-1"></i> Upload CDR</button>
-                    </form>
-                @endcan
+                <a class="btn btn-primary btn-sm" style="height: 38px; display: inline-flex; align-items: center; border-radius: 9px; padding: 0 0.95rem; font-weight: 700;" href="{{ route('ib39.cdr.documents.preview', $cdr) }}" target="_blank" rel="noopener"><i class="mdi mdi-eye mr-1"></i> {{ $cdr->finalDocument->source_type === \App\Enums\Ib39CdrDocumentSource::Uploaded ? 'View Uploaded CDR' : 'View Completed CDR' }}</a>
             @endif
+            @can('uploadFinal', $cdr)
+                <form method="POST" action="{{ route('ib39.cdr.documents.upload', $cdr) }}" enctype="multipart/form-data" class="cdr-final-upload-form">
+                    @csrf
+                    <input class="cdr-final-file-input" type="file" name="document" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+                    <label class="cdr-final-confirm-label">
+                        <input type="checkbox" name="confirmed" value="1" required>
+                        <span>{{ $cdr->finalDocument ? 'Confirm new final CDR' : 'Confirm final CDR' }}</span>
+                    </label>
+                    <button class="btn cdr-final-upload-btn" type="submit">
+                        <i class="mdi mdi-upload"></i> {{ $cdr->finalDocument ? 'Upload New File' : 'Upload CDR' }}
+                    </button>
+                </form>
+            @endcan
         </div>
     </section>
 
@@ -1216,9 +1335,16 @@
                 <span>Completed / Read-only</span>
             </div>
         @else
-            <div class="autosave-status-pill saved" id="autoSaveIndicator" aria-live="polite">
-                <i class="mdi mdi-cloud-check" id="autoSaveIcon"></i>
-                <span id="autoSaveText">All changes saved</span>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="autosave-status-pill saved" id="autoSaveIndicator" aria-live="polite">
+                    <i class="mdi mdi-cloud-check" id="autoSaveIcon"></i>
+                    <span id="autoSaveText">All changes saved</span>
+                </div>
+                @if($cdr->status === \App\Enums\Ib39CdrStatus::Completed)
+                    <span class="badge badge-success px-2 py-1" style="font-size: 0.76rem; font-weight: 700; border-radius: 999px;">
+                        <i class="mdi mdi-check-circle-outline mr-1"></i> Completed · Editable by 39th IB
+                    </span>
+                @endif
             </div>
         @endif
         <a class="btn btn-outline-primary btn-sm" href="{{ route('ib39.cdr.preview', $cdr) }}" target="_blank" rel="noopener">

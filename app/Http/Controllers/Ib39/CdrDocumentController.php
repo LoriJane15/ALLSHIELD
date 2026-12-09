@@ -22,9 +22,15 @@ class CdrDocumentController extends Controller
 {
     public function upload(UploadFinalCdrRequest $request, Ib39CdrProcessing $cdr, Ib39CdrDocumentService $documents): RedirectResponse
     {
+        $hadFinal = $cdr->finalDocuments()->exists();
         $documents->uploadFinal($cdr, $request->file('document'), $request->user(), $request->ip(), $request->userAgent());
 
-        return redirect()->route('ib39.cdr.show', $cdr)->with('status', 'The completed CDR was uploaded and locked as the final document.');
+        return redirect()->route('ib39.cdr.show', $cdr)->with(
+            'status',
+            $hadFinal
+                ? 'A new final CDR file was uploaded and recorded in the document history.'
+                : 'The completed CDR was uploaded and recorded as the final document.'
+        );
     }
 
     public function preview(PreviewCdrDocumentRequest $request, Ib39CdrProcessing $cdr, Ib39CdrDocumentService $documents): Response|StreamedResponse|RedirectResponse
@@ -45,18 +51,29 @@ class CdrDocumentController extends Controller
                 return $documents->preview($document, $request->user(), $request->ip(), $request->userAgent());
             }
 
-            $documents->ensureUploadedFileIsAvailable($document);
+            $fileAvailable = $documents->isUploadedFileAvailable($document);
+            $hasSavedForm = ! $fileAvailable && $cdr->form()->exists();
 
             return response()->view('ib39.cdr.document', [
                 'uploadedDocument' => $document,
-                'uploadedFileUrl' => route('cdr.documents.preview', ['cdr' => $cdr, 'file' => 1]),
-                'uploadedDownloadUrl' => $request->user()->can('download', $document)
-                    ? route('ib39.cdr.documents.download', $cdr)
+                'uploadedFileMissing' => ! $fileAvailable,
+                'uploadedFileUrl' => $fileAvailable
+                    ? route('cdr.documents.preview', ['cdr' => $cdr, 'file' => 1])
                     : null,
+                'fallbackPreviewUrl' => $hasSavedForm
+                    ? route('cdr.draft.preview', $cdr)
+                    : null,
+                'uploadedDownloadUrl' => $fileAvailable
+                    ? ($request->user()->can('download', $document)
+                        ? route('ib39.cdr.documents.download', $cdr)
+                        : null)
+                    : ($hasSavedForm && $request->user()->can('downloadDraft', $cdr)
+                        ? route('ib39.cdr.download', $cdr)
+                        : null),
                 'backUrl' => $request->user()->hasRole('39th_ib')
                     ? route('ib39.cdr.show', $cdr)
                     : route('cdr.workspace', $cdr),
-                'canPrintUploaded' => $request->user()->hasRole('39th_ib'),
+                'canPrintUploaded' => $request->user()->hasRole('39th_ib') && ($fileAvailable || $hasSavedForm),
             ])->withHeaders([
                 'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',
                 'Pragma' => 'no-cache',

@@ -96,10 +96,10 @@ class Ib39CdrFinalizationTest extends TestCase
         ]);
     }
 
-    public function test_completed_upload_locks_draft_photo_and_second_final_upload(): void
+    public function test_completed_cdr_remains_editable_by_39th_ib_with_history_and_reupload_while_other_roles_are_read_only(): void
     {
         Storage::fake('local');
-        $cdr = $this->ongoing(['assessment' => 'Locked after upload']);
+        $cdr = $this->ongoing(['assessment' => 'Saved before completion']);
         $this->actingAs($this->actor)->post(route('ib39.cdr.photos.store', $cdr), [
             'photo_type' => 'fr_photo',
             'photo' => $this->fakePng(),
@@ -109,18 +109,63 @@ class Ib39CdrFinalizationTest extends TestCase
             'confirmed' => '1',
         ])->assertRedirect();
 
-        $this->actingAs($this->actor)->get(route('ib39.cdr.edit', $cdr))->assertForbidden();
-        $this->actingAs($this->actor)->put(route('ib39.cdr.update', $cdr), ['content' => []])->assertForbidden();
+        $firstFinal = $cdr->fresh()->finalDocument;
+
+        // 39th IB can still edit workspace, update FR photo, and upload a new final file while Completed.
+        $this->actingAs($this->actor)->get(route('ib39.cdr.edit', $cdr))->assertOk();
+        $this->actingAs($this->actor)->put(route('ib39.cdr.update', $cdr), [
+            'content' => ['assessment' => 'Edited after completion'],
+        ])->assertRedirect();
         $this->actingAs($this->actor)->post(route('ib39.cdr.start', $cdr))->assertForbidden();
         $this->actingAs($this->actor)->post(route('ib39.cdr.photos.store', $cdr), [
             'photo_type' => 'fr_photo',
             'photo' => $this->fakePng(),
-        ])->assertForbidden();
+        ])->assertRedirect();
         $this->actingAs($this->actor)->post(route('ib39.cdr.documents.upload', $cdr), [
+            'document' => UploadedFile::fake()->createWithContent('updated-final-cdr.pdf', "%PDF-1.4\n1 0 obj<</Type/Catalog/V 2>>endobj\n%%EOF"),
+            'confirmed' => '1',
+        ])->assertRedirect(route('ib39.cdr.show', $cdr));
+
+        $cdr->refresh();
+        $this->assertSame(Ib39CdrStatus::Completed, $cdr->status);
+        $this->assertDatabaseCount('ib39_cdr_final_documents', 2);
+        $this->assertSame('updated-final-cdr.pdf', $cdr->finalDocument->original_filename);
+        $this->assertDatabaseHas('ib39_cdr_status_histories', [
+            'cdr_processing_id' => $cdr->id,
+            'event' => 'draft_updated',
+            'user_id' => $this->actor->id,
+        ]);
+        $this->assertDatabaseHas('ib39_cdr_status_histories', [
+            'cdr_processing_id' => $cdr->id,
+            'event' => 'fr_photo_updated',
+            'user_id' => $this->actor->id,
+        ]);
+        $this->assertDatabaseHas('ib39_cdr_status_histories', [
+            'cdr_processing_id' => $cdr->id,
+            'event' => 'final_document_replaced',
+            'remarks' => 'updated-final-cdr.pdf',
+            'user_id' => $this->actor->id,
+        ]);
+
+        // Other roles (e.g. JAPIC) cannot edit, upload photos, or upload final CDRs, but can comment.
+        $japic = User::factory()->role('japic')->create();
+        $this->actingAs($japic)->get(route('ib39.cdr.edit', $cdr))->assertForbidden();
+        $this->actingAs($japic)->put(route('ib39.cdr.update', $cdr), ['content' => []])->assertForbidden();
+        $this->actingAs($japic)->post(route('ib39.cdr.photos.store', $cdr), [
+            'photo_type' => 'fr_photo',
+            'photo' => $this->fakePng(),
+        ])->assertForbidden();
+        $this->actingAs($japic)->post(route('ib39.cdr.documents.upload', $cdr), [
             'document' => $this->pdf(),
             'confirmed' => '1',
         ])->assertForbidden();
-        $this->assertDatabaseCount('ib39_cdr_final_documents', 1);
+        $this->actingAs($japic)->post(route('cdr.comments.store', $cdr), [
+            'body' => 'Reviewed uploaded final CDR.',
+        ])->assertRedirect();
+
+        // Uploaded final files remain immutable.
+        $this->expectException(\LogicException::class);
+        $firstFinal->update(['original_filename' => 'edited.pdf']);
     }
 
     private function ongoing(array $content)

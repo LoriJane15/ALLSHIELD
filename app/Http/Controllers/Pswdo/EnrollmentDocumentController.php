@@ -503,14 +503,88 @@ class EnrollmentDocumentController extends Controller
         ]);
     }
 
-    public function preview(Request $request, PswdoEnrollment $pswdoEnrollment, PswdoEnrollmentDocument $document, PswdoEnrollmentDocumentService $documents): StreamedResponse|RedirectResponse
+    public function preview(Request $request, PswdoEnrollment $pswdoEnrollment, PswdoEnrollmentDocument $document, PswdoEnrollmentDocumentService $documents): StreamedResponse|RedirectResponse|Response
     {
         $unavailable = $this->unavailable($request, $pswdoEnrollment, $document);
         if ($unavailable) {
             return $unavailable;
         }
 
-        return $documents->preview($pswdoEnrollment, $document, $request->user(), $request->ip(), $request->userAgent());
+        if ($documents->isUploadedFileAvailable($pswdoEnrollment, $document)) {
+            return $documents->preview($pswdoEnrollment, $document, $request->user(), $request->ip(), $request->userAgent());
+        }
+
+        $document->setRelation('enrollment', $pswdoEnrollment);
+        abort_unless($request->user()->can('preview', $document), 403);
+
+        $draft = $pswdoEnrollment->documentDrafts()
+            ->where('document_type', $document->document_type)
+            ->first();
+
+        $fallbackHtml = null;
+        if ($draft !== null) {
+            $rawHtml = match ($document->document_type) {
+                PswdoEnrollmentDocumentType::EclipEnrollmentForm => view('pswdo.enrollments.documents.eclip-enrollment-form', [
+                    'payload' => $draft->payload,
+                    'printMode' => false,
+                    'backUrl' => '',
+                    'downloadUrl' => '',
+                ])->render(),
+                PswdoEnrollmentDocumentType::InitialInterviewForm => view('pswdo.enrollments.documents.initial-interview-form', [
+                    'payload' => $draft->payload,
+                    'printMode' => false,
+                    'backUrl' => '',
+                    'downloadUrl' => '',
+                ])->render(),
+                PswdoEnrollmentDocumentType::ProfilingInterviewForm => view(
+                    'pswdo.enrollments.documents.profiling-interview-form',
+                    $this->profilingInterviewViewData($pswdoEnrollment, $draft, false),
+                )->render(),
+                PswdoEnrollmentDocumentType::EndorsementLetter => view(
+                    'pswdo.enrollments.documents.endorsement-letter',
+                    $this->endorsementLetterViewData($pswdoEnrollment, $draft, false),
+                )->render(),
+            };
+
+            $sheetStyle = '<style>.toolbar{display:none!important;}html,body{background:#e2e8f0!important;margin:0;padding:24px 16px 36px;}@media print{html,body{background:#fff!important;padding:0!important;}.preview-output .sheet,.sheet{box-shadow:none!important;margin:0!important;}}</style>';
+            $fallbackHtml = str_contains($rawHtml, '</head>')
+                ? str_replace('</head>', $sheetStyle.'</head>', $rawHtml)
+                : $sheetStyle.$rawHtml;
+        }
+
+        $pswdoEnrollment->loadMissing('surfacedFormerRebel.japicCertificationProcessing');
+        $record = $pswdoEnrollment->surfacedFormerRebel;
+        $backUrl = match (true) {
+            $request->user()->hasRole('pswdo') => route('pswdo.enrollments.workspace', [
+                'pswdoEnrollment' => $pswdoEnrollment,
+                'document_type' => $document->document_type->value,
+            ]),
+            $request->user()->hasRole('japic') && $record?->japicCertificationProcessing !== null => route('japic.certifications.show', $record->japicCertificationProcessing),
+            $record !== null => route('ib39.fr-profiles.show', $record),
+            default => url()->previous(),
+        };
+
+        $downloadUrl = null;
+        if ($draft !== null && $request->user()->hasRole('pswdo')) {
+            $downloadUrl = match ($document->document_type) {
+                PswdoEnrollmentDocumentType::EclipEnrollmentForm => route('pswdo.enrollments.eclip-draft.download', $pswdoEnrollment),
+                PswdoEnrollmentDocumentType::InitialInterviewForm => route('pswdo.enrollments.initial-interview-draft.download', $pswdoEnrollment),
+                PswdoEnrollmentDocumentType::ProfilingInterviewForm => route('pswdo.enrollments.profiling-interview-draft.download', $pswdoEnrollment),
+                PswdoEnrollmentDocumentType::EndorsementLetter => route('pswdo.enrollments.endorsement-letter-draft.download', $pswdoEnrollment),
+            };
+        }
+
+        return response()->view('pswdo.enrollments.documents.uploaded-fallback', [
+            'document' => $document,
+            'documentLabel' => $document->document_type->label(),
+            'fallbackHtml' => $fallbackHtml,
+            'backUrl' => $backUrl,
+            'downloadUrl' => $downloadUrl,
+        ])->withHeaders([
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function download(Request $request, PswdoEnrollment $pswdoEnrollment, PswdoEnrollmentDocument $document, PswdoEnrollmentDocumentService $documents): StreamedResponse|RedirectResponse

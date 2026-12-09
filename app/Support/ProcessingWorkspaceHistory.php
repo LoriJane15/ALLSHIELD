@@ -18,16 +18,20 @@ class ProcessingWorkspaceHistory
                 'processing_started', 'draft_processing_started' => 'Drafting Started',
                 'draft_saved' => 'Saved as Draft',
                 'draft_updated' => 'Draft Updated',
+                'fr_photo_updated' => 'FR Photo Updated',
                 'direct_final_uploaded', 'final_document_uploaded' => 'Final CDR Uploaded',
+                'final_document_replaced' => 'New Final CDR Uploaded',
                 'system_authored_finalized' => 'Completed',
                 default => str($history->event)->replace('_', ' ')->title()->toString(),
             },
             'actor' => $history->user?->name ?? 'System',
             'role' => $history->user?->role,
             'at' => $history->created_at,
-            'context' => in_array($history->event, ['direct_final_uploaded', 'final_document_uploaded'], true)
-                ? $processing->finalDocument?->original_filename
-                : null,
+            'context' => filled($history->remarks)
+                ? $history->remarks
+                : (in_array($history->event, ['direct_final_uploaded', 'final_document_uploaded', 'final_document_replaced'], true)
+                    ? $processing->finalDocument?->original_filename
+                    : null),
             'id' => $history->id,
         ]));
     }

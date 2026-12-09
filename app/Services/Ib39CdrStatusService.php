@@ -17,7 +17,7 @@ class Ib39CdrStatusService
         ?string $ipAddress = null,
         ?string $userAgent = null,
     ): Ib39CdrProcessing {
-        return $this->beginOngoing($processing, $actor, 'processing_started', $ipAddress, $userAgent);
+        return $this->beginOngoing($processing, $actor, 'processing_started', $ipAddress, $userAgent, false);
     }
 
     public function recordDraftSaved(
@@ -26,7 +26,7 @@ class Ib39CdrStatusService
         ?string $ipAddress = null,
         ?string $userAgent = null,
     ): Ib39CdrProcessing {
-        return $this->beginOngoing($processing, $actor, 'draft_processing_started', $ipAddress, $userAgent);
+        return $this->beginOngoing($processing, $actor, 'draft_processing_started', $ipAddress, $userAgent, true);
     }
 
     private function beginOngoing(
@@ -35,14 +35,19 @@ class Ib39CdrStatusService
         string $event,
         ?string $ipAddress,
         ?string $userAgent,
+        bool $allowCompleted,
     ): Ib39CdrProcessing {
         abort_unless($actor->is_active && $actor->hasRole('39th_ib'), 403);
 
-        return DB::transaction(function () use ($processing, $actor, $event, $ipAddress, $userAgent) {
+        return DB::transaction(function () use ($processing, $actor, $event, $ipAddress, $userAgent, $allowCompleted) {
             $locked = Ib39CdrProcessing::query()->lockForUpdate()->findOrFail($processing->id);
             abort_unless($locked->surfacedFormerRebel()->whereDoesntHave('cancellation')->exists(), 403);
 
             if ($locked->status === Ib39CdrStatus::Completed) {
+                if ($allowCompleted) {
+                    return $locked;
+                }
+
                 throw ValidationException::withMessages([
                     'cdr' => 'A completed CDR cannot be started or changed through draft processing.',
                 ]);

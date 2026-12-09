@@ -14,6 +14,7 @@ use PhpOffice\PhpWord\Shared\Converter;
 use PhpOffice\PhpWord\SimpleType\Jc;
 use PhpOffice\PhpWord\SimpleType\JcTable;
 use RuntimeException;
+use ZipArchive;
 
 class CdrDraftDocxService
 {
@@ -884,5 +885,129 @@ class CdrDraftDocxService
     private function cleanText(mixed $value): string
     {
         return is_scalar($value) ? trim((string) $value) : '';
+    }
+
+    /**
+     * Replace the embedded FR photograph inside an existing .docx binary while
+     * preserving all other document content and manual ONLYOFFICE edits.
+     * Returns null when the document has no embedded body image to replace.
+     */
+    public function replacePhotoInDocxBinary(string $docxBinary, Ib39CdrPhotoVersion $photoVersion): ?string
+    {
+        if (! class_exists(ZipArchive::class)
+            || ! in_array($photoVersion->mime_type, ['image/jpeg', 'image/png'], true)
+            || ! Storage::disk('local')->exists($photoVersion->storage_path)) {
+            return null;
+        }
+
+        $photoBytes = Storage::disk('local')->get($photoVersion->storage_path);
+        if (! is_string($photoBytes) || $photoBytes === '') {
+            return null;
+        }
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'cdr_docx_photo_');
+        if ($tmpFile === false) {
+            return null;
+        }
+
+        try {
+            file_put_contents($tmpFile, $docxBinary);
+
+            $zip = new ZipArchive();
+            if ($zip->open($tmpFile) !== true) {
+                return null;
+            }
+
+            $relsXml = $zip->getFromName('word/_rels/document.xml.rels');
+            if (! is_string($relsXml) || $relsXml === '') {
+                $zip->close();
+
+                return null;
+            }
+
+            $relsDom = new \DOMDocument();
+            if (! @$relsDom->loadXML($relsXml)) {
+                $zip->close();
+
+                return null;
+            }
+
+            $imageRel = null;
+            foreach ($relsDom->getElementsByTagName('Relationship') as $node) {
+                if ($node->getAttribute('Type') === 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image') {
+                    $imageRel = $node;
+                    break;
+                }
+            }
+
+            if ($imageRel === null) {
+                $zip->close();
+
+                return null;
+            }
+
+            $oldTarget = ltrim($imageRel->getAttribute('Target'), '/');
+            if ($oldTarget === '') {
+                $zip->close();
+
+                return null;
+            }
+
+            $newExt = $photoVersion->mime_type === 'image/png' ? 'png' : 'jpg';
+            $newTarget = preg_replace('/\.[^.\/]+$/', '.'.$newExt, $oldTarget) ?: ($oldTarget.'.'.$newExt);
+            $oldZipPath = str_starts_with($oldTarget, 'word/') ? $oldTarget : 'word/'.$oldTarget;
+            $newZipPath = str_starts_with($newTarget, 'word/') ? $newTarget : 'word/'.$newTarget;
+
+            if ($oldZipPath !== $newZipPath) {
+                if ($zip->locateName($oldZipPath) !== false) {
+                    $zip->deleteName($oldZipPath);
+                }
+
+                $imageRel->setAttribute('Target', $newTarget);
+                $updatedRels = $relsDom->saveXML();
+                if (is_string($updatedRels) && $updatedRels !== '') {
+                    $zip->addFromString('word/_rels/document.xml.rels', $updatedRels);
+                }
+
+                $contentTypesXml = $zip->getFromName('[Content_Types].xml');
+                if (is_string($contentTypesXml) && $contentTypesXml !== '') {
+                    $ctDom = new \DOMDocument();
+                    if (@$ctDom->loadXML($contentTypesXml) && $ctDom->documentElement !== null) {
+                        $hasExt = false;
+                        foreach ($ctDom->getElementsByTagName('Default') as $defaultNode) {
+                            if (strtolower($defaultNode->getAttribute('Extension')) === $newExt) {
+                                $hasExt = true;
+                                break;
+                            }
+                        }
+
+                        if (! $hasExt) {
+                            $newDefault = $ctDom->createElementNS(
+                                $ctDom->documentElement->namespaceURI ?: 'http://schemas.openxmlformats.org/package/2006/content-types',
+                                'Default'
+                            );
+                            $newDefault->setAttribute('Extension', $newExt);
+                            $newDefault->setAttribute('ContentType', $photoVersion->mime_type);
+                            $ctDom->documentElement->appendChild($newDefault);
+                            $updatedCt = $ctDom->saveXML();
+                            if (is_string($updatedCt) && $updatedCt !== '') {
+                                $zip->addFromString('[Content_Types].xml', $updatedCt);
+                            }
+                        }
+                    }
+                }
+            }
+
+            $zip->addFromString($newZipPath, $photoBytes);
+            $zip->close();
+
+            $updatedBinary = file_get_contents($tmpFile);
+
+            return is_string($updatedBinary) && str_starts_with($updatedBinary, "PK\x03\x04")
+                ? $updatedBinary
+                : null;
+        } finally {
+            @unlink($tmpFile);
+        }
     }
 }

@@ -115,6 +115,33 @@ class PswdoFinalDocumentTest extends TestCase
         $document->update(['original_filename' => 'changed.pdf']);
     }
 
+    public function test_preview_falls_back_gracefully_when_uploaded_file_is_missing_locally(): void
+    {
+        $this->actingAs($this->pswdo)->putJson(route('pswdo.enrollments.eclip-draft.update', $this->enrollment), [
+            'revision' => 0,
+            'draft' => $this->eclipPayload(),
+        ])->assertOk();
+        $this->upload(PswdoEnrollmentDocumentType::EclipEnrollmentForm, 'missing-local');
+        $document = PswdoEnrollmentDocument::query()->sole();
+
+        Storage::disk('local')->delete($document->getRawOriginal('storage_path'));
+
+        $this->actingAs($this->pswdo)
+            ->get(route('pswdo.enrollments.documents.preview', [$this->enrollment, $document]))
+            ->assertOk()
+            ->assertSee($document->original_filename)
+            ->assertSee('is not stored on this local server')
+            ->assertSee('Showing the saved E-CLIP Enrollment Form instead');
+
+        $this->enrollment->documentDrafts()->delete();
+
+        $this->actingAs($this->pswdo)
+            ->get(route('pswdo.enrollments.documents.preview', [$this->enrollment, $document]))
+            ->assertOk()
+            ->assertSee('Uploaded Final File Unavailable Locally')
+            ->assertSee($document->original_filename);
+    }
+
     public function test_processor_selected_final_stays_in_the_enrollment_workspace(): void
     {
         $payload = $this->eclipPayload();

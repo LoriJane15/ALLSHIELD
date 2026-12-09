@@ -43,7 +43,7 @@ class Ib39CdrProcessingPolicy
 
     public function updateDraft(User $user, Ib39CdrProcessing $processing): bool
     {
-        return $this->start($user, $processing);
+        return $this->hasAccess($user, $processing);
     }
 
     public function previewDraft(User $user, Ib39CdrProcessing $processing): bool
@@ -71,9 +71,7 @@ class Ib39CdrProcessingPolicy
 
     public function uploadFinal(User $user, Ib39CdrProcessing $processing): bool
     {
-        return $this->hasAccess($user, $processing)
-            && in_array($processing->status, [Ib39CdrStatus::Pending, Ib39CdrStatus::Ongoing], true)
-            && ! $processing->finalDocument()->exists();
+        return $this->hasAccess($user, $processing);
     }
 
     public function viewPhoto(User $user, Ib39CdrProcessing $processing): bool

@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Ib39;
 
+use App\Enums\Ib39CdrDocumentSource;
 use App\Enums\Ib39CdrStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Ib39\SaveCdrDraftRequest;
 use App\Http\Requests\Ib39\StartCdrProcessingRequest;
 use App\Models\Ib39CdrProcessing;
 use App\Services\CdrDraftDocxService;
+use App\Services\Ib39CdrDocumentService;
 use App\Services\Ib39CdrDraftService;
 use App\Services\Ib39CdrStatusService;
 use App\Services\OnlyOfficeDraftService;
@@ -25,10 +27,8 @@ class CdrController extends Controller
 {
     public function show(Ib39CdrProcessing $cdr): Response|RedirectResponse
     {
-        if (in_array($cdr->status, [Ib39CdrStatus::Pending, Ib39CdrStatus::Ongoing], true)) {
-            if (Gate::allows('updateDraft', $cdr)) {
-                return redirect()->route('ib39.cdr.edit', $cdr);
-            }
+        if (Gate::allows('updateDraft', $cdr)) {
+            return redirect()->route('ib39.cdr.edit', $cdr);
         }
 
         return $this->workspace($cdr);
@@ -55,12 +55,19 @@ class CdrController extends Controller
     {
         Gate::authorize('view', $cdr);
 
-        if ($cdr->status !== Ib39CdrStatus::Completed) {
+        if (request()->user()->hasRole('39th_ib')) {
             if (Gate::allows('updateDraft', $cdr)) {
                 return redirect()->route('ib39.cdr.edit', $cdr);
             }
-            abort_if(request()->user()->hasRole('39th_ib'), 403);
 
+            if ($cdr->status !== Ib39CdrStatus::Completed) {
+                abort(403);
+            }
+
+            return $this->draftingWorkspace($cdr, true, false);
+        }
+
+        if ($cdr->status !== Ib39CdrStatus::Completed) {
             $cdr->loadMissing('surfacedFormerRebel.pswdoEnrollment', 'surfacedFormerRebel.japicCertificationProcessing');
             $record = $cdr->surfacedFormerRebel;
             $destination = request()->user()->hasRole('pswdo')
@@ -70,16 +77,25 @@ class CdrController extends Controller
             return redirect($destination)->with('error', 'Document is not available yet.');
         }
 
-        return $this->draftingWorkspace($cdr, true, ! request()->user()->hasRole('39th_ib'));
+        return $this->draftingWorkspace($cdr, true, true);
     }
 
     private function draftingWorkspace(Ib39CdrProcessing $cdr, bool $readOnly, bool $viewerPreview = false): Response
     {
         $cdr = $this->loadWorkspace($cdr);
-        $uploadedFinalPreviewUrl = $viewerPreview
-            ? ($cdr->finalDocument ? route('cdr.documents.preview', ['cdr' => $cdr, 'file' => 1])
-                : ($cdr->form ? route('cdr.draft.preview', $cdr) : null))
-            : null;
+        $uploadedFinalPreviewUrl = null;
+        if ($viewerPreview) {
+            if ($cdr->finalDocument) {
+                $finalAvailable = $cdr->finalDocument->source_type === Ib39CdrDocumentSource::Generated
+                    || app(Ib39CdrDocumentService::class)->isUploadedFileAvailable($cdr->finalDocument);
+
+                $uploadedFinalPreviewUrl = $finalAvailable
+                    ? route('cdr.documents.preview', ['cdr' => $cdr, 'file' => 1])
+                    : ($cdr->form ? route('cdr.draft.preview', $cdr) : null);
+            } elseif ($cdr->form) {
+                $uploadedFinalPreviewUrl = route('cdr.draft.preview', $cdr);
+            }
+        }
         $backUrl = route('ib39.fr-profiles.show', $cdr->surfacedFormerRebel);
         $backLabel = 'Back to FR Profile';
         if ($viewerPreview) {
@@ -160,6 +176,9 @@ class CdrController extends Controller
 
         if (! request()->routeIs('cdr.draft.preview')) {
             $data = $this->draftDocumentData($cdr);
+            if ($data['photoVersion'] !== null) {
+                $onlyOfficeDrafts->syncCdrPhoto($cdr->id, $data['photoVersion'], $cdrDocx);
+            }
             $sourceHash = hash('sha256', json_encode([
                 'format' => 'cdr-native-v1',
                 'updated_at' => $cdr->form?->updated_at?->toIso8601String(),
@@ -183,6 +202,9 @@ class CdrController extends Controller
                 backLabel: 'Back to CDR Workspace',
                 downloadPdfUrl: Gate::allows('downloadDraft', $cdr) ? route('ib39.cdr.download', $cdr) : null,
                 previewUrl: route('ib39.cdr.preview', $cdr),
+                extraMeta: $data['photoVersion'] !== null
+                    ? ['photo_version_id' => $data['photoVersion']->id]
+                    : [],
             );
             if ($editorResponse !== null) {
                 return $editorResponse;
@@ -208,8 +230,9 @@ class CdrController extends Controller
 
         if ($photoVersion !== null) {
             abort_unless(in_array($photoVersion->mime_type, ['image/jpeg', 'image/png'], true), 422, 'The saved FR photo has an unsupported format.');
-            abort_unless(Storage::disk('local')->exists($photoVersion->storage_path), 404, 'The saved FR photo is unavailable.');
-            $photoSource = 'data:'.$photoVersion->mime_type.';base64,'.base64_encode(Storage::disk('local')->get($photoVersion->storage_path));
+            if (Storage::disk('local')->exists($photoVersion->storage_path)) {
+                $photoSource = 'data:'.$photoVersion->mime_type.';base64,'.base64_encode(Storage::disk('local')->get($photoVersion->storage_path));
+            }
         }
 
         $filename = Str::slug($cdr->surfacedFormerRebel->reference_number, '_').'_CDR_Draft.pdf';

@@ -16,8 +16,12 @@
         .uploaded-document-frame { border: 0; flex: 1; min-height: 0; width: 100%; }
         .uploaded-image-stage { align-items: flex-start; display: flex; flex: 1; justify-content: center; overflow: auto; padding: 1.5rem; }
         .uploaded-image-stage img { background: #fff; box-shadow: 0 6px 24px rgba(0,0,0,.3); height: auto; max-width: 100%; }
+        .uploaded-missing-banner { align-items: center; background: #fef3c7; border-bottom: 1px solid #f59e0b; color: #78350f; display: flex; font-size: .85rem; gap: .5rem; justify-content: space-between; padding: .6rem 1rem; }
+        .uploaded-missing-card { background: #fff; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.22); margin: 3rem auto; max-width: 540px; padding: 1.75rem 2rem; text-align: center; }
+        .uploaded-missing-card h2 { font-size: 1.1rem; margin: 0 0 .5rem; }
+        .uploaded-missing-card p { color: #475569; font-size: .9rem; line-height: 1.5; margin: .4rem 0; }
         @media print {
-            .uploaded-toolbar { display: none !important; }
+            .uploaded-toolbar, .uploaded-missing-banner { display: none !important; }
             body, .uploaded-image-stage { background: #fff; padding: 0; }
             .uploaded-image-stage img { box-shadow: none; max-height: 100vh; max-width: 100%; object-fit: contain; }
             .uploaded-document-frame { height: 100vh; }
@@ -38,7 +42,28 @@
         </div>
     </nav>
 
-    @if($uploadedDocument->mime_type === 'application/pdf')
+    @if($uploadedFileMissing ?? false)
+        <div class="uploaded-missing-banner" role="status">
+            <span>
+                The uploaded file <strong>{{ $uploadedDocument->original_filename }}</strong> is not stored on this local server.
+                @if(!empty($fallbackPreviewUrl))
+                    Showing the saved CDR document instead.
+                @endif
+            </span>
+        </div>
+        @if(!empty($fallbackPreviewUrl))
+            <iframe class="uploaded-document-frame" id="uploadedDocumentFrame" src="{{ $fallbackPreviewUrl }}" title="Saved CDR document"></iframe>
+        @else
+            <div class="uploaded-missing-card">
+                <h2>Uploaded Final CDR File Unavailable Locally</h2>
+                <p><strong>File:</strong> {{ $uploadedDocument->original_filename }}</p>
+                @if($uploadedDocument->finalized_at)
+                    <p><strong>Finalized:</strong> {{ $uploadedDocument->finalized_at->format('M d, Y h:i A') }}</p>
+                @endif
+                <p>This CDR was finalized with an uploaded file on another environment, and the file is not present in this server's local private storage.</p>
+            </div>
+        @endif
+    @elseif($uploadedDocument->mime_type === 'application/pdf')
         <iframe class="uploaded-document-frame" id="uploadedDocumentFrame" src="{{ $uploadedFileUrl }}#toolbar=0&amp;navpanes=0" title="Uploaded final CDR"></iframe>
     @else
         <div class="uploaded-image-stage">

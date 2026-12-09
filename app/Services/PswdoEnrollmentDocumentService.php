@@ -108,6 +108,20 @@ class PswdoEnrollmentDocumentService
         }
     }
 
+    public function isUploadedFileAvailable(PswdoEnrollment $enrollment, PswdoEnrollmentDocument $document): bool
+    {
+        if ($document->pswdo_enrollment_id !== $enrollment->id || $document->mime_type !== 'application/pdf') {
+            return false;
+        }
+
+        $path = $document->getRawOriginal('storage_path');
+        $prefix = "pswdo/enrollments/{$enrollment->id}/{$document->document_type->value}/";
+
+        return is_string($path)
+            && str_starts_with($path, $prefix)
+            && Storage::disk('local')->exists($path);
+    }
+
     public function preview(PswdoEnrollment $enrollment, PswdoEnrollmentDocument $document, User $actor, ?string $ip, ?string $agent): StreamedResponse
     {
         return $this->response($enrollment, $document, $actor, 'inline', $ip, $agent);

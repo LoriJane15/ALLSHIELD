@@ -18,7 +18,11 @@ use Throwable;
 
 class Ib39CdrPhotoService
 {
-    public function __construct(private readonly Ib39CdrStatusService $statuses) {}
+    public function __construct(
+        private readonly Ib39CdrStatusService $statuses,
+        private readonly OnlyOfficeDraftService $onlyOfficeDrafts,
+        private readonly CdrDraftDocxService $cdrDocx,
+    ) {}
 
     public function store(
         Ib39CdrProcessing $processing,
@@ -37,7 +41,7 @@ class Ib39CdrPhotoService
         }
 
         try {
-            return DB::transaction(function () use ($processing, $type, $file, $actor, $path, $mimeType, $ipAddress, $userAgent) {
+            $version = DB::transaction(function () use ($processing, $type, $file, $actor, $path, $mimeType, $ipAddress, $userAgent) {
                 $locked = Ib39CdrProcessing::query()->lockForUpdate()->findOrFail($processing->id);
                 abort_unless($locked->surfacedFormerRebel()->whereDoesntHave('cancellation')->exists(), 403);
                 $this->statuses->recordDraftSaved($locked, $actor, $ipAddress, $userAgent);
@@ -58,6 +62,17 @@ class Ib39CdrPhotoService
                     'uploaded_by' => $actor->id,
                 ]);
                 $photo->update(['current_photo_version_id' => $version->id]);
+                $locked->refresh();
+                $locked->statusHistories()->create([
+                    'user_id' => $actor->id,
+                    'from_status' => $locked->status,
+                    'to_status' => $locked->status,
+                    'event' => 'fr_photo_updated',
+                    'remarks' => $version->original_filename,
+                    'delay_reason' => null,
+                    'ip_address' => $ipAddress,
+                    'user_agent' => $userAgent ? mb_substr($userAgent, 0, 1000) : null,
+                ]);
                 AuditLog::query()->create([
                     'user_id' => $actor->id,
                     'action' => 'ib39_cdr_draft_photo_saved',
@@ -71,6 +86,10 @@ class Ib39CdrPhotoService
 
                 return $version;
             }, 5);
+
+            $this->onlyOfficeDrafts->syncCdrPhoto($processing->id, $version, $this->cdrDocx);
+
+            return $version;
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($path);
 

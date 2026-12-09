@@ -98,6 +98,24 @@ class OnlyOfficeDraftController extends Controller
             try {
                 $binary = $onlyOffice->fetchEditedDocument($downloadUrl);
                 $drafts->saveEditedBinary($scope, $entityId, $binary);
+                if ($scope === 'ib39-cdr') {
+                    $cdr = Ib39CdrProcessing::query()->find($entityId);
+                    if ($cdr !== null) {
+                        $actorId = isset($payload['users'][0]) && is_numeric($payload['users'][0])
+                            ? (int) $payload['users'][0]
+                            : null;
+                        $cdr->statusHistories()->create([
+                            'user_id' => $actorId,
+                            'from_status' => $cdr->status,
+                            'to_status' => $cdr->status,
+                            'event' => 'draft_updated',
+                            'remarks' => 'Edited in Word editor',
+                            'delay_reason' => null,
+                            'ip_address' => $request->ip(),
+                            'user_agent' => $request->userAgent() ? mb_substr((string) $request->userAgent(), 0, 1000) : null,
+                        ]);
+                    }
+                }
             } catch (Throwable $exception) {
                 Log::warning('ONLYOFFICE scoped draft callback save failed.', [
                     'scope' => $scope,
@@ -245,7 +263,10 @@ class OnlyOfficeDraftController extends Controller
             'pswdo-initial-interview' => $this->isPswdoDocumentFinal($entityId, PswdoEnrollmentDocumentType::InitialInterviewForm),
             'pswdo-profiling-interview' => $this->isPswdoDocumentFinal($entityId, PswdoEnrollmentDocumentType::ProfilingInterviewForm),
             'pswdo-endorsement-letter' => $this->isPswdoDocumentFinal($entityId, PswdoEnrollmentDocumentType::EndorsementLetter),
-            'ib39-cdr' => Ib39CdrProcessing::query()->whereKey($entityId)->value('status') === Ib39CdrStatus::Completed,
+            'ib39-cdr' => ! Ib39CdrProcessing::query()
+                ->whereKey($entityId)
+                ->whereHas('surfacedFormerRebel', fn ($query) => $query->whereDoesntHave('cancellation'))
+                ->exists(),
             'ib39-fea' => Ib39FeaDocument::query()->whereKey($entityId)->value('status') === Ib39FeaDocumentStatus::Completed,
             'japic-certification' => JapicCertificationProcessing::query()->whereKey($entityId)->value('status') === JapicCertificationStatus::Completed,
             default => true,

@@ -78,18 +78,11 @@ class JapicRelatedDocumentAccessTest extends TestCase
         $this->actingAs($ib39)->get(route('ib39.fr-profiles.records.cdr', $record))
             ->assertRedirect(route('cdr.workspace', $cdr));
         $this->actingAs($ib39)->get(route('cdr.workspace', $cdr))
-            ->assertOk()->assertSee('Final CDR')->assertSee('Comments &amp; Remarks', false)->assertSee('Document History');
+            ->assertRedirect(route('ib39.cdr.edit', $cdr));
+        $this->actingAs($ib39)->get(route('ib39.cdr.edit', $cdr))
+            ->assertOk()->assertSee('Uploaded Final CDR')->assertSee('Comments &amp; Remarks', false)->assertSee('Document History');
         $this->actingAs($ib39)->get(route('ib39.cdr.documents.preview', $cdr))->assertOk();
         $this->actingAs($ib39)->get(route('ib39.cdr.documents.download', $cdr))->assertOk();
-
-        try {
-            DB::table('ib39_cdr_final_documents')->insert(['cdr_processing_id' => $cdr->id,
-                'source_type' => 'uploaded', 'storage_path' => 'private/cdr/second.pdf', 'original_filename' => 'second.pdf', 'mime_type' => 'application/pdf',
-                'size_bytes' => 1, 'sha256' => str_repeat('d', 64), 'created_by' => $japic->id, 'finalized_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
-            $this->fail('A second final CDR was accepted.');
-        } catch (QueryException) {
-            $this->addToAssertionCount(1);
-        }
 
         Storage::disk('local')->delete($current->getRawOriginal('storage_path'));
         $this->actingAs($japic)->get(route('japic.cdr.documents.preview', $cdr))->assertNotFound();

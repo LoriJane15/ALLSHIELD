@@ -54,12 +54,17 @@ class Ib39CdrDocumentService
         $this->recordAccess($document, $actor, $action, $ipAddress, $userAgent);
     }
 
+    public function isUploadedFileAvailable(Ib39CdrFinalDocument $document): bool
+    {
+        return $document->source_type === Ib39CdrDocumentSource::Uploaded
+            && str_starts_with($document->storage_path, 'ib39/cdr/')
+            && in_array($document->mime_type, ['application/pdf', 'image/jpeg', 'image/png'], true)
+            && Storage::disk('local')->exists($document->storage_path);
+    }
+
     public function ensureUploadedFileIsAvailable(Ib39CdrFinalDocument $document): void
     {
-        abort_unless($document->source_type === Ib39CdrDocumentSource::Uploaded, 404);
-        abort_unless(str_starts_with($document->storage_path, 'ib39/cdr/'), 404);
-        abort_unless(in_array($document->mime_type, ['application/pdf', 'image/jpeg', 'image/png'], true), 404);
-        abort_unless(Storage::disk('local')->exists($document->storage_path), 404);
+        abort_unless($this->isUploadedFileAvailable($document), 404);
     }
 
     private function store(
@@ -81,14 +86,11 @@ class Ib39CdrDocumentService
             $document = DB::transaction(function () use ($processing, $actor, $path, $metadata, $ipAddress, $userAgent) {
                 $locked = Ib39CdrProcessing::query()->lockForUpdate()->findOrFail($processing->id);
                 abort_unless($locked->surfacedFormerRebel()->whereDoesntHave('cancellation')->exists(), 403);
-                if (! in_array($locked->status, [Ib39CdrStatus::Pending, Ib39CdrStatus::Ongoing], true)
-                    || $locked->finalDocument()->exists()) {
-                    throw ValidationException::withMessages(['document' => 'This CDR already has a final document or is no longer available for upload.']);
-                }
 
                 $fromStatus = $locked->status;
+                $isReplacement = $locked->finalDocuments()->exists();
                 $finalizedAt = now();
-                $document = $locked->finalDocument()->create([
+                $document = $locked->finalDocuments()->create([
                     'source_type' => Ib39CdrDocumentSource::Uploaded,
                     'storage_path' => $path,
                     'original_filename' => $metadata['original_filename'],
@@ -101,31 +103,42 @@ class Ib39CdrDocumentService
                     'finalized_at' => $finalizedAt,
                 ]);
 
-                $locked->update([
-                    'status' => Ib39CdrStatus::Completed,
-                    'completed_at' => $finalizedAt,
-                    'completed_by' => $actor->id,
-                ]);
+                if (! $isReplacement || $locked->status !== Ib39CdrStatus::Completed) {
+                    $locked->update([
+                        'status' => Ib39CdrStatus::Completed,
+                        'completed_at' => $locked->completed_at ?? $finalizedAt,
+                        'completed_by' => $locked->completed_by ?? $actor->id,
+                    ]);
+                }
+
+                $historyEvent = $isReplacement ? 'final_document_replaced' : 'final_document_uploaded';
                 $locked->statusHistories()->create([
                     'user_id' => $actor->id,
                     'from_status' => $fromStatus,
                     'to_status' => Ib39CdrStatus::Completed,
-                    'event' => 'final_document_uploaded',
+                    'event' => $historyEvent,
+                    'remarks' => $metadata['original_filename'],
                     'ip_address' => $ipAddress,
                     'user_agent' => $userAgent ? mb_substr($userAgent, 0, 1000) : null,
                 ]);
                 AuditLog::query()->create([
                     'user_id' => $actor->id,
-                    'action' => 'ib39_cdr_final_document_uploaded',
+                    'action' => $isReplacement ? 'ib39_cdr_final_document_replaced' : 'ib39_cdr_final_document_uploaded',
                     'entity_type' => Ib39CdrProcessing::class,
                     'entity_id' => $locked->id,
                     'previous_values' => ['status' => $fromStatus->value],
-                    'new_values' => ['status' => Ib39CdrStatus::Completed->value, 'source_type' => Ib39CdrDocumentSource::Uploaded->value],
+                    'new_values' => [
+                        'status' => Ib39CdrStatus::Completed->value,
+                        'source_type' => Ib39CdrDocumentSource::Uploaded->value,
+                        'document_id' => $document->id,
+                    ],
                     'ip_address' => $ipAddress,
                     'user_agent' => $userAgent ? mb_substr($userAgent, 0, 1000) : null,
                 ]);
 
-                $this->japicIntake->createForCompletedCdr($locked->fresh());
+                if (! $isReplacement) {
+                    $this->japicIntake->createForCompletedCdr($locked->fresh());
+                }
 
                 return $document;
             }, 5);
