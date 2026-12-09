@@ -93,7 +93,7 @@
                                 </div>
                                 <a class="dropdown-item user-dropdown-item" href="{{ route('profile.edit') }}"><i class="ti-settings text-primary"></i> Settings & Account</a>
                                 <div class="dropdown-divider m-0"></div>
-                                <form method="POST" action="{{ route('logout') }}">@csrf
+                                <form method="POST" action="{{ route('logout') }}" data-logout-form>@csrf
                                     <button class="dropdown-item user-dropdown-item text-danger" type="submit"><i class="ti-power-off text-danger"></i> Logout</button>
                                 </form>
                             </div>
@@ -165,6 +165,7 @@
      Only the JS entry — resources/css/app.css is Tailwind and would
      override the SkyDash Bootstrap styling. --}}
 @vite(['resources/js/app.js'])
+@include('layouts.partials.logout-confirm-modal')
 @stack('scripts')
 </body>
 </html>
