@@ -1181,6 +1181,10 @@
         </div>
     @endif
 
+    @if(session('cdr_preview_notice'))
+        <div class="alert alert-warning" role="status">{{ session('cdr_preview_notice') }}</div>
+    @endif
+
     @if($errors->any())
         <div class="alert alert-danger mb-4" role="alert">
             <div class="d-flex align-items-center mb-1">
@@ -1347,9 +1351,11 @@
                 @endif
             </div>
         @endif
-        <a class="btn btn-outline-primary btn-sm" href="{{ route('ib39.cdr.preview', $cdr) }}" target="_blank" rel="noopener">
-            <i class="mdi mdi-eye mr-1"></i> Preview Draft
-        </a>
+        @unless($readOnly)
+            <a href="{{ route('ib39.cdr.preview', $cdr) }}" class="btn btn-outline-primary btn-sm">
+                <i class="mdi mdi-eye mr-1"></i> Preview Draft
+            </a>
+        @endunless
     </section>
 
     {{-- Interactive Step-by-Step Wizard Navigator --}}
@@ -1407,6 +1413,10 @@
         @unless($readOnly)
         @csrf
         @method('PUT')
+        @if($revisionHistoryEnabled)
+            <input type="hidden" name="editor_generation" value="{{ $cdr->draft_editor_generation }}">
+            <input type="hidden" name="editor_revision" value="{{ $documentRevisions->where('state', 'draft')->last()?->id ?? 0 }}">
+        @endif
         @endunless
         @if($readOnly)<fieldset class="cdr-read-only-fields" disabled aria-label="Completed CDR content">@endif
 
@@ -1643,7 +1653,7 @@
             <div class="d-flex align-items-center gap-3">
                 <button class="btn-save-draft" type="submit" id="btnManualSaveDraft" name="save_intent" value="manual">
                     <i class="mdi mdi-content-save"></i>
-                    <span>Save Draft</span>
+                    <span>Save as Draft</span>
                 </button>
             </div>
         </div>
@@ -1652,7 +1662,7 @@
     @endif
         </main>
 
-        @include('components.processing-workspace.sidebar', ['sidebarId' => 'cdr', 'comments' => $cdr->comments, 'events' => $workspaceEvents, 'commentAction' => route('cdr.comments.store', $cdr), 'canComment' => Gate::allows('comment', $cdr)])
+        @include('components.processing-workspace.sidebar', ['sidebarId' => 'cdr', 'comments' => $cdr->comments, 'events' => $workspaceEvents, 'commentAction' => route('cdr.comments.store', $cdr), 'canComment' => Gate::allows('comment', $cdr), 'cdrRevisions' => $revisionHistoryEnabled ? $documentRevisions->where('source', '!=', \App\Services\Ib39CdrDocumentHistory::PREPARED_SOURCE) : null, 'currentCdrRevisionId' => $documentRevisions->last()?->id, 'historyCdr' => $cdr])
     </div>
 </div>
 
@@ -1890,7 +1900,7 @@ document.querySelectorAll('[data-repeatable]').forEach(function(s){
             r.querySelectorAll('textarea, input, select').forEach(function(f){f.value='';});
             b.appendChild(r);
             ix();
-            scheduleAutoSave();
+            markDraftUnsaved();
         };
     }
     s.onclick=function(e){
@@ -1900,10 +1910,10 @@ document.querySelectorAll('[data-repeatable]').forEach(function(s){
         if(b.rows.length>1){
             removeBtn.closest('tr').remove();
             ix();
-            scheduleAutoSave();
+            markDraftUnsaved();
         } else {
             b.querySelectorAll('textarea, input, select').forEach(function(f){f.value='';});
-            scheduleAutoSave();
+            markDraftUnsaved();
         }
     };
     var a=s.querySelector('[data-applicability]');
@@ -1915,7 +1925,7 @@ document.querySelectorAll('[data-repeatable]').forEach(function(s){
         }
         a.onchange=function(){
             toggle();
-            scheduleAutoSave();
+            markDraftUnsaved();
         };
         toggle();
     }
@@ -1931,7 +1941,7 @@ document.querySelectorAll('[data-text-status]').forEach(function(s){
     }
     s.onchange=function(){
         toggle();
-        scheduleAutoSave();
+        markDraftUnsaved();
     };
     toggle();
 });
@@ -1943,7 +1953,7 @@ document.querySelectorAll('[data-format]').forEach(function(b){
         var x=a.selectionStart, y=a.selectionEnd, t=a.value.slice(x,y);
         a.setRangeText(b.dataset.format==='bold'?'**'+t+'**':(x&&a.value[x-1]!=='\n'?'\n':'')+'- '+t,x,y,'end');
         a.focus();
-        scheduleAutoSave();
+        markDraftUnsaved();
     };
 });
 
@@ -2455,6 +2465,12 @@ function uploadPreparedPhoto(file, input) {
     }
 
     var formData = new FormData(photoForm);
+    if (draftForm) {
+        ['editor_generation', 'editor_revision'].forEach(function(name) {
+            var input = draftForm.elements.namedItem(name);
+            if (input) formData.set(name, input.value);
+        });
+    }
     formData.set('photo', file);
     if (!formData.has('photo_type')) {
         formData.set('photo_type', 'fr_photo');
@@ -2486,6 +2502,7 @@ function uploadPreparedPhoto(file, input) {
         });
     })
     .then(function(data) {
+        updateCdrRevisionFields(data);
         if (img && data.preview_url) {
             var serverImg = new Image();
             serverImg.onload = function() {
@@ -2554,178 +2571,68 @@ function persistSelectedPhoto(input) {
     photoCropper.open(input, file);
 }
 
-/* ==========================================================================
-   Auto-Save Draft Engine (Local Storage + Asynchronous Background Sync)
-   ========================================================================== */
-var isSubmitting = false;
-@if($readOnly)
-function scheduleAutoSave() {}
-function flushDraftBeforeNavigation() { return Promise.resolve(); }
-@else
+@if(! $readOnly)
 var draftForm = document.getElementById('cdrDraftForm');
-var frPhotoForm = document.getElementById('fr-photo-upload');
-var isReadOnlyWorkspace = draftForm && draftForm.dataset.readOnly === 'true';
-if (isReadOnlyWorkspace) {
-    draftForm.querySelectorAll('input, select, textarea, button').forEach(function(control) {
-        control.disabled = true;
-    });
-}
-var autoSaveTimer = null;
 var isFormDirty = false;
-var isAutoSaving = false;
-var dirtyVersion = 0;
-var activeAutoSavePromise = null;
-var cdrStorageKey = 'shield_cdr_backup_{{ $cdr->id }}';
+var isSubmitting = false;
 
-var autoSaveIndicator = document.getElementById('autoSaveIndicator');
-var autoSaveIcon = document.getElementById('autoSaveIcon');
-var autoSaveText = document.getElementById('autoSaveText');
+function updateCdrRevisionFields(data) {
+    if (!draftForm) return;
+    ['editor_generation', 'editor_revision'].forEach(function(name) {
+        var input = draftForm.elements.namedItem(name);
+        if (input && Number.isInteger(data[name])) input.value = data[name];
+    });
+}
 
-function setAutoSaveStatus(status, message) {
-    if (!autoSaveIndicator) return;
-    autoSaveIndicator.classList.remove('saving', 'unsaved', 'saved');
-
-    if (status === 'saving') {
-        autoSaveIndicator.classList.add('saving');
-        if (autoSaveIcon) autoSaveIcon.className = 'mdi mdi-loading spin-icon';
-        if (autoSaveText) autoSaveText.textContent = message || 'Saving draft...';
-    } else if (status === 'unsaved') {
-        autoSaveIndicator.classList.add('unsaved');
-        if (autoSaveIcon) autoSaveIcon.className = 'mdi mdi-clock-alert-outline';
-        if (autoSaveText) autoSaveText.textContent = message || 'Unsaved changes';
-    } else if (status === 'saved') {
-        autoSaveIndicator.classList.add('saved');
-        if (autoSaveIcon) autoSaveIcon.className = 'mdi mdi-cloud-check';
-        if (autoSaveText) autoSaveText.textContent = message || 'All changes saved';
-    } else if (status === 'local') {
-        autoSaveIndicator.classList.add('saved');
-        if (autoSaveIcon) autoSaveIcon.className = 'mdi mdi-content-save';
-        if (autoSaveText) autoSaveText.textContent = message || 'Saved to browser cache';
+if (draftForm) {
+    function markDraftUnsaved(event) {
+        if (event && event.target.form !== draftForm) return;
+        isFormDirty = true;
+        document.getElementById('autoSaveIndicator')?.classList.replace('saved', 'unsaved');
+        var statusIcon = document.getElementById('autoSaveIcon');
+        if (statusIcon) statusIcon.className = 'mdi mdi-clock-alert-outline';
+        var statusText = document.getElementById('autoSaveText');
+        if (statusText) statusText.textContent = 'Unsaved changes';
     }
-}
 
-function saveToLocalStorage() {
-    try {
-        var formData = new FormData(draftForm);
-        var obj = {};
-        for (var pair of formData.entries()) {
-            obj[pair[0]] = pair[1];
-        }
-        localStorage.setItem(cdrStorageKey, JSON.stringify({
-            data: obj,
-            timestamp: new Date().toISOString()
-        }));
-    } catch(e) {}
-}
-
-function performAutoSave() {
-    if (!isFormDirty || isAutoSaving || !draftForm) return activeAutoSavePromise || Promise.resolve();
-    isAutoSaving = true;
-    var saveVersion = dirtyVersion;
-    setAutoSaveStatus('saving');
-    saveToLocalStorage();
-
-    var formData = new FormData(draftForm);
-    var tokenInput = draftForm.querySelector('input[name="_token"]');
-    var token = tokenInput ? tokenInput.value : '';
-
-    activeAutoSavePromise = fetch(draftForm.action, {
-        method: 'POST',
-        body: formData,
-        headers: {
-            'Accept': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-CSRF-TOKEN': token
-        }
-    })
-    .then(function(res) {
-        if (!res.ok) throw new Error('Auto-save response status ' + res.status);
-        return res.json();
-    })
-    .then(function(data) {
-        if (dirtyVersion === saveVersion) {
-            isFormDirty = false;
-            var timeLabel = data.formatted_time || new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-            setAutoSaveStatus('saved', 'Auto-saved at ' + timeLabel);
-            try {
-                localStorage.removeItem(cdrStorageKey);
-            } catch(e) {}
-        }
-    })
-    .catch(function() {
-        setAutoSaveStatus('local', 'Saved to browser cache');
-    })
-    .finally(function() {
-        isAutoSaving = false;
-        activeAutoSavePromise = null;
-    });
-
-    return activeAutoSavePromise;
-}
-
-function flushDraftBeforeNavigation() {
-    clearTimeout(autoSaveTimer);
-    var pending = activeAutoSavePromise ? activeAutoSavePromise : Promise.resolve();
-    return pending.then(function() {
-        if (isFormDirty) {
-            return performAutoSave();
-        }
-    });
-}
-
-function scheduleAutoSave(delay) {
-    dirtyVersion += 1;
-    isFormDirty = true;
-    setAutoSaveStatus('unsaved');
-    saveToLocalStorage();
-    clearTimeout(autoSaveTimer);
-    autoSaveTimer = setTimeout(performAutoSave, delay || 2000);
-}
-
-if (draftForm && !isReadOnlyWorkspace) {
-    draftForm.addEventListener('input', function(e) {
-        if (e.target && e.target.form && e.target.form !== draftForm) return;
-        scheduleAutoSave(2000);
-    });
-
-    draftForm.addEventListener('change', function(e) {
-        if (e.target && e.target.form && e.target.form !== draftForm) return;
-        scheduleAutoSave(1000);
-    });
-
+    draftForm.addEventListener('input', markDraftUnsaved);
+    draftForm.addEventListener('change', markDraftUnsaved);
     draftForm.addEventListener('submit', function() {
+        var fields = Array.from(new FormData(draftForm)).filter(function(entry) {
+            return entry[0].startsWith('content[');
+        });
+        // Submit large repeatable forms as one value so PHP does not truncate the fields.
+        if (fields.length >= 900) {
+            var content = Object.create(null);
+            fields.forEach(function(entry) {
+                var parts = entry[0].match(/^content\[([^\]]+)\](?:\[(\d+)\]\[([^\]]+)\])?$/);
+                if (parts[2] === undefined) {
+                    content[parts[1]] = entry[1];
+                } else {
+                    var rows = content[parts[1]] ??= [];
+                    var row = rows[Number(parts[2])] ??= Object.create(null);
+                    row[parts[3]] = entry[1];
+                }
+            });
+            var payload = document.createElement('input');
+            payload.type = 'hidden';
+            payload.name = 'content_json';
+            payload.value = JSON.stringify(content);
+            draftForm.appendChild(payload);
+            draftForm.enctype = 'multipart/form-data';
+            Array.from(draftForm.elements).forEach(function(control) {
+                if (control.name.startsWith('content[')) control.disabled = true;
+            });
+        }
         isSubmitting = true;
-        isFormDirty = false;
-        clearTimeout(autoSaveTimer);
-        try {
-            localStorage.removeItem(cdrStorageKey);
-        } catch(e) {}
+    });
+    window.addEventListener('beforeunload', function(event) {
+        if (isFormDirty && !isSubmitting) {
+            event.preventDefault();
+            event.returnValue = '';
+        }
     });
 }
-
-if (frPhotoForm) {
-    frPhotoForm.addEventListener('submit', function() {
-        isSubmitting = true;
-        clearTimeout(autoSaveTimer);
-    });
-}
-
-// Periodic auto-save every 30 seconds if dirty
-setInterval(function() {
-    if (isFormDirty && !isAutoSaving) {
-        performAutoSave();
-    }
-}, 30000);
-
-// Warn if accidentally navigating away or refreshing with unsaved changes
-window.addEventListener('beforeunload', function(e) {
-    if (isFormDirty && !isSubmitting) {
-        saveToLocalStorage();
-        e.preventDefault();
-        e.returnValue = 'You have unsaved changes in your CDR draft.';
-        return 'You have unsaved changes in your CDR draft.';
-    }
-});
 @endif
 @endunless
 </script>

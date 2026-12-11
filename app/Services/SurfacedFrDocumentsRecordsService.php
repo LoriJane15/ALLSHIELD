@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\Ib39FeaDocumentStatus;
+use App\Enums\Ib39FeaOverallStatus;
 use App\Enums\PswdoEnrollmentDocumentType;
 use App\Models\Ib39SurfacedFormerRebel;
 use DateTimeInterface;
@@ -17,6 +18,8 @@ class SurfacedFrDocumentsRecordsService
         $this->assertRelationsLoaded($record);
         $certification = $record->japicCertificationProcessing;
         $enrollment = $record->pswdoEnrollment;
+        $fea = $record->feaProcessing;
+        $feaStatus = $fea?->overallStatus();
 
         return [
             'cdr' => [
@@ -33,13 +36,36 @@ class SurfacedFrDocumentsRecordsService
             ],
             'fea' => [
                 'label' => 'FEA Processing Documents',
-                'status' => $record->feaProcessing?->overallStatus()->value ?? ($record->possessed_firearms ? 'Not Available' : 'Not Applicable'),
+                'status' => $feaStatus?->value ?? ($record->possessed_firearms ? 'Not Available' : 'Not Applicable'),
             ],
             'assistance' => [
                 'label' => 'Assistance Records',
-                'status' => 'Not Available',
+                'status' => $feaStatus === Ib39FeaOverallStatus::Completed || $fea?->latestCompletion()->exists()
+                    ? 'FEA Completion Recorded'
+                    : 'Not Available',
             ],
         ];
+    }
+
+    public function feaAssistanceRecord(Ib39SurfacedFormerRebel $record): ?array
+    {
+        $record->loadMissing('feaProcessing.documents');
+        $fea = $record->feaProcessing;
+        if (! $fea) {
+            return null;
+        }
+
+        $fea->setRelation('surfacedFormerRebel', $record);
+        $completion = $fea->latestCompletion()->first();
+        if (! $completion && $fea->overallStatus() !== Ib39FeaOverallStatus::Completed) {
+            return null;
+        }
+
+        $requiredDocuments = $fea->documents->where('is_required', true);
+        $date = $completion?->created_at
+            ?? ($requiredDocuments->contains('completed_at', null) ? null : $requiredDocuments->max('completed_at'));
+
+        return $this->date($date, 'Completed');
     }
 
     public function cdrRecord(Ib39SurfacedFormerRebel $record): array

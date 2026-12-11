@@ -76,8 +76,8 @@ class PswdoInterfaceAuthorizationTest extends TestCase
             ->assertDontSee('Secure preview')
             ->assertDontSee('Secure download');
         $this->actingAs($pswdo)->get(route('pswdo.enrollments.workspace', $enrollment))->assertOk()
-            ->assertSee('Upload Final E-CLIP Enrollment Form')
-            ->assertSee('E-CLIP Enrollment Form drafting area', false)
+            ->assertSee('Upload Final ECLIP Enrollment Form')
+            ->assertSee('ECLIP Enrollment Form drafting area', false)
             ->assertSee('Preview Draft')
             ->assertSee('Endorsement Letter')
             ->assertDontSee('For Signature');

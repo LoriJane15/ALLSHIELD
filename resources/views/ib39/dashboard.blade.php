@@ -3,644 +3,229 @@
 @section('heading', '39th Infantry Battalion')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/vendors/leaflet/leaflet.css') }}" />
-<link rel="stylesheet" href="{{ asset('assets/css/ib39-map.css') }}">
 <style>
     .ib39-dash {
-        max-width: 1520px;
-        margin: 0 auto;
-        padding-bottom: 2rem;
+        --ib39-ink: #002858;
+        --ib39-muted: #475569;
+        --ib39-border: #dee6ef;
+        display: grid;
+        gap: 1rem;
     }
-
-    /* 1. Page Header */
     .ib39-dash-hero {
-        background: linear-gradient(135deg, #ffffff 0%, #f8fbff 68%, #fffaf0 100%);
-        border: 1.5px solid #cbd5e1;
-        border-left: 4px solid #002858;
-        border-radius: 16px;
-        padding: 1.25rem 1.65rem;
-        margin-bottom: 1.25rem;
-        box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.08);
         display: flex;
+        flex-wrap: wrap;
+        gap: .75rem 1rem;
         align-items: center;
         justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-    .ib39-dash-hero-main {
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-        min-width: 0;
-    }
-    .ib39-dash-icon {
-        width: 48px;
-        height: 48px;
-        flex: 0 0 48px;
-        border-radius: 12px;
-        background: #eef4fc;
-        border: 1.5px solid rgba(11, 77, 162, 0.2);
-        color: #002858;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.4rem;
     }
     .ib39-dash-title {
-        font-size: 1.3rem;
-        font-weight: 800;
-        color: #0f172a;
-        letter-spacing: -0.02em;
-        margin: 0 0 0.15rem;
-        line-height: 1.2;
+        margin: 0 0 .2rem;
+        color: var(--ib39-ink);
+        font-size: clamp(1.25rem, 2vw, 1.55rem);
+        font-weight: 700;
     }
     .ib39-dash-sub {
-        font-size: 0.84rem;
-        color: #475569;
         margin: 0;
-        font-weight: 500;
+        color: var(--ib39-muted);
+        font-size: .875rem;
     }
     .ib39-dash-actions {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.6rem;
+        gap: .5rem;
     }
-    .ib39-btn-primary {
-        background: linear-gradient(135deg, #002858, #0b4da2);
-        color: #ffffff !important;
-        border: none;
-        border-radius: 10px;
-        padding: 0.5rem 1.05rem;
-        font-size: 0.82rem;
-        font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
-        text-decoration: none !important;
-        box-shadow: 0 4px 12px -4px rgba(0, 40, 88, 0.4);
-        transition: all 0.16s ease;
+    .ib39-btn-primary, .ib39-btn-outline {
+        border: 1px solid #0b4da2;
+        border-radius: .5rem;
+        font-size: .8125rem;
+        font-weight: 600;
+        padding: .5rem .75rem;
+        text-align: center;
     }
-    .ib39-btn-primary:hover {
-        filter: brightness(1.07);
-        transform: translateY(-1px);
+    .ib39-btn-primary, .ib39-btn-primary:hover {
+        background: #0b4da2;
+        color: #fff;
     }
-    .ib39-btn-outline {
-        background: #ffffff;
-        color: #002858 !important;
-        border: 1.5px solid #cbd5e1;
-        border-radius: 10px;
-        padding: 0.48rem 1rem;
-        font-size: 0.82rem;
-        font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
-        text-decoration: none !important;
-        transition: all 0.16s ease;
+    .ib39-btn-outline, .ib39-btn-outline:hover {
+        background: #fff;
+        color: #0b4da2;
     }
-    .ib39-btn-outline:hover {
-        background: #eef4fc;
-        border-color: #0b4da2;
+    .ib39-kpi-grid, .ib39-chart-grid {
+        display: grid;
+        gap: .75rem;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-
-    /* 2. Summary Cards (4 authoritative cards) */
     .ib39-kpi-grid {
-        display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 1rem;
-        margin-bottom: 1.25rem;
+        grid-auto-rows: 1fr;
     }
-    .ib39-kpi-card {
-        background: #ffffff;
-        border: 1.5px solid #cbd5e1;
-        border-radius: 14px;
-        padding: 1.1rem 1.2rem;
-        box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.06);
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        position: relative;
-        overflow: hidden;
-    }
-    .ib39-kpi-card::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 3.5px;
-    }
-    .ib39-kpi-navy::before { background: linear-gradient(90deg, #002858, #0b4da2); }
-    .ib39-kpi-amber::before { background: #d98200; }
-    .ib39-kpi-sky::before { background: #1a6fc4; }
-    .ib39-kpi-red::before { background: #dc2626; }
-    .ib39-kpi-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.5rem;
-        margin-bottom: 0.55rem;
-    }
-    .ib39-kpi-label {
-        font-size: 0.76rem;
-        font-weight: 750;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: #475569;
-        margin: 0;
-    }
-    .ib39-kpi-ico {
-        width: 34px;
-        height: 34px;
-        border-radius: 9px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.1rem;
-        flex-shrink: 0;
-    }
-    .ib39-kpi-navy .ib39-kpi-ico { background: #eef4fc; color: #002858; }
-    .ib39-kpi-amber .ib39-kpi-ico { background: #fffbeb; color: #b45309; }
-    .ib39-kpi-sky .ib39-kpi-ico { background: #eff6ff; color: #1a6fc4; }
-    .ib39-kpi-red .ib39-kpi-ico { background: #fef2f2; color: #dc2626; }
-    .ib39-kpi-val {
-        font-size: 2rem;
-        font-weight: 800;
-        color: #0f172a;
-        line-height: 1.05;
-        letter-spacing: -0.02em;
-        margin-bottom: 0.25rem;
-    }
-    .ib39-kpi-meta {
-        font-size: 0.76rem;
-        color: #64748b;
-        font-weight: 500;
-        margin: 0;
-    }
-
-    /* Section Panels */
-    .ib39-panel {
-        background: #ffffff;
-        border: 1.5px solid #cbd5e1;
-        border-radius: 16px;
-        box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.06);
-        overflow: hidden;
-        margin-bottom: 1.25rem;
-    }
-    .ib39-panel-head {
-        padding: 0.95rem 1.3rem;
-        background: #f8fafc;
-        border-bottom: 1px solid #cbd5e1;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-    }
-    .ib39-panel-title {
-        font-size: 0.96rem;
-        font-weight: 800;
-        color: #0f172a;
-        margin: 0;
-        letter-spacing: -0.01em;
-    }
-    .ib39-panel-sub {
-        font-size: 0.76rem;
-        color: #64748b;
-        margin: 0.1rem 0 0;
-        font-weight: 500;
-    }
-    .ib39-panel-body {
-        padding: 1.15rem 1.3rem;
-    }
-
-    /* 3. E-CLIP Stage Chart */
-    .ib39-stage-wrap {
-        position: relative;
-        height: 185px;
-        width: 100%;
-    }
-    .ib39-stage-pills {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-        margin-top: 0.85rem;
-        padding-top: 0.85rem;
-        border-top: 1px solid #f1f5f9;
-    }
-    .ib39-stage-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-        padding: 0.3rem 0.7rem;
-        border-radius: 8px;
-        background: #f8fafc;
-        border: 1px solid #cbd5e1;
-        font-size: 0.76rem;
-        font-weight: 700;
-        color: #334155;
-    }
-    .ib39-stage-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        flex-shrink: 0;
-    }
-
-    /* 4. Map + Classification Summary */
-    .ib39-geo-grid {
-        display: grid;
-        grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr);
-        gap: 1.25rem;
-        margin-bottom: 1.25rem;
-        align-items: stretch;
-    }
-    .ib39-geo-map-panel {
-        margin-bottom: 0;
-        display: flex;
-        flex-direction: column;
-    }
-    .ib39-dash-map-wrap {
-        height: 440px;
-        min-height: 400px;
-        border-radius: 0;
-        border: 0;
-        box-shadow: none;
-    }
-    .ib39-class-list {
-        display: grid;
-        gap: 0.6rem;
-    }
-    .ib39-class-btn {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
-        padding: 0.72rem 0.9rem;
-        border-radius: 11px;
-        border: 1.5px solid #e2e8f0;
-        background: #f8fafc;
-        text-align: left;
-        cursor: pointer;
-        transition: all 0.16s ease;
-    }
-    .ib39-class-btn:hover {
-        background: #ffffff;
-        border-color: #0b4da2;
-    }
-    .ib39-class-btn.is-active {
-        background: #eef4fc;
-        border-color: #002858;
-        box-shadow: 0 0 0 2px rgba(11, 77, 162, 0.14);
-    }
-    .ib39-class-left {
-        display: flex;
-        align-items: center;
-        gap: 0.65rem;
+    .ib39-kpi, .ib39-panel {
         min-width: 0;
+        border: 1px solid var(--ib39-border);
+        border-radius: .75rem;
+        background: #fff;
+        padding: .875rem 1rem;
     }
-    .ib39-class-swatch {
-        width: 14px;
-        height: 14px;
-        border-radius: 4px;
-        border: 1px solid rgba(15, 23, 42, 0.25);
-        flex-shrink: 0;
+    .ib39-kpi {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: .35rem;
     }
-    .ib39-class-name {
-        font-size: 0.85rem;
-        font-weight: 750;
-        color: #0f172a;
-        display: block;
+    .ib39-kpi h2, .ib39-panel h2 {
+        margin: 0;
+        color: var(--ib39-ink);
+        font-size: .875rem;
+        font-weight: 700;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+    .ib39-kpi strong {
+        color: var(--ib39-ink);
+        font-size: 1.55rem;
+        font-variant-numeric: tabular-nums;
         line-height: 1.2;
     }
-    .ib39-class-range {
-        font-size: 0.72rem;
-        color: #64748b;
-        display: block;
+    .ib39-chart {
+        position: relative;
+        height: 12.5rem;
+        margin-top: .5rem;
     }
-    .ib39-class-count {
-        font-size: 1rem;
-        font-weight: 800;
-        color: #002858;
-        white-space: nowrap;
+    .ib39-chart-wide .ib39-chart { height: 12rem; }
+    .ib39-chart-note {
+        margin: .35rem 0 0;
+        color: var(--ib39-muted);
+        font-size: .8125rem;
     }
-    .ib39-geo-meta {
-        margin-top: 1rem;
-        padding-top: 0.9rem;
-        border-top: 1px solid #e2e8f0;
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.65rem;
-    }
-    .ib39-geo-stat {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 0.6rem 0.75rem;
-    }
-    .ib39-geo-stat-lbl {
-        font-size: 0.68rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: #64748b;
-    }
-    .ib39-geo-stat-val {
-        font-size: 1.1rem;
-        font-weight: 800;
-        color: #0f172a;
-        margin-top: 0.15rem;
-    }
-
-    /* 5. Attention Table */
-    .ib39-attn-table {
+    .ib39-attention-table {
         width: 100%;
-        margin: 0;
+        margin: .5rem 0 0;
+        font-size: .8125rem;
     }
-    .ib39-attn-table thead th {
-        background: #f8fafc;
-        color: #475569;
-        font-size: 0.72rem;
-        font-weight: 750;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        padding: 0.75rem 1.15rem;
-        border-bottom: 1px solid #cbd5e1;
+    .ib39-attention-table th, .ib39-attention-table td {
+        padding: .5rem .625rem;
+        text-align: left;
+        vertical-align: top;
+        overflow-wrap: anywhere;
     }
-    .ib39-attn-table tbody td {
-        padding: 0.8rem 1.15rem;
-        vertical-align: middle;
-        font-size: 0.85rem;
-        color: #1e293b;
-        border-bottom: 1px solid #f1f5f9;
+    .ib39-attention-table th {
+        color: var(--ib39-muted);
+        font-weight: 600;
     }
-    .ib39-attn-table tbody tr:hover td {
-        background: #f8fbff;
+    .ib39-attention-table td {
+        border-top: 1px solid var(--ib39-border);
     }
-    .ib39-type-pill {
-        display: inline-flex;
-        align-items: center;
-        padding: 0.18rem 0.55rem;
-        border-radius: 6px;
-        font-size: 0.7rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-    }
-    .ib39-type-cdr { background: #eef4fc; color: #002858; border: 1px solid rgba(11, 77, 162, 0.22); }
-    .ib39-type-fea { background: #fffbeb; color: #b45309; border: 1px solid rgba(217, 130, 0, 0.28); }
-    .ib39-type-area { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
-    .ib39-ref-link {
-        color: #002858;
-        font-weight: 750;
-        text-decoration: none;
-    }
-    .ib39-ref-link:hover {
+    .ib39-attention-table a {
         color: #0b4da2;
         text-decoration: underline;
+        text-underline-offset: .15em;
     }
-
-    @media (max-width: 1199px) {
+    @media (max-width: 991px) {
         .ib39-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .ib39-geo-grid { grid-template-columns: 1fr; }
     }
-    @media (max-width: 575px) {
-        .ib39-kpi-grid { grid-template-columns: 1fr; }
-        .ib39-dash-map-wrap { height: 340px; min-height: 320px; }
+    @media (max-width: 767px) {
+        .ib39-chart-grid { grid-template-columns: minmax(0, 1fr); }
+        .ib39-kpi, .ib39-panel { padding: .75rem; }
+        .ib39-attention-table th, .ib39-attention-table td { padding: .4rem .2rem; }
+    }
+    @media (max-width: 359px) {
+        .ib39-kpi-grid { grid-template-columns: minmax(0, 1fr); }
     }
 </style>
 @endpush
 
 @section('content')
 <div class="ib39-dash">
-    {{-- 1. Header --}}
     <header class="ib39-dash-hero">
-        <div class="ib39-dash-hero-main">
-            <div class="ib39-dash-icon">
-                <i class="mdi mdi-shield-account" aria-hidden="true"></i>
-            </div>
-            <div>
-                <h1 class="ib39-dash-title">39th Infantry Battalion</h1>
-                <p class="ib39-dash-sub">Surfaced FR case processing and RCSP geographic threat monitoring</p>
-            </div>
+        <div>
+            <h1 class="ib39-dash-title">39th Infantry Battalion</h1>
+            <p class="ib39-dash-sub">Surfaced FR case processing and geographic threat monitoring</p>
         </div>
         <div class="ib39-dash-actions">
-            <a href="{{ route('ib39.fr-profiles.create') }}" class="ib39-btn-primary">
-                <i class="mdi mdi-account-plus"></i>
-                <span>Record Surfaced FR</span>
-            </a>
-            <a href="{{ route('ib39.areas.index') }}" class="ib39-btn-outline">
-                <i class="mdi mdi-map-marker-radius"></i>
-                <span>RCSP Areas</span>
-            </a>
+            <a href="{{ route('ib39.fr-profiles.create') }}" class="ib39-btn-primary">Record Surfaced FR</a>
+            <a href="{{ route('ib39.areas.index') }}" class="ib39-btn-outline">Manage Areas</a>
         </div>
     </header>
 
-    {{-- 2. Summary Cards (4 authoritative metrics) --}}
-    <section class="ib39-kpi-grid" aria-label="39th IB summary metrics">
-        <div class="ib39-kpi-card ib39-kpi-navy">
-            <div class="ib39-kpi-top">
-                <h2 class="ib39-kpi-label">Surfaced FR Profiles</h2>
-                <span class="ib39-kpi-ico"><i class="mdi mdi-account-group-outline" aria-hidden="true"></i></span>
+    <section class="ib39-kpi-grid" aria-label="39th IB summary">
+        @foreach ([
+            'Surfaced FRs' => $stats['registered_frs'],
+            'CDR Requiring Completion' => $stats['cdr_requiring_completion'],
+            'Active FEA' => $stats['active_fea'],
+            'Konsolidado Barangays' => $stats['konsolidado_barangays'],
+        ] as $label => $count)
+            <div class="ib39-kpi">
+                <h2>{{ $label }}</h2>
+                <strong>{{ number_format($count) }}</strong>
             </div>
-            <div class="ib39-kpi-val">{{ number_format($stats['registered_frs']) }}</div>
-            <p class="ib39-kpi-meta">Active registered cases</p>
-        </div>
-
-        <div class="ib39-kpi-card ib39-kpi-amber">
-            <div class="ib39-kpi-top">
-                <h2 class="ib39-kpi-label">CDR Pending</h2>
-                <span class="ib39-kpi-ico"><i class="mdi mdi-file-document-edit-outline" aria-hidden="true"></i></span>
-            </div>
-            <div class="ib39-kpi-val">{{ number_format($stats['cdr_pending']) }}</div>
-            <p class="ib39-kpi-meta">Not yet finalized</p>
-        </div>
-
-        <div class="ib39-kpi-card ib39-kpi-sky">
-            <div class="ib39-kpi-top">
-                <h2 class="ib39-kpi-label">Active FEA Processing</h2>
-                <span class="ib39-kpi-ico"><i class="mdi mdi-file-document-box-outline" aria-hidden="true"></i></span>
-            </div>
-            <div class="ib39-kpi-val">{{ number_format($stats['active_fea']) }}</div>
-            <p class="ib39-kpi-meta">Parallel firearms workflow</p>
-        </div>
-
-        <div class="ib39-kpi-card ib39-kpi-red">
-            <div class="ib39-kpi-top">
-                <h2 class="ib39-kpi-label">{{ $stats['highest_threat_status'] }} Barangays</h2>
-                <span class="ib39-kpi-ico"><i class="mdi mdi-flag-variant" aria-hidden="true"></i></span>
-            </div>
-            <div class="ib39-kpi-val">{{ number_format($stats['highest_threat_count']) }}</div>
-            <p class="ib39-kpi-meta">{{ number_format($stats['mapped']) }} classified barangays</p>
-        </div>
+        @endforeach
     </section>
 
-    {{-- 3. E-CLIP Primary Stage Chart --}}
-    <section class="ib39-panel" aria-labelledby="eclip-stage-heading">
-        <div class="ib39-panel-head">
-            <div>
-                <h2 class="ib39-panel-title" id="eclip-stage-heading">E-CLIP Case Stage</h2>
-                <p class="ib39-panel-sub">Active cases by current sequential stage (FEA excluded; Reintegration not yet linked)</p>
-            </div>
-            @if ($stageChartData['pswdo_completed'] > 0)
-                <span class="badge border" style="background: #ecfdf5; color: #047857; font-weight: 700; font-size: 0.74rem; padding: 0.35rem 0.65rem; border-radius: 8px;">
-                    {{ number_format($stageChartData['pswdo_completed']) }} PSWDO Completed
-                </span>
-            @endif
-        </div>
-        <div class="ib39-panel-body">
-            @if ($stageChartData['total'] === 0)
-                <div class="text-center py-4 text-muted" style="font-size: 0.85rem;">
-                    No active cases currently in CDR, JAPIC Certification, or PSWDO Enrollment.
-                </div>
-            @else
-                <div class="ib39-stage-wrap">
-                    <canvas id="ib39StageChart" role="img" aria-label="Horizontal bar chart of active E-CLIP cases across CDR, JAPIC Certification, and PSWDO Enrollment"></canvas>
-                </div>
-                <div class="ib39-stage-pills" aria-label="Stage counts">
-                    @php $stageColors = ['#002858', '#0b4da2', '#1a6fc4']; @endphp
-                    @foreach ($stageChartData['labels'] as $idx => $label)
-                        <span class="ib39-stage-pill">
-                            <span class="ib39-stage-dot" style="background: {{ $stageColors[$idx] }};"></span>
-                            <span>{{ $label }}: <strong>{{ number_format($stageChartData['counts'][$idx]) }}</strong> ({{ $stageChartData['percentages'][$idx] }}%)</span>
-                        </span>
-                    @endforeach
-                </div>
-            @endif
-        </div>
-    </section>
-
-    {{-- 4. Geographic Threat Map & Compact Classification Summary --}}
-    <section class="ib39-geo-grid" aria-label="Geographic threat monitoring">
-        <div class="ib39-panel ib39-geo-map-panel">
-            <div class="ib39-panel-head">
-                <div>
-                    <h2 class="ib39-panel-title">RCSP Geographic Threat Map</h2>
-                    <p class="ib39-panel-sub">Manually maintained barangay classifications</p>
-                </div>
-                <a href="{{ route('ib39.map') }}" class="ib39-btn-outline" style="padding: 0.32rem 0.75rem; font-size: 0.76rem;">
-                    <i class="mdi mdi-fullscreen"></i>
-                    <span>Full Map</span>
-                </a>
-            </div>
-            <div class="ib39-map-wrap ib39-dash-map-wrap">
-                <div id="ib39FullMap"
-                     data-geojson="{{ route('ib39.boundaries') }}"
-                     data-areas="{{ route('ib39.area.data') }}"
-                     data-detail="{{ route('ib39.barangay.data') }}"
-                     data-update-template="{{ route('ib39.areas.update', ['area' => '__ID__']) }}"></div>
-
-                <div class="ib39-detail" id="barangayDetail">
-                    <div class="ib39-detail-content">
-                        <div class="ib39-detail-header">
-                            <h3>Barangay Details <span class="ib39-detail-close" onclick="closeIb39Sidebar()">&times;</span></h3>
-                        </div>
-                        <div class="detail-label">Province</div>
-                        <div class="detail-value" id="province-value">—</div>
-                        <div class="detail-label">Municipality</div>
-                        <div class="detail-value" id="municipality-value">—</div>
-                        <div class="detail-label">Barangay</div>
-                        <div class="detail-value" id="barangay-value">—</div>
-                        <div class="detail-label">Classification</div>
-                        <div class="detail-value" id="status-value">—</div>
-                        <div class="detail-label">Reported FR Count</div>
-                        <div class="detail-value" id="fr-count-value">—</div>
-                        <div class="color-indicator" id="infestation-color"></div>
-                        <div class="ib39-detail-section">
-                            <div class="detail-label">Effective History</div>
-                            <div class="color-history"></div>
-                        </div>
+    @php
+        $chartTitles = [
+            'cdr' => ['CDR Status', 'No CDR cases.', 'cases'],
+            'fea' => ['FEA Status', 'No FEA workspaces.', 'cases'],
+            'registrations' => ['Monthly FR Registration Trend', 'No registrations in the last 12 months.', 'registrations'],
+            'geography' => ['Barangay Geographic Classification', 'No barangays with a current classification.', 'barangays'],
+        ];
+    @endphp
+    @foreach ([['cdr', 'fea'], ['registrations'], ['geography']] as $keys)
+        <div class="{{ count($keys) === 2 ? 'ib39-chart-grid' : 'ib39-chart-wide' }}">
+            @foreach ($keys as $key)
+                @php
+                    [$title, $empty, $unit] = $chartTitles[$key];
+                @endphp
+                <section class="ib39-panel" aria-labelledby="ib39-{{ $key }}-heading">
+                    <h2 id="ib39-{{ $key }}-heading">{{ $title }}</h2>
+                    @if ($key === 'geography')
+                        <p class="ib39-chart-note">Manually maintained barangay records</p>
+                    @endif
+                    <div class="ib39-chart">
+                        <canvas data-ib39-chart="{{ $key }}" role="img" aria-labelledby="ib39-{{ $key }}-heading"
+                                aria-describedby="ib39-{{ $key }}-values"></canvas>
                     </div>
-                </div>
-            </div>
+                    @if (! array_sum($charts[$key]['counts']))
+                        <p class="ib39-chart-note">{{ $empty }}</p>
+                    @endif
+                    <ul class="visually-hidden" id="ib39-{{ $key }}-values">
+                        @foreach ($charts[$key]['labels'] as $index => $label)
+                            <li>
+                                {{ $label }}, {{ number_format($charts[$key]['counts'][$index]) }} {{ $unit }}
+                                @isset($charts[$key]['ranges'][$index])
+                                    ({{ $charts[$key]['ranges'][$index] }})
+                                @endisset
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endforeach
         </div>
+    @endforeach
 
-        <aside class="ib39-panel mb-0" aria-labelledby="classification-summary-heading">
-            <div class="ib39-panel-head">
-                <div>
-                    <h2 class="ib39-panel-title" id="classification-summary-heading">Classification Summary</h2>
-                    <p class="ib39-panel-sub">Click a status to highlight on map</p>
-                </div>
-            </div>
-            <div class="ib39-panel-body">
-                <div class="ib39-class-list">
-                    @foreach ($classificationSummary as $item)
-                        <button type="button"
-                                class="ib39-class-btn"
-                                data-map-classification="{{ $item['status'] }}"
-                                aria-pressed="false">
-                            <span class="ib39-class-left">
-                                <span class="ib39-class-swatch" style="background-color: {{ $item['color'] }};"></span>
-                                <span>
-                                    <span class="ib39-class-name">{{ $item['status'] }}</span>
-                                    @if ($item['label'])
-                                        <span class="ib39-class-range">{{ $item['label'] }}</span>
-                                    @endif
-                                </span>
-                            </span>
-                            <span class="ib39-class-count">{{ number_format($item['count']) }}</span>
-                        </button>
-                    @endforeach
-                </div>
-
-                <div class="ib39-geo-meta">
-                    <div class="ib39-geo-stat">
-                        <div class="ib39-geo-stat-lbl">Classified Areas</div>
-                        <div class="ib39-geo-stat-val">{{ number_format($stats['mapped']) }}</div>
-                    </div>
-                    <div class="ib39-geo-stat">
-                        <div class="ib39-geo-stat-lbl">Reported Area FRs</div>
-                        <div class="ib39-geo-stat-val">{{ number_format($stats['total_frs']) }}</div>
-                    </div>
-                </div>
-            </div>
-        </aside>
-    </section>
-
-    {{-- 5. Attention Table (max 5 items, deterministic oldest first, no FR names) --}}
-    <section class="ib39-panel mb-0" aria-labelledby="attention-table-heading">
-        <div class="ib39-panel-head">
-            <div>
-                <h2 class="ib39-panel-title" id="attention-table-heading">Requires Attention</h2>
-                <p class="ib39-panel-sub">Oldest pending CDR, FEA compliance, or geographic items (max 5)</p>
-            </div>
-        </div>
-        <div class="table-responsive">
-            <table class="table ib39-attn-table">
-                <thead>
+    <section class="ib39-panel" aria-labelledby="ib39-attention-heading">
+        <h2 id="ib39-attention-heading">Cases and Areas Requiring Attention</h2>
+        <table class="ib39-attention-table" aria-labelledby="ib39-attention-heading">
+            <thead>
+                <tr>
+                    <th scope="col">Type</th>
+                    <th scope="col">Case Reference or Area</th>
+                    <th scope="col">Concern</th>
+                    <th scope="col">Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($attentionItems as $item)
                     <tr>
-                        <th style="width: 7rem;">Type</th>
-                        <th>Reference / Area</th>
-                        <th>Concern</th>
-                        <th style="width: 9rem;">Date</th>
+                        <td>{{ $item['type'] }}</td>
+                        <td><a href="{{ $item['url'] }}">{{ $item['reference'] }}</a></td>
+                        <td>{{ $item['concern'] }}</td>
+                        <td>{{ $item['date'] ?? '—' }}</td>
                     </tr>
-                </thead>
-                <tbody>
-                    @forelse ($attentionItems as $item)
-                        @php
-                            $typeClass = match ($item['type']) {
-                                'CDR' => 'ib39-type-cdr',
-                                'FEA' => 'ib39-type-fea',
-                                default => 'ib39-type-area',
-                            };
-                        @endphp
-                        <tr>
-                            <td><span class="ib39-type-pill {{ $typeClass }}">{{ $item['type'] }}</span></td>
-                            <td>
-                                <a href="{{ $item['url'] }}" class="ib39-ref-link">{{ $item['reference'] }}</a>
-                            </td>
-                            <td>{{ $item['concern'] }}</td>
-                            <td class="text-muted">{{ $item['date'] }}</td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="4" class="text-center py-4 text-muted">No pending items requiring attention.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+                @empty
+                    <tr><td colspan="4">No cases or areas require attention.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
     </section>
 </div>
 
@@ -703,87 +288,16 @@
     </div>
 @endif
 
-<script type="application/json" id="ib39StageChartData">@json($stageChartData)</script>
+<script type="application/json" id="ib39ChartData">@json($charts)</script>
 @endsection
 
 @push('scripts')
 <script>
-function closeIb39Sidebar() {
-    document.getElementById('barangayDetail')?.classList.remove('active');
-}
-
-document.addEventListener('DOMContentLoaded', function () {
-    const modalEl = document.getElementById('recordSuccessModal');
-    if (modalEl && typeof bootstrap !== 'undefined') {
-        new bootstrap.Modal(modalEl).show();
-    }
-
-    const canvas = document.getElementById('ib39StageChart');
-    const dataEl = document.getElementById('ib39StageChartData');
-    if (!canvas || !dataEl || typeof Chart === 'undefined') return;
-    if (canvas.dataset.chartInitialized === 'true') return;
-
-    const payload = JSON.parse(dataEl.textContent || '{}');
-    const labels = Array.isArray(payload.labels) ? payload.labels : [];
-    const counts = Array.isArray(payload.counts) ? payload.counts : [];
-    const percentages = Array.isArray(payload.percentages) ? payload.percentages : [];
-
-    canvas.dataset.chartInitialized = 'true';
-
-    new Chart(canvas.getContext('2d'), {
-        type: 'horizontalBar',
-        data: {
-            labels: labels,
-            datasets: [{
-                data: counts,
-                backgroundColor: ['#002858', '#0b4da2', '#1a6fc4'],
-                hoverBackgroundColor: ['#001d40', '#083a7d', '#15599e'],
-                barThickness: 24,
-            }],
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            legend: { display: false },
-            tooltips: {
-                backgroundColor: '#0f172a',
-                titleFontColor: '#ffffff',
-                bodyFontColor: '#e2e8f0',
-                xPadding: 12,
-                yPadding: 10,
-                cornerRadius: 8,
-                callbacks: {
-                    label: function (item) {
-                        const count = counts[item.index] ?? 0;
-                        const pct = percentages[item.index] ?? 0;
-                        return ' ' + count + ' case(s) (' + pct + '%)';
-                    },
-                },
-            },
-            scales: {
-                xAxes: [{
-                    ticks: {
-                        beginAtZero: true,
-                        precision: 0,
-                        fontColor: '#475569',
-                        fontSize: 12,
-                    },
-                    gridLines: {
-                        color: 'rgba(203, 213, 225, 0.5)',
-                        zeroLineColor: '#cbd5e1',
-                    },
-                }],
-                yAxes: [{
-                    ticks: {
-                        fontColor: '#0f172a',
-                        fontStyle: 'bold',
-                        fontSize: 12,
-                    },
-                    gridLines: { display: false },
-                }],
-            },
-        },
+    document.addEventListener('DOMContentLoaded', function () {
+        const modal = document.getElementById('recordSuccessModal');
+        if (modal && typeof bootstrap !== 'undefined') {
+            new bootstrap.Modal(modal).show();
+        }
     });
-});
 </script>
 @endpush

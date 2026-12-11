@@ -7,6 +7,8 @@ use Illuminate\Validation\Validator;
 
 class UploadFeaFinalFileRequest extends FormRequest
 {
+    public const MAX_FILE_KIB = 20 * 1024;
+
     public function authorize(): bool
     {
         return $this->user()?->can('uploadFinal', [$this->route('document'), $this->route('fea')]) ?? false;
@@ -14,7 +16,7 @@ class UploadFeaFinalFileRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['file' => ['required', 'file', 'max:20480']];
+        return ['file' => ['required', 'file', 'max:'.self::MAX_FILE_KIB]];
     }
 
     public function after(): array

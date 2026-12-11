@@ -11,13 +11,17 @@ use App\Models\Ib39CdrPhotoVersion;
 use App\Models\Ib39SurfacedFormerRebel;
 use App\Models\Municipality;
 use App\Models\User;
+use App\Services\CdrDraftDocxService;
 use App\Services\Ib39SurfacedFormerRebelService;
+use App\Support\Ib39CdrFormSchema;
 use App\Support\OfficialDocumentPdf;
+use DOMDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
+use ZipArchive;
 
 class Ib39CdrEditorTest extends TestCase
 {
@@ -105,10 +109,94 @@ class Ib39CdrEditorTest extends TestCase
         $this->assertGreaterThanOrEqual(3, $cdr->statusHistories()->count());
         $this->assertDatabaseHas('ib39_cdr_status_histories', [
             'cdr_processing_id' => $cdr->id,
-            'event' => 'draft_updated',
+            'event' => 'draft_saved',
             'user_id' => $this->actor->id,
         ]);
         $this->assertDatabaseCount('ib39_cdr_final_documents', 0);
+    }
+
+    public function test_every_supported_workspace_field_persists_and_preview_uses_the_saved_form(): void
+    {
+        $cdr = $this->record->cdrProcessing;
+        $payload = [];
+        $renderedValues = [];
+        foreach (Ib39CdrFormSchema::sections() as $section) {
+            foreach ($section['fields'] as $key => $field) {
+                $payload[$key] = match ($field['type']) {
+                    'date' => '2026-11-25',
+                    'yes_na_text' => 'yes',
+                    default => $key === 'weight' ? '0' : 'Synthetic '.str_replace('_', ' ', $key),
+                };
+                if ($field['type'] !== 'yes_na_text') {
+                    $renderedValues[] = $key === 'report_date' ? '25 November 2026' : $payload[$key];
+                }
+            }
+        }
+        foreach (Ib39CdrFormSchema::repeatableSections() as $key => $section) {
+            $row = [];
+            foreach ($section['columns'] as $field => $label) {
+                $row[$field] = 'Synthetic '.str_replace('_', ' ', $key).' '.$label;
+                $renderedValues[] = $row[$field];
+            }
+            $payload[$key] = [$row];
+            if (isset($section['status_key'])) {
+                $payload[$section['status_key']] = 'yes';
+            }
+        }
+        $requestContent = $payload;
+        $requestContent['siblings'] = [8 => $payload['siblings'][0]];
+        $this->actingAs($this->actor)->put(route('ib39.cdr.update', $cdr), ['content' => $requestContent, 'save_intent' => 'manual'])->assertRedirect();
+        $this->assertEquals($payload, $cdr->form()->sole()->content);
+
+        $previewUrl = route('ib39.cdr.print', ['cdr' => $cdr, 'content' => ['assessment' => 'Unsaved browser value']]);
+        $preview = $this->get($previewUrl)->assertOk()->assertViewIs('ib39.cdr.document')->assertDontSee('Unsaved browser value');
+        foreach ($renderedValues as $value) {
+            $preview->assertSee($value);
+        }
+        $preview->assertSee('white-space:pre-wrap">0</span>', false);
+    }
+
+    public function test_history_groups_one_manual_save_and_describes_a_later_add_update_and_clear(): void
+    {
+        $this->actingAs($this->actor);
+        $cdr = $this->record->cdrProcessing;
+        $saveUrl = route('ib39.cdr.update', $cdr);
+        $saveEvents = fn () => $cdr->statusHistories()->whereIn('event', ['draft_saved', 'draft_updated'])->orderBy('id');
+        $first = ['alias' => 'Private old alias', 'present_address' => 'Private old address', 'height' => 'Private old height'];
+        $this->travelTo(now()->setDate(2026, 12, 10)->setTime(14, 30));
+        $this->put($saveUrl, ['content' => $first, 'save_intent' => 'manual'])->assertRedirect();
+        $this->assertSame(['Added: Cover/control information, Personal Data, Physical Description'], $saveEvents()->sole()->draftDetails()['summary']);
+
+        $this->put($saveUrl, ['content' => ['hair_color' => null, ...array_reverse($first, true)], 'save_intent' => 'manual'])->assertRedirect();
+        $this->putJson($saveUrl, ['content' => ['assessment' => 'Uncommitted background edit']], ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertUnprocessable();
+        $this->putJson($saveUrl, ['content' => ['report_date' => 'invalid date'], 'save_intent' => 'manual'])
+            ->assertUnprocessable()->assertJsonValidationErrors('content.report_date');
+        $this->get(route('ib39.cdr.print', $cdr))->assertOk()->assertSee('Private old alias');
+        $this->get(route('ib39.cdr.download', $cdr))->assertOk();
+        $this->assertSame(1, $saveEvents()->count());
+
+        $this->travel(1)->day();
+        $this->put($saveUrl, ['content' => [
+            'alias' => '', 'present_address' => 'New synthetic address', 'assessment' => 'New assessment', 'height' => 'Current height',
+        ], 'save_intent' => 'manual'])->assertRedirect();
+        $this->assertCount(2, $saveEvents()->get());
+        $this->get(route('ib39.cdr.print', $cdr))->assertOk()->assertSee('New synthetic address')->assertDontSee('Private old alias');
+        $this->get(route('ib39.cdr.edit', $cdr))->assertOk()
+            ->assertSeeInOrder(['Added: Cover/control information, Personal Data, Physical Description', 'December 10, 2026', 'Added: Assessment', 'Updated: Present address, Height', 'Cleared: Alias', 'December 11, 2026'])
+            ->assertSee('CDR Workspace')
+            ->assertDontSee('Private old alias')
+            ->assertDontSee('Private old address')
+            ->assertDontSee('performAutoSave', false);
+        $this->travelBack();
+    }
+
+    public function test_history_normalizes_equivalent_dates_and_empty_repeatable_cells(): void
+    {
+        $this->assertSame([], Ib39CdrFormSchema::changeSummary(
+            ['report_date' => '10 December 2026', 'siblings' => [3 => ['address' => null, 'name' => ' Test ']]],
+            ['report_date' => '2026-12-10', 'siblings' => [['name' => 'Test', 'address' => '']]],
+        ));
     }
 
     public function test_structured_repeatable_content_signatories_are_saved_encrypted_without_changing_fr_profile(): void
@@ -167,7 +255,7 @@ class Ib39CdrEditorTest extends TestCase
         $this->assertSame([], $content['violent_activities']);
         $this->assertSame([], $content['chronology']);
 
-        $preview = $this->actingAs($this->actor)->get(route('ib39.cdr.preview', $cdr))->assertOk();
+        $preview = $this->actingAs($this->actor)->get(route('ib39.cdr.print', $cdr))->assertOk();
         $preview->assertSeeInOrder(['Party Member', 'N/A', 'Significant violent involvement', 'N/A'])
             ->assertSee('<ul><li><strong>First</strong></li>', false)
             ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
@@ -189,7 +277,7 @@ class Ib39CdrEditorTest extends TestCase
 
     public function test_empty_fr_photo_placeholder_occurs_once_inside_cover_and_never_after_signatories(): void
     {
-        $html = $this->actingAs($this->actor)->get(route('ib39.cdr.preview', $this->record->cdrProcessing))->assertOk()->getContent();
+        $html = $this->actingAs($this->actor)->get(route('ib39.cdr.print', $this->record->cdrProcessing))->assertOk()->getContent();
 
         $this->assertSame(1, substr_count($html, 'class="fr-photo-placeholder">FR Photo</span>'));
         $this->assertSame(1, substr_count($html, 'data-cover-fr-photo'));
@@ -197,7 +285,7 @@ class Ib39CdrEditorTest extends TestCase
         $this->assertStringNotContainsString('FR Photo', substr($html, strpos($html, '<section class="signatures">')));
     }
 
-    public function test_preview_and_print_escape_content_mark_the_draft_and_render_all_sections_in_official_order(): void
+    public function test_print_escapes_content_marks_the_draft_and_renders_all_sections_in_official_order(): void
     {
         $cdr = $this->record->cdrProcessing;
         $this->actingAs($this->actor)->put(route('ib39.cdr.update', $cdr), ['content' => ['assessment' => '<script>alert(1)</script>']]);
@@ -212,7 +300,7 @@ class Ib39CdrEditorTest extends TestCase
             'Other Significant Information', 'Chronology', 'Assessment', 'Recommendation',
         ];
 
-        $preview = $this->actingAs($this->actor)->get(route('ib39.cdr.preview', $cdr))->assertOk()
+        $preview = $this->actingAs($this->actor)->get(route('ib39.cdr.print', $cdr))->assertOk()
             ->assertSeeInOrder($expectedOrder)->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)->assertDontSee('<script>alert(1)</script>', false)
             ->assertSee('C O N F I D E N T I A L')->assertSee('39TH INFANTRY (SMASH’EM) BATTALION, 10ID, PA')->assertSee('Honor. Patriotism. Duty')
             ->assertSee('@page{size:A4', false)
@@ -238,6 +326,89 @@ class Ib39CdrEditorTest extends TestCase
 
         $this->assertStringStartsWith('%PDF-', $download->getContent());
         $this->assertStringContainsString('attachment;', $download->headers->get('Content-Disposition'));
+        foreach (['10thID.png', '39th.png', 'Footer1.png', 'atr.jpg'] as $logo) {
+            [$width, $height] = getimagesize(public_path('assets/39th/'.$logo));
+            $this->assertMatchesRegularExpression(
+                '/\/Subtype\s*\/Image\s*\/Width\s+'.$width.'\s*\/Height\s+'.$height.'\b/',
+                $download->getContent(),
+                'Missing embedded logo '.$logo,
+            );
+        }
+    }
+
+    public function test_print_uses_proportional_official_logos_in_each_header_and_footer(): void
+    {
+        $cdr = $this->record->cdrProcessing;
+        $this->actingAs($this->actor)->put(route('ib39.cdr.update', $cdr), [
+            'content' => ['assessment' => str_repeat("Synthetic assessment text for page flow.\n", 60)],
+        ])->assertRedirect();
+
+        foreach (['ib39.cdr.print'] as $route) {
+            $html = $this->get(route($route, $cdr))->assertOk()
+                ->assertSeeInOrder([
+                    'class="header-logo-left"', 'assets/39th/10thID.png', 'class="header-center"',
+                    'class="header-logo-right"', 'assets/39th/39th.png', 'class="page-content"',
+                    'class="footer-left"', 'assets/39th/Footer1.png', 'class="footer-center"',
+                    'class="footer-right"', 'assets/39th/atr.jpg',
+                ], false)
+                ->assertSee('object-fit: contain;', false)
+                ->assertSee('width: auto;', false)
+                ->assertSee('height: auto;', false)
+                ->assertSee('table-layout: fixed;', false)
+                ->assertSee('break-inside: avoid;', false)
+                ->assertSee('margin: 92pt 18mm 74pt;', false)
+                ->assertSee('class="official-header cdr-print-header"', false)
+                ->assertSee('class="official-footer cdr-print-footer"', false)
+                ->assertDontSee('assets/uploadLogo/', false)
+                ->assertDontSee('PGS_logo.jpg', false)
+                ->assertDontSee('agila-round-mark', false)
+                ->getContent();
+
+            $pages = substr_count($html, '<main class="word-page">');
+            $this->assertGreaterThan(1, $pages);
+            foreach (['10thID.png', '39th.png', 'Footer1.png', 'atr.jpg'] as $logo) {
+                $this->assertSame($pages + 1, substr_count($html, 'assets/39th/'.$logo));
+            }
+        }
+    }
+
+    public function test_new_cdr_docx_embeds_official_header_and_footer_logo_bytes_in_order(): void
+    {
+        $binary = app(CdrDraftDocxService::class)->buildDocxBinary($this->record->cdrProcessing, []);
+        $file = tempnam(sys_get_temp_dir(), 'cdr_logos_');
+        file_put_contents($file, $binary);
+        $zip = new ZipArchive;
+
+        try {
+            $this->assertTrue($zip->open($file) === true);
+            foreach (['header1' => ['10thID.png' => 29, '39th.png' => 36], 'footer1' => ['Footer1.png' => 116, 'atr.jpg' => 78]] as $part => $logos) {
+                $xml = new DOMDocument;
+                $xml->loadXML($zip->getFromName('word/'.$part.'.xml'));
+                $rels = simplexml_load_string((string) $zip->getFromName('word/_rels/'.$part.'.xml.rels'));
+                $targets = [];
+                foreach ($rels->Relationship as $relationship) {
+                    $targets[(string) $relationship['Id']] = (string) $relationship['Target'];
+                }
+
+                $vml = 'urn:schemas-microsoft-com:vml';
+                $shapes = $xml->getElementsByTagNameNS($vml, 'shape');
+                $this->assertCount(2, $shapes);
+                foreach (array_keys($logos) as $index => $logo) {
+                    $shape = $shapes->item($index);
+                    $image = $shape->getElementsByTagNameNS($vml, 'imagedata')->item(0);
+                    $id = $image->getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+                    $this->assertSame(1, preg_match('/\bwidth:([\d.]+)pt;\s*height:([\d.]+)pt;/', $shape->getAttribute('style'), $size));
+                    $asset = public_path('assets/39th/'.$logo);
+                    [$width, $height] = getimagesize($asset);
+                    $this->assertSame(file_get_contents($asset), $zip->getFromName('word/'.ltrim($targets[$id], '/')));
+                    $this->assertSame((float) $logos[$logo], (float) $size[1]);
+                    $this->assertEqualsWithDelta($width / $height, (float) $size[1] / (float) $size[2], 0.01);
+                }
+            }
+        } finally {
+            $zip->close();
+            unlink($file);
+        }
     }
 
     public function test_photo_validation_rejects_disallowed_type_non_image_and_oversized_file(): void
@@ -302,7 +473,7 @@ class Ib39CdrEditorTest extends TestCase
             ->assertSee('persistSelectedPhoto(this)', false)
             ->assertDontSee('Save FR Photo')
             ->assertDontSee('Replace FR Photo');
-        $preview = $this->actingAs($this->actor)->get(route('ib39.cdr.preview', $cdr))->assertOk()
+        $preview = $this->actingAs($this->actor)->get(route('ib39.cdr.print', $cdr))->assertOk()
             ->assertDontSee('Whole-body with firearm')
             ->assertDontSee('Half-body without firearm')
             ->assertDontSee('Firearm photograph');

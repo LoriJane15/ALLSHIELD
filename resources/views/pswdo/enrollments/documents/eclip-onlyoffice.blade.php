@@ -53,7 +53,7 @@
     <header class="topbar">
         <div class="topbar-left">
             <a class="btn" href="{{ $backUrl }}">&larr; Back to PSWDO Workspace</a>
-            <span class="title">E-CLIP Enrollment Form Draft</span>
+            <span class="title">ECLIP Enrollment Form Draft</span>
             <span class="badge {{ $canEdit ? '' : 'badge-readonly' }}">
                 {{ $canEdit ? 'Word Editor (Auto-Save)' : 'Read-Only View' }}
             </span>

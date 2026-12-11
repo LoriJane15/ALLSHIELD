@@ -1,73 +1,3 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="robots" content="noindex,nofollow,noarchive">
-    <title>Profiling Interview Form</title>
-    <style>
-        @page { size: A4 portrait; margin: 25.4mm; }
-        * { box-sizing: border-box; }
-        html, body { margin: 0; padding: 0; }
-        body { background: #eef2f7; color: #000; font-family: "DejaVu Sans", Arial, Helvetica, sans-serif; font-size: 11pt; line-height: 1.5; }
-        .toolbar { width: 210mm; margin: 14px auto; display: flex; justify-content: flex-end; gap: 8px; }
-        .toolbar a, .toolbar button { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 8px; border: 1.5px solid #cbd5e1; background: #fff; color: #002858; text-decoration: none; font: 700 13px/1 Arial, Helvetica, sans-serif; cursor: pointer; }
-        .toolbar button { background: #002858; border-color: #002858; color: #fff; }
-        .toolbar a:hover { background: #eef4fc; border-color: #0b4da2; }
-        .toolbar button:hover { background: #0b4da2; border-color: #0b4da2; }
-        .document-pages { font-size: 11pt; line-height: 1.5; }
-        .pif-page { width: 210mm; height: 297mm; margin: 14px auto 20px; padding: 25.4mm; border: .35mm solid #cbd5e1; background: #fff; box-shadow: 0 6px 24px rgba(15, 23, 42, .14); page-break-after: always; break-after: page; }
-        .pif-page:last-child { page-break-after: auto; break-after: auto; }
-        .pif-page, .pif-page * { line-height: 1.5; }
-        h1, h2, h3, p { margin-top: 0; }
-        h1 { margin-bottom: 2mm; font-size: 15pt; text-align: center; }
-        h2 { margin: 0 0 1.5mm; font-size: 13pt; text-align: center; }
-        h3 { margin: 1.2mm 0 .8mm; font-size: 12pt; }
-        h1, h2, h3 { page-break-after: avoid; break-after: avoid-page; }
-        p { margin-bottom: 1.5mm; }
-        .center { text-align: center; }
-        .right { text-align: right; }
-        .bold, .answer, .record-label { font-weight: 700; }
-        .line { display: inline-block; min-width: 35mm; min-height: 5mm; padding: 0 .7mm; border-bottom: .5pt solid #000; vertical-align: bottom; font-weight: 700; overflow-wrap: anywhere; }
-        .line.long { min-width: 85mm; }
-        .line.short { min-width: 22mm; }
-        .box { display: inline-block; width: 4.2mm; min-height: 4.2mm; margin: 0 .6mm 0 .8mm; border: .55pt solid #000; font-size: 11pt; text-align: center; vertical-align: middle; font-weight: 700; }
-        .options { line-height: 1.5; }
-        .option { display: inline-block; margin-right: 2mm; white-space: normal; }
-        .section-title { margin: 1mm 0; padding: .6mm 1mm; border: .65pt solid #000; background: #f3f4f6; font-weight: 700; text-align: center; }
-        .form-table, .record-table, .legend-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-        .form-table thead, .record-table thead, .legend-table thead { display: table-header-group; }
-        .form-table tr, .record-table tr, .legend-table tr { page-break-inside: avoid; break-inside: avoid-page; }
-        .form-table th, .form-table td, .record-table th, .record-table td, .legend-table th, .legend-table td { border: .65pt solid #000; padding: .65mm .9mm; vertical-align: top; overflow-wrap: anywhere; font-size: 11pt; line-height: 1.5; }
-        .form-table th, .record-table th, .legend-table th { text-align: center; font-weight: 700; background: #f3f4f6; }
-        .record-card { margin: 0 0 1.2mm; page-break-inside: avoid; break-inside: avoid-page; }
-        .record-card h3 { margin: 0; padding: .45mm .9mm; border: .65pt solid #000; border-bottom: 0; background: #f3f4f6; }
-        .legend-block { margin-top: 1.2mm; page-break-inside: avoid; break-inside: avoid-page; }
-        .legend-stack .legend-table + .legend-table { margin-top: .8mm; }
-        .question { border: .65pt solid #000; padding: .8mm 1mm; margin-top: .8mm; page-break-inside: avoid; break-inside: avoid-page; font-size: 11pt; line-height: 1.5; }
-        .question + .question { margin-top: 0; border-top: 0; }
-        .choice-grid { width: 100%; border-collapse: collapse; }
-        .choice-grid td { padding: .4mm .8mm; vertical-align: top; font-size: 11pt; line-height: 1.5; }
-        .signature-table { width: 100%; margin-top: 2mm; border-collapse: collapse; page-break-inside: avoid; break-inside: avoid-page; }
-        .signature-table td { width: 50%; padding: 0 7mm; text-align: center; font-size: 11pt; line-height: 1.5; }
-        .signature-line { height: 6mm; border-bottom: .65pt solid #000; }
-        @media print {
-            body { background: #fff; }
-            .toolbar { display: none; }
-            .pif-page { width: auto; height: 246.2mm; min-height: 246.2mm; margin: 0; padding: 0; border: 0; box-shadow: none; }
-        }
-        .pdf-output { background: #fff; }
-        .pdf-output .toolbar { display: none; }
-        .pdf-output .pif-page { width: auto; height: 246.2mm; min-height: 246.2mm; margin: 0; padding: 0; border: 0; box-shadow: none; }
-    </style>
-</head>
-<body class="{{ $printMode ? 'pdf-output' : 'preview-output' }}">
-@unless($printMode)
-    <div class="toolbar">
-        <a href="{{ $backUrl }}">Back to PSWDO Workspace</a>
-        <button type="button" onclick="window.print()">Print</button>
-        <a href="{{ $downloadUrl }}">Download</a>
-    </div>
-@endunless
 @php
     $value = fn(string $key, mixed $default = '') => data_get($payload, $key, $default);
     $values = fn(string $key) => (array) data_get($payload, $key, []);
@@ -146,6 +76,81 @@
     $pagePlan[] = ['type' => 'ownership'];
     $pagePlan[] = ['type' => 'organizations'];
 @endphp
+
+@if($officeSource ?? false)
+    @include('pswdo.enrollments.documents.profiling-interview-word')
+@else
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex,nofollow,noarchive">
+    <title>Profiling Interview Form</title>
+    <style>
+        @page { size: A4 portrait; margin: 25.4mm; }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; }
+        body { background: #eef2f7; color: #000; font-family: "DejaVu Sans", Arial, Helvetica, sans-serif; font-size: 11pt; line-height: 1.5; }
+        .toolbar { width: 210mm; margin: 14px auto; display: flex; justify-content: flex-end; gap: 8px; }
+        .toolbar a, .toolbar button { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 8px; border: 1.5px solid #cbd5e1; background: #fff; color: #002858; text-decoration: none; font: 700 13px/1 Arial, Helvetica, sans-serif; cursor: pointer; }
+        .toolbar button { background: #002858; border-color: #002858; color: #fff; }
+        .toolbar a:hover { background: #eef4fc; border-color: #0b4da2; }
+        .toolbar button:hover { background: #0b4da2; border-color: #0b4da2; }
+        .document-pages { font-size: 11pt; line-height: 1.5; }
+        .pif-page { width: 210mm; height: 297mm; margin: 14px auto 20px; padding: 25.4mm; border: .35mm solid #cbd5e1; background: #fff; box-shadow: 0 6px 24px rgba(15, 23, 42, .14); page-break-after: always; break-after: page; }
+        .pif-page:last-child { page-break-after: auto; break-after: auto; }
+        .pif-page, .pif-page * { line-height: 1.5; }
+        h1, h2, h3, p { margin-top: 0; }
+        h1 { margin-bottom: 2mm; font-size: 15pt; text-align: center; }
+        h2 { margin: 0 0 1.5mm; font-size: 13pt; text-align: center; }
+        h3 { margin: 1.2mm 0 .8mm; font-size: 12pt; }
+        h1, h2, h3 { page-break-after: avoid; break-after: avoid-page; }
+        p { margin-bottom: 1.5mm; }
+        .center { text-align: center; }
+        .right { text-align: right; }
+        .bold, .answer, .record-label { font-weight: 700; }
+        .line { display: inline-block; min-width: 35mm; min-height: 5mm; padding: 0 .7mm; border-bottom: .5pt solid #000; vertical-align: bottom; font-weight: 700; overflow-wrap: anywhere; }
+        .line.long { min-width: 85mm; }
+        .line.short { min-width: 22mm; }
+        .box { display: inline-block; width: 4.2mm; min-height: 4.2mm; margin: 0 .6mm 0 .8mm; border: .55pt solid #000; font-size: 11pt; text-align: center; vertical-align: middle; font-weight: 700; }
+        .options { line-height: 1.5; }
+        .option { display: inline-block; margin-right: 2mm; white-space: normal; }
+        .section-title { margin: 1mm 0; padding: .6mm 1mm; border: .65pt solid #000; background: #f3f4f6; font-weight: 700; text-align: center; }
+        .form-table, .record-table, .legend-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .form-table thead, .record-table thead, .legend-table thead { display: table-header-group; }
+        .form-table tr, .record-table tr, .legend-table tr { page-break-inside: avoid; break-inside: avoid-page; }
+        .form-table th, .form-table td, .record-table th, .record-table td, .legend-table th, .legend-table td { border: .65pt solid #000; padding: .65mm .9mm; vertical-align: top; overflow-wrap: anywhere; font-size: 11pt; line-height: 1.5; }
+        .form-table th, .record-table th, .legend-table th { text-align: center; font-weight: 700; background: #f3f4f6; }
+        .record-card { margin: 0 0 1.2mm; page-break-inside: avoid; break-inside: avoid-page; }
+        .record-card h3 { margin: 0; padding: .45mm .9mm; border: .65pt solid #000; border-bottom: 0; background: #f3f4f6; }
+        .legend-block { margin-top: 1.2mm; page-break-inside: avoid; break-inside: avoid-page; }
+        .legend-stack .legend-table + .legend-table { margin-top: .8mm; }
+        .question { border: .65pt solid #000; padding: .8mm 1mm; margin-top: .8mm; page-break-inside: avoid; break-inside: avoid-page; font-size: 11pt; line-height: 1.5; }
+        .question + .question { margin-top: 0; border-top: 0; }
+        .choice-grid { width: 100%; border-collapse: collapse; }
+        .choice-grid td { padding: .4mm .8mm; vertical-align: top; font-size: 11pt; line-height: 1.5; }
+        .signature-table { width: 100%; margin-top: 2mm; border-collapse: collapse; page-break-inside: avoid; break-inside: avoid-page; }
+        .signature-table td { width: 50%; padding: 0 7mm; text-align: center; font-size: 11pt; line-height: 1.5; }
+        .signature-line { height: 6mm; border-bottom: .65pt solid #000; }
+        @media print {
+            body { background: #fff; }
+            .toolbar { display: none; }
+            .pif-page { width: auto; height: 246.2mm; min-height: 246.2mm; margin: 0; padding: 0; border: 0; box-shadow: none; }
+        }
+        .pdf-output { background: #fff; }
+        .pdf-output .toolbar { display: none; }
+        .pdf-output .pif-page { width: auto; height: 246.2mm; min-height: 246.2mm; margin: 0; padding: 0; border: 0; box-shadow: none; }
+    </style>
+</head>
+<body class="{{ $printMode ? 'pdf-output' : 'preview-output' }}">
+@unless($printMode)
+    <div class="toolbar">
+        <a href="{{ $backUrl }}">Back to PSWDO Workspace</a>
+        <button type="button" onclick="window.print()">Print</button>
+        <a href="{{ $downloadUrl }}">Download</a>
+    </div>
+@endunless
+
 
 <main class="document-pages" data-pif-adaptive-document data-pif-server-pages data-pif-page-count="{{ count($pagePlan) }}">
 @foreach($pagePlan as $pageIndex => $page)
@@ -339,3 +344,4 @@
 </main>
 </body>
 </html>
+@endif

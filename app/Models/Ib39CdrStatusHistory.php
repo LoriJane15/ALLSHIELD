@@ -9,6 +9,8 @@ use LogicException;
 
 class Ib39CdrStatusHistory extends Model
 {
+    public const ONLYOFFICE_SUMMARY = 'Document content updated through OnlyOffice';
+
     protected $fillable = [
         'user_id',
         'from_status',
@@ -42,5 +44,25 @@ class Ib39CdrStatusHistory extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public static function draftRemarks(array $summary, string $source, ?int $version = null, ?string $receipt = null): string
+    {
+        return json_encode(array_filter([
+            'summary' => $summary, 'source' => $source, 'version' => $version, 'receipt' => $receipt,
+        ], fn ($value) => $value !== null), JSON_THROW_ON_ERROR);
+    }
+
+    public function draftDetails(): array
+    {
+        if (! in_array($this->event, ['draft_saved', 'draft_updated'], true)) {
+            return [];
+        }
+        if ($this->remarks === 'Edited in Word editor') {
+            return ['summary' => [self::ONLYOFFICE_SUMMARY], 'source' => 'onlyoffice'];
+        }
+        $details = json_decode($this->remarks ?? '', true);
+
+        return is_array($details) && is_array($details['summary'] ?? null) ? $details : [];
     }
 }

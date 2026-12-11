@@ -102,14 +102,14 @@
                 <div class="text-center mb-4"><h2 class="h4">COST VALUATION OF INVENTORIED FIREARMS</h2></div>
                 <div class="border p-3 mb-4">THIS IS TO CERTIFY that [Name of FR or FVE]; with RM No. [RM No.]<br>The owner of the firearm is described below:<br><br>THAT THE ABOVE-DESCRIBED firearms has undergone inventory and technical on [Date of inspection] at [Place of inspection] with the following findings:<br><br>THAT UPON DUE DELIBERATION, The Valuation Committee finds the amount [Amount in words] (Php: [Cost valuation]) as the cost valuation for the said firearm.</div>
             @elseif($document->document_type === \App\Enums\Ib39FeaDocumentType::Justification)
-                <div class="text-center mb-4"><small>Form 25</small><h2 class="h4">JUSTIFICATION ON THE TIR AND CVC/CVIF</h2></div>
+                <div class="text-center mb-4"><h2 class="h4">JUSTIFICATION ON THE TIR AND CVC/CVIF</h2></div>
             @elseif($document->document_type === \App\Enums\Ib39FeaDocumentType::Tir)
                 <h2 class="h4 text-center mb-4">TECHNICAL INSPECTION REPORT</h2>
             @else
                 <h2 class="h4 text-center mb-4">PROPERTY TURN-IN SLIP</h2>
             @endif
 
-            @include('ib39.fea.partials.draft-inputs')
+            @include($document->document_type === \App\Enums\Ib39FeaDocumentType::Tir ? 'ib39.fea.partials.tir-draft-inputs' : 'ib39.fea.partials.draft-inputs')
 
             @if($document->document_type === \App\Enums\Ib39FeaDocumentType::Justification)
                 <div class="border p-3 mb-4">THIS IS TO CERTIFY that the justification provided in the Cost Valuation Certificate(CVC) / Cost Valuation of Inventoried Firearms(CVIF), as prepared by <span data-preparer-name>[Prepared by name]</span>, has been reviewed by the PNP RSAO and found to be correct, accurate and sufficient to support the cost valuation reflected on the CVC/CVIF of the firearms enumerated above.</div>

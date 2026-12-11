@@ -543,6 +543,15 @@
     gap: 1rem;
 }
 .pswdo-eclip-field-full { grid-column: 1 / -1; }
+.iif-frequency { min-width: 38rem; table-layout: fixed; }
+.iif-frequency .iif-symptom-column { width: 45%; }
+.iif-frequency th, .iif-frequency td { white-space: normal; overflow-wrap: anywhere; }
+.iif-frequency td, .iif-frequency thead th:not(:first-child) { text-align: center; vertical-align: middle; }
+.iif-assessment { min-width: 29rem; }
+.iif-assessment th { width: 30%; }
+.iif-assessment th, .iif-assessment td { white-space: normal; overflow-wrap: anywhere; }
+#pswdoIifDraftForm .form-control { min-width: 0; max-width: 100%; }
+#pswdoIifDraftForm .pswdo-iif-question { padding: .55rem 0 1rem; border: 0; border-bottom: 1px solid #e2e8f0; border-radius: 0; }
 .pswdo-eclip-label {
     display: block;
     margin-bottom: 0.4rem;
@@ -1025,12 +1034,12 @@
                     <div class="pswdo-doc-head-icon" style="background:#ecfdf5;color:#059669;"><i class="mdi mdi-file-check-outline"></i></div>
                     <div>
                         <span style="font-size:.72rem;font-weight:800;text-transform:uppercase;color:#94a3b8;letter-spacing:.05em;">Confirmed Final</span>
-                        <div style="font-size:1rem;font-weight:800;color:#0f172a;">{{ $selectedDocument->document_type->label() }}</div>
+                        <div style="font-size:1rem;font-weight:800;color:#0f172a;">{{ $selectedDocument->document_type->workspaceLabel() }}</div>
                     </div>
                 </div>
             </div>
             <div class="pswdo-doc-body">
-                <iframe title="{{ $selectedDocument->document_type->label() }}" src="{{ $documentPreviewUrl }}" style="width:100%;min-height:72vh;border:1px solid #e2e8f0;border-radius:10px;background:#fff;"></iframe>
+                <iframe title="{{ $selectedDocument->document_type->workspaceLabel() }}" src="{{ $documentPreviewUrl }}" style="width:100%;min-height:72vh;border:1px solid #e2e8f0;border-radius:10px;background:#fff;"></iframe>
             </div>
         </section>
     @else
@@ -1047,7 +1056,7 @@
                         {!! $done ? '<i class="mdi mdi-check"></i>' : $position + 1 !!}
                     </span>
                     <a class="pswdo-step-link" href="{{ route('pswdo.enrollments.workspace', ['pswdoEnrollment' => $enrollment, 'document_type' => $type->value]) }}">
-                        <strong class="pswdo-step-label">{{ $type->label() }}</strong>
+                        <strong class="pswdo-step-label">{{ $type->workspaceLabel() }}</strong>
                         <div class="pswdo-step-tag">{{ $done ? 'Completed' : ($isActive ? 'Action Required' : 'Pending') }}</div>
                     </a>
                 </li>
@@ -1087,7 +1096,7 @@
                     </div>
                     <div>
                         <span style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: #94a3b8; letter-spacing: 0.05em;">Final-file processing</span>
-                        <div style="font-size: 1rem; font-weight: 800; color: #0f172a;">{{ $document ? 'Uploaded Final '.$type->label() : 'Upload Final '.$type->label() }}</div>
+                        <div style="font-size: 1rem; font-weight: 800; color: #0f172a;">{{ $document ? 'Uploaded Final '.$type->workspaceLabel() : 'Upload Final '.$type->workspaceLabel() }}</div>
                     </div>
                 </div>
                 <div>
@@ -1136,7 +1145,7 @@
                         </div>
                         <div>
                             <strong style="color: #1f2937; font-size: 0.9rem; display: block; margin-bottom: 0.2rem;">Document Locked</strong>
-                            <span>The Endorsement Letter is locked until the E-CLIP Enrollment Form, Initial Interview Form, and Profiling Interview Form are completed.</span>
+                            <span>The Endorsement Letter is locked until the ECLIP Enrollment Form, Initial Interview Form, and Profiling Interview Form are completed.</span>
                         </div>
                     </div>
                 @else
@@ -1170,7 +1179,7 @@
 
                                 <label class="pswdo-verify-card" for="type-{{ $type->value }}">
                                     <input id="type-{{ $type->value }}" class="form-check-input" type="checkbox" name="correct_document_type_confirmed" value="1" required onchange="toggleVerifyCard(this)">
-                                    <span class="pswdo-verify-label">I confirm this is the correct <strong>{{ $type->label() }}</strong>.</span>
+                                    <span class="pswdo-verify-label">I confirm this is the correct <strong>{{ $type->workspaceLabel() }}</strong>.</span>
                                 </label>
 
                                 <label class="pswdo-verify-card" for="fr-{{ $type->value }}">
@@ -1194,7 +1203,7 @@
         </section>
 
         @if($type === \App\Enums\PswdoEnrollmentDocumentType::EclipEnrollmentForm)
-            <section class="pswdo-eclip-toolbar" aria-label="E-CLIP drafting controls">
+            <section class="pswdo-eclip-toolbar" aria-label="ECLIP drafting controls">
                 <div class="pswdo-save-state {{ $eclipReadOnly ? '' : 'saved' }}" id="pswdoEclipSaveState" aria-live="polite">
                     <i class="mdi {{ $eclipReadOnly ? 'mdi-lock-outline' : 'mdi-cloud-check' }}" id="pswdoEclipSaveIcon"></i>
                     <span id="pswdoEclipSaveText">{{ $eclipReadOnly ? 'Completed / Read-only' : 'All changes saved' }}</span>
@@ -1208,13 +1217,13 @@
                 </a>
             </section>
 
-            <section class="pswdo-doc-section-card" aria-label="E-CLIP Enrollment Form drafting area">
+            <section class="pswdo-doc-section-card" aria-label="ECLIP Enrollment Form drafting area">
                 <div class="pswdo-doc-head">
                     <div class="pswdo-doc-head-title">
                         <div class="pswdo-doc-head-icon" style="background:#eef4fc;color:#002858;"><i class="mdi mdi-file-document-edit-outline"></i></div>
                         <div>
                             <span style="font-size:.72rem;font-weight:800;text-transform:uppercase;color:#94a3b8;letter-spacing:.05em;">Structured official draft</span>
-                            <div style="font-size:1rem;font-weight:800;color:#0f172a;">E-CLIP Enrollment Form</div>
+                            <div style="font-size:1rem;font-weight:800;color:#0f172a;">{{ $type->workspaceLabel() }}</div>
                         </div>
                     </div>
                 </div>
@@ -1227,7 +1236,7 @@
                             @method('PUT')
                             <input id="pswdoEclipRevision" type="hidden" name="revision" value="{{ $eclipDraft?->revision ?? 0 }}">
                         @else
-                            <fieldset disabled aria-label="Completed E-CLIP Enrollment Form draft">
+                            <fieldset disabled aria-label="Completed ECLIP Enrollment Form draft">
                         @endif
 
                         <div class="pswdo-eclip-group">
@@ -1318,10 +1327,13 @@
         @elseif($type === \App\Enums\PswdoEnrollmentDocumentType::InitialInterviewForm)
             @php
                 $iifValue = fn(string $field, mixed $default = '') => old('draft.'.$field, $initialInterviewPayload[$field] ?? $default);
-                $iifArray = fn(string $field) => (array) old('draft.'.$field, $initialInterviewPayload[$field] ?? []);
+                $iifArray = fn(string $field) => (array) old('draft.'.$field, old('complete_iif') ? [] : ($initialInterviewPayload[$field] ?? []));
                 $yesNoOptions = ['yes' => 'Yes', 'no' => 'No'];
                 $frequencyOptions = ['never' => 'Never', 'rarely' => 'Rarely', 'sometimes' => 'Sometimes', 'often' => 'Often', 'always' => 'Always'];
             @endphp
+            @if(session('iif_preview_notice'))
+                <div class="alert alert-warning" role="status">{{ session('iif_preview_notice') }}</div>
+            @endif
             <section class="pswdo-eclip-toolbar" aria-label="Initial Interview Form drafting controls">
                 <div class="pswdo-save-state {{ $initialInterviewReadOnly ? '' : 'saved' }}" id="pswdoIifSaveState" aria-live="polite">
                     <i class="mdi {{ $initialInterviewReadOnly ? 'mdi-lock-outline' : 'mdi-cloud-check' }}" id="pswdoIifSaveIcon"></i>
@@ -1330,7 +1342,6 @@
                 <a id="pswdoIifPreview"
                    class="btn btn-outline-primary btn-sm {{ $initialInterviewDraft ? '' : 'disabled' }}"
                    href="{{ route('pswdo.enrollments.initial-interview-draft.preview', $enrollment) }}"
-                   target="_blank" rel="noopener"
                    @unless($initialInterviewDraft) aria-disabled="true" tabindex="-1" @endunless>
                     <i class="mdi mdi-eye-outline mr-1"></i> Preview Draft
                 </a>
@@ -1341,8 +1352,8 @@
                     <div class="pswdo-doc-head-title">
                         <div class="pswdo-doc-head-icon" style="background:#eef4fc;color:#002858;"><i class="mdi mdi-file-document-edit-outline"></i></div>
                         <div>
-                            <span style="font-size:.72rem;font-weight:800;text-transform:uppercase;color:#94a3b8;letter-spacing:.05em;">Structured official draft</span>
                             <div style="font-size:1rem;font-weight:800;color:#0f172a;">Initial Interview Form (35 minutes)</div>
+                            <p class="mb-0">(May be conducted together with Needs Assessment tool)</p>
                         </div>
                     </div>
                 </div>
@@ -1354,55 +1365,71 @@
                             @csrf
                             @method('PUT')
                             <input id="pswdoIifRevision" type="hidden" name="revision" value="{{ $initialInterviewDraft?->revision ?? 0 }}">
+                            <input type="hidden" name="complete_iif" value="1">
                         @else
                             <fieldset disabled aria-label="Completed Initial Interview Form draft">
                         @endif
 
                         <div class="pswdo-eclip-group">
-                            <h3>Header / Interview Information</h3>
                             <div class="pswdo-eclip-grid">
                                 @foreach([
-                                    'as_of_date' => ['As of date', 'date', 0],
+                                    'as_of_date' => ['As of', 'date', 0],
                                     'interviewer_name' => ['Name of Interviewer', 'text', 500],
                                     'interviewer_office_designation' => ['Office and Designation', 'text', 500],
                                     'interview_date' => ['Date of Interview', 'date', 0],
                                     'submission_date' => ['Date of Submission', 'date', 0],
-                                    'conducting_entity' => ['Conducting office/entity', 'text', 500],
-                                    'encoder_name' => ['Name of Encoder', 'text', 500],
-                                    'encoder_office_designation' => ['Encoder Office and Designation', 'text', 500],
-                                    'date_encoded' => ['Date Encoded', 'date', 0],
                                 ] as $field => [$label, $inputType, $max])
                                     <div class="{{ in_array($field, ['interviewer_office_designation', 'conducting_entity', 'encoder_office_designation'], true) ? 'pswdo-eclip-field-full' : '' }}">
                                         <label class="pswdo-eclip-label" for="iif-{{ $field }}">{{ $label }}</label>
-                                        <input class="form-control" id="iif-{{ $field }}" type="{{ $inputType }}" name="draft[{{ $field }}]" value="{{ $iifValue($field) }}" @if($max) maxlength="{{ $max }}" @endif>
+                                        <input class="form-control" id="iif-{{ $field }}" type="{{ $inputType }}" name="draft[{{ $field }}]" value="{{ $iifValue($field) }}" @if($max) maxlength="{{ $max }}" @endif @if($field === 'interviewer_name') placeholder="Last Name, First Name, Middle Name" aria-describedby="iif-interviewer-name-format" @endif>
+                                        @if($field === 'interviewer_name')
+                                            <small id="iif-interviewer-name-format" class="d-block text-muted mt-1">(Last Name, First Name, Middle Name)</small>
+                                        @endif
                                     </div>
                                 @endforeach
+                            </div>
+                            <p class="mt-3">This initial interview is being conducted by the
+                                <input class="form-control my-1" aria-label="This initial interview is being conducted by the" name="draft[conducting_entity]" maxlength="500" value="{{ $iifValue('conducting_entity') }}">
+                                to determine the urgent needs of Former Rebels (FRs) and Former Violent Extremists (FVEs) as requirement for ECLIP enrollment and immediate assistance.</p>
+                            <p>You will be asked to answer several questions. These will include details about yourself and your family. Your participation in this interview is voluntary. Should you decide to participate in this interview, please know that you have the right to withdraw at any time during its conduct. Please feel free to ask questions before and during the interview. At the end of this interview, you will be asked to validate and confirm your responses to the questions. All information obtained will be kept strictly confidential.</p>
+                            <p>Thank you.</p>
+                            <div class="pswdo-eclip-grid mt-3">
+                                <div>
+                                    <label for="iif-encoder_name" class="pswdo-eclip-label">Name of Encoder</label>
+                                    <input class="form-control" id="iif-encoder_name" name="draft[encoder_name]" maxlength="500" value="{{ $iifValue('encoder_name') }}" placeholder="Last Name, First Name, Middle Name" aria-describedby="iif-encoder-name-format">
+                                    <small id="iif-encoder-name-format" class="d-block text-muted mt-1">(Last Name, First Name, Middle Name)</small>
+                                </div>
+                                <label>Office and Designation<input class="form-control" name="draft[encoder_office_designation]" maxlength="500" value="{{ $iifValue('encoder_office_designation') }}"></label>
+                                <label>Date Encoded<input class="form-control" type="date" name="draft[date_encoded]" value="{{ $iifValue('date_encoded') }}"></label>
                             </div>
                         </div>
 
                         <div class="pswdo-eclip-group">
                             <h3>PART I: PROFILE OF RESPONDENT (3 minutes)</h3>
-                            <div class="pswdo-iif-grid-three mb-3">
+                            <fieldset class="mb-3">
+                                <legend class="pswdo-eclip-label">1. Full Name</legend>
+                                <div class="pswdo-iif-grid-three">
                                 @foreach(['last_name' => 'Last Name', 'first_name' => 'First Name', 'middle_name' => 'Middle Name'] as $field => $label)
                                     <div>
-                                        <label class="pswdo-eclip-label" for="iif-{{ $field }}">1. {{ $label }}</label>
+                                        <label class="pswdo-eclip-label" for="iif-{{ $field }}">{{ $label }}</label>
                                         <input class="form-control" id="iif-{{ $field }}" name="draft[{{ $field }}]" maxlength="100" value="{{ $iifValue($field) }}">
                                     </div>
                                 @endforeach
-                            </div>
+                                </div>
+                            </fieldset>
                             <div class="pswdo-eclip-grid">
                                 <div>
                                     <label class="pswdo-eclip-label" for="iif-alias">2. Alias</label>
                                     <input class="form-control" id="iif-alias" name="draft[alias]" maxlength="500" value="{{ $iifValue('alias') }}">
                                 </div>
-                                <div>
-                                    <span class="pswdo-eclip-label">3. Sex</span>
+                                <fieldset>
+                                    <legend class="pswdo-eclip-label">3. Sex</legend>
                                     <div class="pswdo-iif-options">
                                         @foreach(['male' => 'Male', 'female' => 'Female'] as $value => $label)
                                             <label class="pswdo-iif-option"><input type="radio" name="draft[sex]" value="{{ $value }}" @checked($iifValue('sex') === $value)> {{ $label }}</label>
                                         @endforeach
                                     </div>
-                                </div>
+                                </fieldset>
                                 <div>
                                     <label class="pswdo-eclip-label" for="iif-birthdate">4. Birthdate</label>
                                     <input class="form-control" id="iif-birthdate" type="date" name="draft[birthdate]" value="{{ $iifValue('birthdate') }}">
@@ -1411,24 +1438,24 @@
                                     <label class="pswdo-eclip-label" for="iif-birthplace">5. Place of birth</label>
                                     <input class="form-control" id="iif-birthplace" name="draft[birthplace]" maxlength="1000" value="{{ $iifValue('birthplace') }}">
                                 </div>
-                                <div class="pswdo-eclip-field-full">
-                                    <span class="pswdo-eclip-label">6. Civil Status</span>
+                                <fieldset class="pswdo-eclip-field-full">
+                                    <legend class="pswdo-eclip-label">6. Civil Status</legend>
                                     <div class="pswdo-iif-options">
                                         @foreach(['single' => 'Single', 'married' => 'Married', 'widow_widower' => 'Widow/Widower', 'separated' => 'Separated', 'common_law_partner' => 'Common Law/Partner', 'others' => 'Others'] as $value => $label)
                                             <label class="pswdo-iif-option"><input type="radio" name="draft[civil_status]" value="{{ $value }}" @checked($iifValue('civil_status') === $value)> {{ $label }}</label>
                                         @endforeach
                                     </div>
-                                    <input class="form-control mt-2" name="draft[civil_status_other]" maxlength="500" value="{{ $iifValue('civil_status_other') }}" placeholder="If Others, please specify">
-                                </div>
-                                <div>
-                                    <span class="pswdo-eclip-label">7. Do you belong to a tribal group? (Katubo/Tribo)</span>
+                                    <label class="d-block mt-2">Others:<input class="form-control" name="draft[civil_status_other]" maxlength="500" value="{{ $iifValue('civil_status_other') }}"></label>
+                                </fieldset>
+                                <fieldset>
+                                    <legend class="pswdo-eclip-label">7. Do you belong to a tribal group? (Katutubo/Tribo)</legend>
                                     <div class="pswdo-iif-options">
                                         @foreach($yesNoOptions as $value => $label)
                                             <label class="pswdo-iif-option"><input type="radio" name="draft[tribal_group]" value="{{ $value }}" @checked($iifValue('tribal_group') === $value)> {{ $label }}</label>
                                         @endforeach
                                     </div>
-                                    <input class="form-control mt-2" name="draft[tribal_group_name]" maxlength="500" value="{{ $iifValue('tribal_group_name') }}" placeholder="If Yes, main group/specification">
-                                </div>
+                                    <label class="d-block mt-2">Yes, please specify (main group):<input class="form-control" name="draft[tribal_group_name]" maxlength="500" value="{{ $iifValue('tribal_group_name') }}"></label>
+                                </fieldset>
                                 <div>
                                     <label class="pswdo-eclip-label" for="iif-religion">8. Religion</label>
                                     <input class="form-control" id="iif-religion" name="draft[religion]" maxlength="500" value="{{ $iifValue('religion') }}">
@@ -1465,12 +1492,8 @@
                                 @endforeach
                                 <div class="pswdo-eclip-field-full pswdo-iif-question">
                                     <span class="pswdo-iif-question-title">16. Did you experience any unfair, unequal, or inhumane treatment while you were in the movement?</span>
-                                    <div class="pswdo-iif-options mb-2">
-                                        @foreach($yesNoOptions as $value => $label)
-                                            <label class="pswdo-iif-option"><input type="radio" name="draft[unfair_treatment]" value="{{ $value }}" @checked($iifValue('unfair_treatment') === $value)> {{ $label }}</label>
-                                        @endforeach
-                                    </div>
-                                    <textarea class="form-control" name="draft[unfair_treatment_details]" rows="3" maxlength="4000" placeholder="If Yes, detail experience/s">{{ $iifValue('unfair_treatment_details') }}</textarea>
+                                    <label class="pswdo-eclip-label" for="iif-unfair-treatment-details">If yes, detail experience/s:</label>
+                                    <textarea class="form-control" id="iif-unfair-treatment-details" name="draft[unfair_treatment_details]" rows="3" maxlength="4000">{{ $iifValue('unfair_treatment_details') }}</textarea>
                                 </div>
                                 <div class="pswdo-eclip-field-full">
                                     <label class="pswdo-eclip-label" for="iif-reasons-leaving">17. What are your reasons for leaving the movement?</label>
@@ -1498,7 +1521,7 @@
                                             <label class="pswdo-iif-option"><input type="radio" name="draft[{{ $prefix }}_brought]" value="{{ $value }}" @checked($iifValue($prefix.'_brought') === $value)> {{ $label }}</label>
                                         @endforeach
                                     </div>
-                                    <span class="pswdo-eclip-label">Have you turned it/them in?</span>
+                                    <span class="pswdo-eclip-label">If Yes, have you turned it/them in?</span>
                                     <div class="pswdo-iif-options mb-2">
                                         @foreach($yesNoOptions as $value => $label)
                                             <label class="pswdo-iif-option"><input type="radio" name="draft[{{ $prefix }}_turned_in]" value="{{ $value }}" @checked($iifValue($prefix.'_turned_in') === $value)> {{ $label }}</label>
@@ -1506,7 +1529,7 @@
                                     </div>
                                     <div class="pswdo-eclip-grid">
                                         <div><label class="pswdo-eclip-label">If yes, to who?</label><input class="form-control" name="draft[{{ $prefix }}_turned_in_to]" maxlength="500" value="{{ $iifValue($prefix.'_turned_in_to') }}"></div>
-                                        <div><label class="pswdo-eclip-label">If no, why?</label><input class="form-control" name="draft[{{ $prefix }}_not_turned_in_reason]" maxlength="4000" value="{{ $iifValue($prefix.'_not_turned_in_reason') }}"></div>
+                                        <div><label class="pswdo-eclip-label">If no, why?</label><textarea class="form-control" aria-label="If no, why?" name="draft[{{ $prefix }}_not_turned_in_reason]" maxlength="4000" rows="2">{{ $iifValue($prefix.'_not_turned_in_reason') }}</textarea></div>
                                     </div>
                                 </div>
                             @endforeach
@@ -1558,7 +1581,7 @@
                                 <span class="pswdo-eclip-label">a. Within the same municipality?</span>
                                 <div class="pswdo-iif-options mb-2">@foreach($yesNoOptions as $value => $label)<label class="pswdo-iif-option"><input type="radio" name="draft[relocate_same_municipality]" value="{{ $value }}" @checked($iifValue('relocate_same_municipality') === $value)> {{ $label }}</label>@endforeach</div>
                                 <input class="form-control mb-2" name="draft[relocate_where]" maxlength="500" value="{{ $iifValue('relocate_where') }}" placeholder="If No, where?">
-                                <span class="pswdo-eclip-label">b. Reasons for intending to relocate</span>
+                                <span class="pswdo-eclip-label">b. Please check all the reasons that apply why you intend to relocate in the future:</span>
                                 <div class="pswdo-iif-options">
                                     @foreach(['lack_security' => 'Lack of security', 'no_livelihood' => 'No livelihood opportunity', 'hazardous_location' => 'Hazardous location (i.e., flood-prone, landslide risk, etc.)', 'poor_living_conditions' => 'Poor living conditions', 'others' => 'Others'] as $value => $label)
                                         <label class="pswdo-iif-option"><input type="checkbox" name="draft[relocation_reasons][]" value="{{ $value }}" @checked(in_array($value, $iifArray('relocation_reasons'), true))> {{ $label }}</label>
@@ -1568,8 +1591,8 @@
                             </div>
 
                             @foreach([
-                                ['number' => 26, 'field' => 'respondent_safety', 'question' => 'How safe do you feel at your present address?', 'family' => false],
-                                ['number' => 28, 'field' => 'family_safety', 'question' => 'How safe is your family in their present address?', 'family' => true],
+                                ['number' => 26, 'field' => 'respondent_safety', 'question' => 'How safe do you feel at your present address?', 'family' => false, 'threat' => ['field' => 'respondent_threat_sources', 'other' => 'respondent_threat_other', 'question' => 'If there is a threat to your life, what is/are the source/s of threat?']],
+                                ['number' => 28, 'field' => 'family_safety', 'question' => 'How safe is your family in their present address?', 'family' => true, 'threat' => ['field' => 'family_threat_sources', 'other' => 'family_threat_other', 'question' => "If there is threat to your family's life, what is/are the source/s of threat?"]],
                             ] as $safety)
                                 <div class="pswdo-iif-question">
                                     <span class="pswdo-iif-question-title">{{ $safety['number'] }}. {{ $safety['question'] }}</span>
@@ -1585,14 +1608,9 @@
                                         @endforeach
                                     </div>
                                 </div>
-                            @endforeach
-
-                            @foreach([
-                                ['number' => 27, 'field' => 'respondent_threat_sources', 'other' => 'respondent_threat_other', 'question' => 'If there is a threat to your life, what is/are the source/s of threat?'],
-                                ['number' => 29, 'field' => 'family_threat_sources', 'other' => 'family_threat_other', 'question' => "If there is threat to your family's life, what is/are the source/s of threat?"],
-                            ] as $threat)
+                                @php $threat = $safety['threat']; @endphp
                                 <div class="pswdo-iif-question">
-                                    <span class="pswdo-iif-question-title">{{ $threat['number'] }}. {{ $threat['question'] }}</span>
+                                    <span class="pswdo-iif-question-title">{{ $safety['number'] + 1 }}. {{ $threat['question'] }}</span>
                                     <div class="pswdo-iif-options">
                                         @foreach(['former_comrades' => 'Former Comrades', 'mass_base_members' => 'Mass Base members', 'private_armed_groups' => 'Private Armed Groups', 'criminal_groups' => 'Criminal Groups', 'neighbors' => 'Neighbors', 'adjacent_communities' => 'Adjacent Communities', 'others' => 'Others'] as $value => $label)
                                             <label class="pswdo-iif-option"><input type="checkbox" name="draft[{{ $threat['field'] }}][]" value="{{ $value }}" @checked(in_array($value, $iifArray($threat['field']), true))> {{ $label }}</label>
@@ -1606,68 +1624,94 @@
                         <div class="pswdo-eclip-group">
                             <h3>PART IV: IMMEDIATE NEEDS ASSESSMENT (10 minutes)</h3>
                             <div class="pswdo-iif-question">
-                                <span class="pswdo-iif-question-title">30. Do you have any of the following disabilities?</span>
+                                <p class="pswdo-iif-question-title" id="iif-disabilities-title">30. Do you have any of the following disabilities?</p>
+                                <div class="table-responsive"><table class="table table-bordered iif-assessment" aria-labelledby="iif-disabilities-title"><tbody>
                                 @foreach([
-                                    'visual_impairment' => 'Visual Impairment (Partial or Full) or both eyes',
-                                    'hearing_impairment' => 'Hearing Impairment (Slight or Full) or both ears',
+                                    'visual_impairment' => 'Visual Impairment (Partial or Full)',
+                                    'hearing_impairment' => 'Hearing Impairment (Slight or Full)',
                                     'speech_impairment' => 'Speech Impairment (Slight or Full)',
                                     'physical_disabilities' => 'Physical Disabilities',
                                     'other_disabilities' => 'Other Disabilities',
                                 ] as $field => $label)
-                                    <div class="pswdo-eclip-grid mb-2">
-                                        <div><span class="pswdo-eclip-label">{{ $label }}</span><div class="pswdo-iif-options">@foreach($yesNoOptions as $value => $optionLabel)<label class="pswdo-iif-option"><input type="radio" name="draft[{{ $field }}]" value="{{ $value }}" @checked($iifValue($field) === $value)> {{ $optionLabel }}</label>@endforeach</div></div>
-                                        <div><label class="pswdo-eclip-label">If yes, please specify</label><input class="form-control" name="draft[{{ $field }}_details]" maxlength="500" value="{{ $iifValue($field.'_details') }}"></div>
-                                    </div>
+                                    <tr>
+                                        <th scope="row" id="iif-{{ $field }}-label">{{ $label }}</th>
+                                        <td>
+                                            <fieldset class="pswdo-iif-options" aria-labelledby="iif-{{ $field }}-label">@foreach(array_reverse($yesNoOptions, true) as $value => $optionLabel)<label class="pswdo-iif-option"><input type="radio" name="draft[{{ $field }}]" value="{{ $value }}" @checked($iifValue($field) === $value)> {{ $optionLabel }}</label>@endforeach</fieldset>
+                                            <label class="d-block mt-1">If yes, please specify:{{ $field === 'visual_impairment' ? ' (one or both eyes)' : ($field === 'hearing_impairment' ? ' (one or both ears)' : '') }}<input class="form-control" name="draft[{{ $field }}_details]" maxlength="500" value="{{ $iifValue($field.'_details') }}"></label>
+                                        </td>
+                                    </tr>
                                 @endforeach
+                                </tbody></table></div>
                             </div>
 
                             <div class="pswdo-iif-question">
-                                <span class="pswdo-iif-question-title">31. Have you received any of the following assistance?</span>
-                                <div class="mb-3">
-                                    <span class="pswdo-eclip-label">Medical Care</span>
-                                    <div class="pswdo-iif-options mb-2">@foreach($yesNoOptions as $value => $label)<label class="pswdo-iif-option"><input type="radio" name="draft[medical_received]" value="{{ $value }}" @checked($iifValue('medical_received') === $value)> {{ $label }}</label>@endforeach</div>
-                                    <div class="pswdo-eclip-grid"><div><label class="pswdo-eclip-label">If yes, number of times in past 3 months</label><input class="form-control" type="number" min="0" max="999" name="draft[medical_times]" value="{{ $iifValue('medical_times') }}"></div><div><label class="pswdo-eclip-label">For what condition/s</label><input class="form-control" name="draft[medical_conditions]" maxlength="4000" value="{{ $iifValue('medical_conditions') }}"></div></div>
-                                </div>
+                                <p class="pswdo-iif-question-title" id="iif-assistance-title">31. Have you received any of the following assistance?</p>
+                                <div class="table-responsive"><table class="table table-bordered iif-assessment" aria-labelledby="iif-assistance-title"><tbody>
+                                <tr>
+                                    <th scope="row" id="iif-medical-label">Medical Care</th>
+                                    <td>
+                                        <fieldset class="pswdo-iif-options mb-2" aria-labelledby="iif-medical-label">@foreach(array_reverse($yesNoOptions, true) as $value => $label)<label class="pswdo-iif-option"><input type="radio" name="draft[medical_received]" value="{{ $value }}" @checked($iifValue('medical_received') === $value)> {{ $label }}</label>@endforeach</fieldset>
+                                        <label class="d-block">If yes, please specify how many times in past 3 months:<input class="form-control" type="number" min="0" max="999" name="draft[medical_times]" value="{{ $iifValue('medical_times') }}"></label>
+                                        <label class="d-block">For what condition/s:<textarea class="form-control" name="draft[medical_conditions]" rows="2" maxlength="4000">{{ $iifValue('medical_conditions') }}</textarea></label>
+                                    </td>
+                                </tr>
                                 @foreach([
                                     'board_lodging' => 'Board and Lodging', 'food' => 'Food', 'transport' => 'Transportation', 'psychosocial' => 'Psychosocial Debriefing',
                                 ] as $prefix => $label)
-                                    <div class="mb-3">
-                                        <span class="pswdo-eclip-label">{{ $label }}</span>
-                                        <div class="pswdo-iif-options mb-2">@foreach($yesNoOptions as $value => $optionLabel)<label class="pswdo-iif-option"><input type="radio" name="draft[{{ $prefix }}_received]" value="{{ $value }}" @checked($iifValue($prefix.'_received') === $value)> {{ $optionLabel }}</label>@endforeach</div>
-                                        <div class="pswdo-iif-options">@foreach(['lgu' => 'LGU', 'afp_pnp' => 'AFP/PNP', 'others' => 'Others'] as $value => $sourceLabel)<label class="pswdo-iif-option"><input type="checkbox" name="draft[{{ $prefix }}_sources][]" value="{{ $value }}" @checked(in_array($value, $iifArray($prefix.'_sources'), true))> {{ $sourceLabel }}</label>@endforeach</div>
-                                        <input class="form-control mt-2" name="draft[{{ $prefix }}_other]" maxlength="500" value="{{ $iifValue($prefix.'_other') }}" placeholder="Others specification">
-                                    </div>
+                                    <tr>
+                                        <th scope="row" id="iif-{{ $prefix }}-label">{{ $label }}</th>
+                                        <td>
+                                            <fieldset class="pswdo-iif-options mb-2" aria-labelledby="iif-{{ $prefix }}-label">@foreach(array_reverse($yesNoOptions, true) as $value => $optionLabel)<label class="pswdo-iif-option"><input type="radio" name="draft[{{ $prefix }}_received]" value="{{ $value }}" @checked($iifValue($prefix.'_received') === $value)> {{ $optionLabel }}</label>@endforeach</fieldset>
+                                            <fieldset><legend class="pswdo-eclip-label">If yes, please specify:</legend><div class="pswdo-iif-options">@foreach(['lgu' => 'LGU', 'afp_pnp' => 'AFP/PNP', 'others' => 'Others'] as $value => $sourceLabel)<label class="pswdo-iif-option"><input type="checkbox" name="draft[{{ $prefix }}_sources][]" value="{{ $value }}" @checked(in_array($value, $iifArray($prefix.'_sources'), true))> {{ $sourceLabel }}</label>@endforeach</div>
+                                            <label class="d-block mt-1">Others:<input class="form-control" name="draft[{{ $prefix }}_other]" maxlength="500" value="{{ $iifValue($prefix.'_other') }}"></label></fieldset>
+                                        </td>
+                                    </tr>
                                 @endforeach
-                                <label class="pswdo-eclip-label" for="iif-assistance-other">Others</label>
-                                <textarea class="form-control" id="iif-assistance-other" name="draft[assistance_other]" rows="2" maxlength="4000">{{ $iifValue('assistance_other') }}</textarea>
+                                <tr><th scope="row"><label for="iif-assistance-other">Others:</label></th><td><textarea class="form-control" id="iif-assistance-other" name="draft[assistance_other]" rows="2" maxlength="4000">{{ $iifValue('assistance_other') }}</textarea></td></tr>
+                                </tbody></table></div>
                             </div>
 
                             <div class="pswdo-iif-question">
-                                <span class="pswdo-iif-question-title">32. Have you been experiencing the following in the past 3 months?</span>
-                                @foreach([
-                                    'difficulty_sleeping' => 'Difficulty Sleeping / Bad dreams',
-                                    'anxiety' => 'Anxiety',
-                                    'addictive_substances' => 'Consumption of addictive substances, alcoholic beverages, or cigarettes',
-                                    'difficulty_concentrating' => 'Difficulty concentrating and/or absent-mindedness',
-                                    'disengaged_environment' => 'Disengaged from environment',
-                                    'panic_attacks' => 'Panic Attacks',
-                                    'avoidance_people_places' => 'Avoidance of certain people or places',
-                                    'trusting_others' => 'Difficulty trusting others',
-                                    'remembering_violent_incidents' => 'Remembering violent incidents',
-                                    'violent_thoughts' => 'Violent thoughts',
-                                    'irritability_anger' => 'Constant Irritability or Anger',
-                                    'feelings_guilt' => 'Feelings of guilt',
-                                ] as $field => $label)
-                                    <div class="mb-3">
-                                        <span class="pswdo-eclip-label">{{ $label }}</span>
-                                        <div class="pswdo-iif-options">@foreach($frequencyOptions as $value => $optionLabel)<label class="pswdo-iif-option"><input type="radio" name="draft[{{ $field }}]" value="{{ $value }}" @checked($iifValue($field) === $value)> {{ $optionLabel }}</label>@endforeach</div>
-                                        @if($field === 'avoidance_people_places')
-                                            <input class="form-control mt-2" name="draft[avoidance_who]" maxlength="500" value="{{ $iifValue('avoidance_who') }}" placeholder="Who">
-                                        @elseif($field === 'trusting_others')
-                                            <input class="form-control mt-2" name="draft[trusting_who]" maxlength="500" value="{{ $iifValue('trusting_who') }}" placeholder="Who">
-                                        @endif
-                                    </div>
-                                @endforeach
+                                <p class="pswdo-iif-question-title" id="iif-frequency-title">32. Have you been experiencing the following in the past 3 months?</p>
+                                <p id="iif-frequency-instruction">(If yes, please put a check below the frequency of the indicated response)</p>
+                                <div class="table-responsive">
+                                    <table class="table table-bordered iif-frequency" aria-labelledby="iif-frequency-title" aria-describedby="iif-frequency-instruction">
+                                        <colgroup>
+                                            <col class="iif-symptom-column">
+                                            <col span="5">
+                                        </colgroup>
+                                        <thead><tr><th scope="col">Symptoms</th>@foreach($frequencyOptions as $optionLabel)<th scope="col">{{ $optionLabel }}</th>@endforeach</tr></thead>
+                                        <tbody>
+                                        @foreach([
+                                            'difficulty_sleeping' => 'Difficulty Sleeping / Bad dreams',
+                                            'anxiety' => 'Anxiety',
+                                            'addictive_substances' => 'Consumption of addictive substances, alcoholic beverages, or cigarettes',
+                                            'difficulty_concentrating' => 'Difficulty concentrating and/or absent-mindedness',
+                                            'disengaged_environment' => 'Disengaged from environment',
+                                            'panic_attacks' => 'Panic Attacks',
+                                            'avoidance_people_places' => 'Avoidance of certain people or places',
+                                            'trusting_others' => 'Difficulty trusting others',
+                                            'remembering_violent_incidents' => 'Remembering violent incidents',
+                                            'violent_thoughts' => 'Violent thoughts',
+                                            'irritability_anger' => 'Constant Irritability or Anger',
+                                            'feelings_guilt' => 'Feelings of guilt',
+                                        ] as $field => $label)
+                                            <tr>
+                                                <th scope="row">
+                                                    {{ $label }}
+                                                    @if($field === 'avoidance_people_places' || $field === 'trusting_others')
+                                                        @php $who = $field === 'avoidance_people_places' ? 'avoidance_who' : 'trusting_who'; @endphp
+                                                        <label class="d-block mt-1">Who <input class="form-control" name="draft[{{ $who }}]" maxlength="500" value="{{ $iifValue($who) }}"></label>
+                                                    @endif
+                                                </th>
+                                                @foreach($frequencyOptions as $value => $optionLabel)
+                                                    <td><input type="radio" name="draft[{{ $field }}]" value="{{ $value }}" aria-label="{{ $label }}: {{ $optionLabel }}" @checked($iifValue($field) === $value)></td>
+                                                @endforeach
+                                            </tr>
+                                        @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                         </div>
 
@@ -1675,7 +1719,7 @@
                             </fieldset>
                         @else
                             <div class="text-right">
-                                <button class="btn btn-primary" type="submit"><i class="mdi mdi-content-save mr-1"></i> Save Draft</button>
+                                <button class="btn btn-primary" type="submit"><i class="mdi mdi-content-save mr-1"></i> Save as Draft</button>
                             </div>
                         @endunless
                     </form>
@@ -1841,6 +1885,7 @@ function wirePswdoDraftForm(config) {
         }
     };
     const queueSave = () => {
+        if (config.manualOnly) return;
         clearTimeout(timer);
         timer = setTimeout(() => void save(false), 1200);
     };
@@ -1848,6 +1893,7 @@ function wirePswdoDraftForm(config) {
         const savingVersion = changeVersion;
         setState('saving', 'Saving...');
         if (isManual) showFeedback('', '');
+        if (config.manualOnly) showFieldErrors({});
         try {
             const response = await fetch(form.action, {
                 method: 'POST',
@@ -1856,6 +1902,7 @@ function wirePswdoDraftForm(config) {
             });
             const data = await response.json().catch(() => ({}));
             if (!response.ok) {
+                if (config.manualOnly && data.errors) showFieldErrors(data.errors);
                 const firstErr = data && data.errors
                     ? Object.values(data.errors).flat()[0]
                     : (data && data.message ? data.message : config.errorMessage);
@@ -1886,6 +1933,33 @@ function wirePswdoDraftForm(config) {
             return false;
         }
     };
+    const showFieldErrors = errors => {
+        form.querySelectorAll('[data-iif-error]').forEach(error => error.remove());
+        form.querySelectorAll('[data-iif-invalid]').forEach(input => {
+            input.removeAttribute('data-iif-invalid');
+            input.removeAttribute('aria-invalid');
+            input.removeAttribute('aria-describedby');
+        });
+        Object.entries(errors).forEach(([key, messages], index) => {
+            const match = key.match(/^draft\.([^.]+)/);
+            if (!match) return;
+            const inputs = Array.from(form.elements).filter(input => [`draft[${match[1]}]`, `draft[${match[1]}][]`].includes(input.name));
+            if (!inputs.length) return;
+            const error = document.createElement('div');
+            error.id = 'iif-error-' + index;
+            error.className = 'text-danger small mt-1';
+            error.dataset.iifError = '';
+            error.textContent = messages[0];
+            const input = inputs.at(-1);
+            const anchor = input.closest('label, .pswdo-iif-options') || input;
+            anchor.after(error);
+            inputs.forEach(field => {
+                field.dataset.iifInvalid = '';
+                field.setAttribute('aria-invalid', 'true');
+                field.setAttribute('aria-describedby', error.id);
+            });
+        });
+    };
     const save = async (force = false) => {
         clearTimeout(timer);
         if (activeSave) {
@@ -1904,7 +1978,7 @@ function wirePswdoDraftForm(config) {
         const saved = await activeSave;
         activeSave = null;
 
-        return saved && dirty ? save(false) : saved;
+        return saved && dirty && !config.manualOnly ? save(false) : saved;
     };
     const changed = () => {
         changeVersion += 1;
@@ -1918,6 +1992,7 @@ function wirePswdoDraftForm(config) {
         setState('unsaved', 'Changes not saved');
         setPreviewAvailable(false);
     }
+    if (config.manualOnly) showFieldErrors(@json($errors->getMessages()));
     form.addEventListener('input', changed);
     form.addEventListener('change', changed);
     form.addEventListener('submit', async event => {
@@ -1937,6 +2012,11 @@ function wirePswdoDraftForm(config) {
         }
     });
     preview.addEventListener('click', async event => {
+        if (config.manualOnly && (dirty || activeSave)) {
+            event.preventDefault();
+            showFeedback('error', 'Save as Draft before opening Preview Draft.');
+            return;
+        }
         if (preview.getAttribute('aria-disabled') === 'true') {
             event.preventDefault();
             return;
@@ -1969,6 +2049,7 @@ function wirePifDynamicRows() {
     if (!form || form.dataset.editable !== 'true') return;
 
     const clearRow = row => {
+        row.querySelectorAll('[data-pif-saved-option]').forEach(option => option.remove());
         row.querySelectorAll('input, select, textarea').forEach(field => {
             if (field instanceof HTMLInputElement && ['checkbox', 'radio'].includes(field.type)) {
                 field.checked = false;
@@ -2097,7 +2178,7 @@ wirePswdoDraftForm({
     iconId: 'pswdoEclipSaveIcon',
     textId: 'pswdoEclipSaveText',
     previewId: 'pswdoEclipPreview',
-    errorMessage: 'E-CLIP draft save failed.',
+    errorMessage: 'ECLIP draft save failed.',
 });
 wirePswdoDraftForm({
     formId: 'pswdoIifDraftForm',
@@ -2106,6 +2187,7 @@ wirePswdoDraftForm({
     iconId: 'pswdoIifSaveIcon',
     textId: 'pswdoIifSaveText',
     previewId: 'pswdoIifPreview',
+    manualOnly: true,
     errorMessage: 'Initial Interview Form draft save failed.',
 });
 wirePswdoDraftForm({

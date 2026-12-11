@@ -16,7 +16,6 @@
         .sheet::before { content: "DRAFT — NOT FINAL"; display: block; margin: 0 0 8mm; border: 2px solid #991b1b; padding: 4px 8px; color: #991b1b; font-size: 14px; font-weight: 800; letter-spacing: 1.5px; text-align: center; }
         .print-draft-mark { display: none; }
         .official-title { margin: 0 0 7mm; font-size: 16px; font-weight: 800; text-align: center; text-transform: uppercase; }
-        .form-number { text-align: right; font-weight: 700; }
         .line-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 8px; margin: 3px 0; }
         .line-value { min-height: 18px; border-bottom: 1px solid #111; white-space: pre-wrap; overflow-wrap: anywhere; }
         .inline-line { display: inline-block; min-width: 120px; min-height: 16px; border-bottom: 1px solid #111; vertical-align: bottom; white-space: pre-wrap; overflow-wrap: anywhere; }

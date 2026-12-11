@@ -14,9 +14,12 @@ use App\Services\Ib39FeaDraftSchema;
 use App\Services\Ib39SurfacedFormerRebelService;
 use App\Support\OfficialDocumentPdf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Mockery;
 use Tests\TestCase;
+use ZipArchive;
 
 class Ib39FeaDraftPreviewTest extends TestCase
 {
@@ -92,6 +95,74 @@ class Ib39FeaDraftPreviewTest extends TestCase
                 ->assertHeader('Content-Type', 'application/pdf')
                 ->assertHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store, private')
                 ->assertHeader('Content-Disposition', 'attachment; filename="'.strtolower($this->record->reference_number).'_'.str($type->label())->slug('_').'.pdf"');
+        }
+    }
+
+    public function test_cvif_ptis_and_justification_open_native_word_drafts_with_saved_content(): void
+    {
+        Storage::fake('local');
+        Http::preventStrayRequests();
+        config()->set('onlyoffice.enabled', true);
+        config()->set('onlyoffice.jwt_secret', 'test-secret');
+        config()->set('onlyoffice.document_server_url', 'http://localhost:8082');
+
+        $cases = [
+            [Ib39FeaDocumentType::Cvif, ['fr_name' => 'Sample Certificate Name', 'place_of_inspection' => 'Sample Office', 'amount_in_words' => 'One thousand pesos', 'cost_valuation' => '1000.00'], ['Date of inspection', 'CERTIFIED BY:', 'DILG REPRESENTATIVE']],
+            [Ib39FeaDocumentType::Ptis, ['supply_classification_officer' => 'Sample Supply Officer', 'page_of_voucher_number' => 'VOUCHER-101', 'station_supply_classification_officer_date' => '2026-12-11', 'items' => [['nomenclature' => 'Sample Recorded Item', 'quantity' => 0]]], ['LEGEND FOR REMARKS', 'Sample Recorded Item', 'Turn-In Slip Number']],
+            [Ib39FeaDocumentType::Justification, ['prepared_by' => 'Sample Preparer', 'reviewed_by_position' => 'Sample Reviewing Role', 'considerations' => "First saved line\nSecond saved line"], ['JUSTIFICATION ON THE TIR AND CVC/CVIF', 'Basis of Cost Valuation']],
+        ];
+
+        foreach ($cases as [$type, $values, $labels]) {
+            $document = $this->saveSyntheticDraft($type, $values);
+            if ($type === Ib39FeaDocumentType::Justification) {
+                foreach ([
+                    [Ib39FeaUploadSlot::JustificationSurrendered, 'current_surrendered_photo_version_id', 32],
+                    [Ib39FeaUploadSlot::JustificationComparison, 'current_supporting_photo_version_id', 48],
+                ] as [$slot, $field, $size]) {
+                    $photo = UploadedFile::fake()->image($slot->value.'.png', $size, $size);
+                    $bytes = file_get_contents($photo->getPathname());
+                    $path = 'ib39/fea/test/'.$slot->value.'.png';
+                    Storage::disk('local')->put($path, $bytes);
+                    $version = $document->versions()->create([
+                        'fea_processing_id' => $document->fea_processing_id, 'slot' => $slot, 'version_number' => 1,
+                        'storage_path' => $path, 'original_filename' => $slot->value.'.png', 'mime_type' => 'image/png',
+                        'size_bytes' => strlen($bytes), 'sha256' => hash('sha256', $bytes), 'uploaded_by' => $this->actor->id,
+                    ]);
+                    $document->update([$field => $version->id]);
+                }
+            }
+
+            $preview = $this->actingAs($this->actor)->get($this->url($document, 'preview'))
+                ->assertOk()->assertSee('DocsAPI.DocEditor', false);
+            $query = parse_url($preview->viewData('editorConfig')['document']['url'], PHP_URL_QUERY);
+            $file = $this->get(route('onlyoffice.drafts.file', ['ib39-fea', $document->id]).'?'.$query)->assertOk();
+            $temp = tmpfile();
+            fwrite($temp, $file->streamedContent());
+            $zip = new ZipArchive;
+            $this->assertTrue($zip->open(stream_get_meta_data($temp)['uri']));
+            try {
+                $xml = $zip->getFromName('word/document.xml');
+                $this->assertStringContainsString('<w:tbl>', $xml);
+                $this->assertStringContainsString('w:left="1080"', $xml);
+                foreach ($labels as $label) {
+                    $this->assertStringContainsString($label, $xml);
+                }
+                foreach ($values as $value) {
+                    if (is_string($value)) {
+                        foreach (explode("\n", $value) as $line) {
+                            $this->assertStringContainsString($line, $xml);
+                        }
+                    }
+                }
+                if ($type === Ib39FeaDocumentType::Justification) {
+                    $this->assertStringNotContainsString('Form 25', $xml);
+                    $this->assertSame(2, substr_count($xml, '<v:imagedata '));
+                    $this->assertStringNotContainsString('ib39/fea/test/', $xml);
+                }
+            } finally {
+                $zip->close();
+                fclose($temp);
+            }
         }
     }
 

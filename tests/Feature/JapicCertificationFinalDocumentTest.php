@@ -148,7 +148,8 @@ class JapicCertificationFinalDocumentTest extends TestCase
         [$stale, $staleUser] = $this->context(JapicCertificationStatus::Pending);
         $stalePayload = $this->payload($stale);
         $stale->forceFill(['lock_version' => 1])->save();
-        $this->actingAs($staleUser)->post(route('japic.certifications.final-document.upload', $stale), $stalePayload)->assertConflict();
+        $this->actingAs($staleUser)->post(route('japic.certifications.final-document.upload', $stale), $stalePayload, ['Accept' => 'application/json'])
+            ->assertConflict();
 
         [$duplicate, $duplicateUser] = $this->context(JapicCertificationStatus::Pending);
         $duplicate->documentVersions()->forceCreate([
@@ -194,8 +195,27 @@ class JapicCertificationFinalDocumentTest extends TestCase
 
         $processing->forceFill(['status' => JapicCertificationStatus::Pending])->save();
         $this->actingAs($japic)->post(route('japic.certifications.final-document.upload', $processing), $this->payload($processing))
-            ->assertConflict();
+            ->assertRedirect(route('japic.certifications.workspace', $processing))->assertSessionHasErrors('document');
         $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_browser_upload_after_a_newer_change_returns_to_the_current_workspace_and_can_be_retried(): void
+    {
+        [$processing, $japic] = $this->context(JapicCertificationStatus::Drafting);
+        $upload = route('japic.certifications.final-document.upload', $processing);
+        $workspace = route('japic.certifications.workspace', $processing);
+        $stalePayload = $this->payload($processing);
+        $processing->increment('lock_version');
+
+        $this->actingAs($japic)->post($upload, $stalePayload)
+            ->assertRedirect($workspace)->assertSessionHasErrors('document');
+        $this->assertNull($processing->fresh()->current_final_version_id);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+
+        $this->get($workspace)->assertOk()->assertSee('Review the latest certification')
+            ->assertSee('name="lock_version" value="2"', false);
+        $this->post($upload, $this->payload($processing->fresh()))->assertRedirect($workspace)->assertSessionHasNoErrors();
+        $this->assertSame(JapicCertificationStatus::Completed, $processing->fresh()->status);
     }
 
     public function test_private_preview_download_and_parent_substitution_are_protected(): void
@@ -311,7 +331,7 @@ class JapicCertificationFinalDocumentTest extends TestCase
             ->assertSee('No certification photograph is available.')
             ->assertSee('Comments &amp; Remarks', false)
             ->assertSee('Document History')
-            ->assertSeeInOrder(['Draft Created', 'Draft Updated', 'Final File Uploaded'])
+            ->assertSeeInOrder(['Final File Uploaded', 'Draft Updated', 'Draft Created'])
             ->assertSee('Revision 2')
             ->assertSee('final-signed.pdf')
             ->assertSee('Version 1')
@@ -323,11 +343,10 @@ class JapicCertificationFinalDocumentTest extends TestCase
             ->assertDontSee('id="certification-photo"', false)
             ->assertDontSee('name="document"', false);
 
-        $this->actingAs($japic)->get(route('japic.certifications.preview', $completed))
+        $this->actingAs($japic)->get(route('japic.certifications.print', $completed))
             ->assertOk()
             ->assertSee('Final Place')
-            ->assertSee('>Print</button>', false)
-            ->assertSee('>Download</a>', false);
+            ->assertSee('window.print()', false);
 
         $this->actingAs($japic)->put(route('japic.certifications.draft.update', $completed), [])->assertForbidden();
         $this->actingAs($japic)->post(route('japic.certifications.final-document.upload', $completed), [])->assertForbidden();

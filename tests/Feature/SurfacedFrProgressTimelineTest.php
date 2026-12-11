@@ -6,6 +6,7 @@ use App\Enums\Ib39CdrDocumentSource;
 use App\Enums\Ib39CdrStatus;
 use App\Enums\Ib39FeaComplianceStatus;
 use App\Enums\Ib39FeaDocumentStatus;
+use App\Enums\Ib39FeaOverallStatus;
 use App\Enums\Ib39FrCategory;
 use App\Enums\JapicCertificationStatus;
 use App\Enums\PswdoEnrollmentDocumentType;
@@ -123,28 +124,87 @@ class SurfacedFrProgressTimelineTest extends TestCase
     {
         [$record, $ib39] = $this->record(true);
         $japic = User::factory()->role('japic')->create();
+        $pswdo = User::factory()->role('pswdo')->create();
         $cdrFinal = $this->completeCdr($record, $ib39);
         $processing = $this->createJapic($record, $cdrFinal, $japic);
         $this->completeJapic($processing, $japic);
         $enrollment = PswdoEnrollment::query()->forceCreate(['ib39_surfaced_former_rebel_id' => $record->id]);
-        $this->addPswdoDocuments($enrollment, $japic, PswdoEnrollmentDocumentType::cases());
+        $this->addPswdoDocuments($enrollment, $pswdo, PswdoEnrollmentDocumentType::cases());
+
+        $profiles = [
+            [$ib39, route('ib39.fr-profiles.show', $record)],
+            [$japic, route('japic.certifications.show', $processing)],
+            [$pswdo, route('pswdo.enrollments.show', $enrollment)],
+        ];
+        $assistancePages = [
+            [$ib39, route('ib39.fr-profiles.records.assistance', $record), route('ib39.fr-profiles.records.fea', $record)],
+            [$japic, route('japic.certifications.records.assistance', $processing), route('japic.certifications.records.fea', $processing)],
+            [$pswdo, route('pswdo.enrollments.records.assistance', $enrollment), route('pswdo.enrollments.records.fea', $enrollment)],
+        ];
 
         $this->assertPhase($record, 'fea', 'pending', 'Pending', true);
         $this->assertPhase($record, 'reintegration', 'locked', 'Locked');
 
-        $document = $record->feaProcessing()->firstOrFail()->documents()->firstOrFail();
+        $fea = $record->feaProcessing()->firstOrFail();
+        $document = $fea->documents()->firstOrFail();
         $document->update(['status' => Ib39FeaDocumentStatus::Processing]);
         $this->assertPhase($record, 'fea', 'ongoing', 'Ongoing', true);
 
         $document->update(['compliance_status' => Ib39FeaComplianceStatus::ReturnedForCompliance]);
         $this->assertPhase($record, 'fea', 'ongoing', 'For Compliance', true);
 
-        $record->feaProcessing()->firstOrFail()->documents()->update([
+        $listUrl = route('ib39.fr-profiles.index', ['search' => $record->reference_number]);
+        $this->actingAs($ib39)->get($listUrl)->assertOk()
+            ->assertSee('badge-new">JAPIC Certified</span>', false)
+            ->assertDontSee('FEA Completed');
+
+        foreach ($profiles as [$user, $url]) {
+            $this->actingAs($user)->get($url)->assertOk()
+                ->assertSee('badge-pill-case">JAPIC Certified</span>', false)
+                ->assertDontSee('FEA Completed');
+        }
+        foreach ($assistancePages as [$user, $url]) {
+            $this->actingAs($user)->get($url)->assertOk()
+                ->assertSee('No documents available')
+                ->assertDontSee('FEA Processing Completed');
+        }
+
+        $fea->documents()->update([
             'status' => Ib39FeaDocumentStatus::Completed,
             'compliance_status' => Ib39FeaComplianceStatus::None,
+            'completed_at' => '2026-09-14 09:00:00',
         ]);
         $this->assertPhase($record, 'fea', 'completed', 'Completed');
         $this->assertPhase($record, 'reintegration', 'not-started', 'Not Started', true);
+        $this->actingAs($ib39)->get($listUrl)->assertOk()
+            ->assertSee('badge-new">FEA Completed</span>', false)
+            ->assertDontSee('JAPIC Certified');
+
+        foreach ($profiles as [$user, $url]) {
+            $this->actingAs($user)->get($url)->assertOk()
+                ->assertSee('badge-pill-case">FEA Completed</span>', false)
+                ->assertSee('FEA Completion Recorded')
+                ->assertDontSee('JAPIC Certified');
+        }
+        foreach ($assistancePages as [$user, $url, $feaRecordsUrl]) {
+            $this->actingAs($user)->get($url)->assertOk()
+                ->assertSee('FEA Processing Completed')
+                ->assertSee('September 14, 2026')
+                ->assertSee('href="'.$feaRecordsUrl.'"', false)
+                ->assertDontSee('No documents available');
+        }
+
+        $this->travelTo(now()->setDate(2026, 9, 15));
+        $fea->histories()->create([
+            'event' => 'overall_status_changed',
+            'user_id' => $ib39->id,
+            'from_status' => Ib39FeaOverallStatus::Processing,
+            'to_status' => Ib39FeaOverallStatus::Completed,
+        ]);
+        $this->travelBack();
+        $this->actingAs($ib39)->get($assistancePages[0][1])->assertOk()
+            ->assertSee('September 15, 2026')
+            ->assertDontSee('September 14, 2026');
     }
 
     public function test_cancellation_and_unavailable_workflows_are_never_presented_as_completed(): void

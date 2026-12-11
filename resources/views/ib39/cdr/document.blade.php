@@ -218,22 +218,44 @@
 }
 
 /* Official Header */
+.cdr-print-header, .cdr-print-footer {
+    display: none;
+}
+.official-header, .official-footer {
+    flex-shrink: 0;
+    page-break-inside: avoid;
+    break-inside: avoid;
+}
+.cdr-furniture {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+.cdr-furniture td {
+    padding: 0;
+    vertical-align: middle;
+}
+.cdr-logo {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    object-fit: contain;
+    vertical-align: middle;
+}
 .official-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     border-bottom: 1.5px solid #000;
     padding-bottom: 4px;
     margin-bottom: 10px;
 }
-.header-logo-left img {
-    width: 42px;
-    height: 42px;
-    object-fit: contain;
+.header-logo-left, .header-logo-right {
+    width: 40pt;
+    height: 36pt;
 }
-.header-center {
+.header-logo-left img { max-width: 29pt; max-height: 36pt; }
+.header-logo-right img { max-width: 36pt; max-height: 36pt; }
+.header-logo-right, .footer-right { text-align: right; }
+.header-center, .footer-center {
     text-align: center;
-    flex: 1;
 }
 .confidential-badge {
     display: block;
@@ -253,52 +275,18 @@
     font-style: italic;
     letter-spacing: .02em;
 }
-.header-logo-right .agila-round-mark {
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-.header-logo-right img {
-    width: 42px;
-    height: 42px;
-    object-fit: contain;
-}
-
 /* Official Footer */
 .official-footer {
     border-top: 1.5px solid #000;
     padding-top: 4px;
     margin-top: 12px;
 }
-.footer-grid {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+.footer-left, .footer-right {
+    width: 116pt;
+    height: 44pt;
 }
-.footer-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 6pt;
-    color: #595959;
-    font-weight: bold;
-    line-height: 1.1;
-}
-.pgs-mark, .igg-mark, .iso-mark {
-    border-right: 1px solid #d1d5db;
-    padding-right: 6px;
-}
-.iso-circle span {
-    border: 1px solid #595959;
-    border-radius: 50%;
-    padding: 1px 3px;
-}
-.footer-center {
-    text-align: center;
-}
+.footer-left img { max-width: 116pt; max-height: 44pt; }
+.footer-right img { max-width: 78pt; max-height: 44pt; }
 .confidential-badge-footer {
     display: block;
     font-family: Stencil, "Arial Black", Impact, sans-serif;
@@ -315,23 +303,6 @@
     font-style: italic;
     font-weight: bold;
 }
-.footer-right .atr-mark {
-    text-align: right;
-    line-height: 1.1;
-}
-.atr-text {
-    color: #548235;
-    font-size: 11pt;
-    font-weight: bold;
-    letter-spacing: -.02em;
-}
-.atr-hashtag {
-    display: block;
-    color: #548235;
-    font-size: 6pt;
-    font-weight: bold;
-}
-
 /* Unit Header */
 .unit-heading {
     text-align: center;
@@ -517,10 +488,12 @@ table.cdr-table td.cell-end {
     box-shadow: 0 2px 12px rgba(15, 23, 42, .10);
 }
 @else
+@unless($pdfMode ?? false)
 @media print {
+@endunless
     @page {
         size: A4 portrait;
-        margin: 0;
+        margin: 92pt 18mm 74pt;
     }
     .toolbar, .page-number-tag {
         display: none !important;
@@ -537,12 +510,13 @@ table.cdr-table td.cell-end {
         gap: 0 !important;
     }
     .word-page {
+        display: block !important;
         box-shadow: none !important;
         border: none !important;
         margin: 0 !important;
-        padding: 18mm 18mm 16mm 18mm !important;
+        padding: 0 !important;
         width: 100% !important;
-        min-height: 297mm !important;
+        min-height: 0 !important;
         page-break-after: always !important;
         break-after: page !important;
     }
@@ -550,31 +524,21 @@ table.cdr-table td.cell-end {
         page-break-after: auto !important;
         break-after: auto !important;
     }
+    .word-page > .official-header, .word-page > .official-footer {
+        display: none !important;
+    }
+    .cdr-print-header, .cdr-print-footer {
+        display: block !important;
+        position: fixed;
+        left: 0;
+        right: 0;
+        margin: 0;
+    }
+    .cdr-print-header { top: -80pt; }
+    .cdr-print-footer { bottom: -60pt; }
+@unless($pdfMode ?? false)
 }
-@endif
-@if($pdfMode ?? false)
-body {
-    background: transparent !important;
-    padding: 0 !important;
-}
-.toolbar, .page-number-tag {
-    display: none !important;
-}
-.word-doc-container {
-    display: block !important;
-    padding: 0 !important;
-}
-.word-page {
-    border: 0 !important;
-    box-shadow: none !important;
-    margin: 0 !important;
-    min-height: 297mm !important;
-    page-break-after: always;
-    width: 210mm !important;
-}
-.word-page:last-child {
-    page-break-after: auto;
-}
+@endunless
 @endif
     </style>
 </head>
@@ -602,6 +566,25 @@ body {
 @endunless
 
 @php
+$cdrLogos = [];
+foreach (['10thID.png', '39th.png', 'Footer1.png', 'atr.jpg'] as $logo) {
+    $assetPath = 'assets/39th/'.$logo;
+    $localPath = public_path($assetPath);
+    if (! is_readable($localPath)) {
+        continue;
+    }
+
+    if ($pdfMode ?? false) {
+        $bytes = file_get_contents($localPath);
+        if ($bytes !== false) {
+            $mime = $logo === 'atr.jpg' ? 'image/jpeg' : 'image/png';
+            $cdrLogos[$logo] = 'data:'.$mime.';base64,'.base64_encode($bytes);
+        }
+    } else {
+        $cdrLogos[$logo] = asset($assetPath);
+    }
+}
+
 $docPages = [
     1 => [
         'blocks' => [['section', 'cover'], ['section', 'personal']],
@@ -636,12 +619,18 @@ $docPages = [
 ];
 @endphp
 
+@unless($embedded ?? false)
+    @include('ib39.cdr.partials.official-header', ['printFurniture' => true])
+    @include('ib39.cdr.partials.official-footer', ['printFurniture' => true])
+@endunless
 @if($embedded ?? false)<div class="cdr-official-embed">@endif
 <div class="word-doc-container">
     @foreach($docPages as $pageNum => $pageData)
         <main class="word-page">
             <div class="page-number-tag">Page {{ $pageNum }} of {{ count($docPages) }}</div>
-            @include('ib39.cdr.partials.official-header')
+            @unless($pdfMode ?? false)
+                @include('ib39.cdr.partials.official-header')
+            @endunless
 
             <div class="page-content">
                 @foreach($pageData['blocks'] as [$kind, $key])
@@ -673,7 +662,7 @@ $docPages = [
                             </div>
 
                             <div class="cover-sub-row">
-                                <div>39IB/C</div>
+                                <div>{{ filled(data_get($content, 'cdr_reference')) ? data_get($content, 'cdr_reference') : '39IB/C' }}</div>
                                 <div>({{ data_get($content, 'report_date') ? \Carbon\Carbon::parse(data_get($content, 'report_date'))->format('d F Y') : now()->format('d F Y') }})</div>
                             </div>
                         </section>
@@ -681,11 +670,11 @@ $docPages = [
                         <section class="signatures">
                             <div class="signature-grid">
                                 <div class="signature-item">
-                                    <span class="signature-name">{{ data_get($content, 'debriefer_name') ?: '—' }}</span>
+                                    <span class="signature-name">{{ filled(data_get($content, 'debriefer_name')) ? data_get($content, 'debriefer_name') : '—' }}</span>
                                     <span class="signature-role">Debriefer</span>
                                 </div>
                                 <div class="signature-item">
-                                    <span class="signature-name">{{ data_get($content, 'approving_officer_name') ?: '—' }}</span>
+                                    <span class="signature-name">{{ filled(data_get($content, 'approving_officer_name')) ? data_get($content, 'approving_officer_name') : '—' }}</span>
                                     <span class="signature-role">Commanding Officer</span>
                                 </div>
                             </div>
@@ -700,11 +689,11 @@ $docPages = [
                                         @if($key === 'personal')
                                             <tr>
                                                 <td class="cell-label">Name:</td>
-                                                <td>{{ data_get($content, 'subject_name') ?: $cdr->surfacedFormerRebel->display_name }}</td>
+                                                <td>{{ filled(data_get($content, 'subject_name')) ? data_get($content, 'subject_name') : $cdr->surfacedFormerRebel->display_name }}</td>
                                             </tr>
                                             <tr>
                                                 <td class="cell-label">Alias:</td>
-                                                <td>{{ data_get($content, 'alias') ?: '—' }}</td>
+                                                <td>{{ filled(data_get($content, 'alias')) ? data_get($content, 'alias') : '—' }}</td>
                                             </tr>
                                         @endif
                                         @foreach($section['fields'] as $fieldKey => $field)
@@ -723,11 +712,11 @@ $docPages = [
                                                     @if($field['type'] === 'yes_na_text' && data_get($content, $fieldKey) === 'na')
                                                         N/A
                                                     @elseif($field['type'] === 'yes_na_text')
-                                                        {{ data_get($content, $detail) ?: '—' }}
+                                                        {{ filled(data_get($content, $detail)) ? data_get($content, $detail) : '—' }}
                                                     @elseif($field['type'] === 'narrative')
                                                         <div class="formatted">{!! \App\Support\Ib39CdrNarrativeFormatter::render(data_get($content, $fieldKey)) !!}</div>
                                                     @else
-                                                        <span style="white-space:pre-wrap">{{ data_get($content, $fieldKey) ?: '—' }}</span>
+                                                        <span style="white-space:pre-wrap">{{ filled(data_get($content, $fieldKey)) ? data_get($content, $fieldKey) : '—' }}</span>
                                                     @endif
                                                 </td>
                                             </tr>
@@ -759,7 +748,7 @@ $docPages = [
                                         @forelse($rows as $row)
                                             <tr>
                                                 @foreach($section['columns'] as $column => $label)
-                                                    <td style="white-space:pre-wrap">{{ data_get($row, $column) ?: '—' }}</td>
+                                                    <td style="white-space:pre-wrap">{{ filled(data_get($row, $column)) ? data_get($row, $column) : '—' }}</td>
                                                 @endforeach
                                             </tr>
                                         @empty
@@ -780,7 +769,9 @@ $docPages = [
                 @endforeach
             </div>
 
-            @include('ib39.cdr.partials.official-footer')
+            @unless($pdfMode ?? false)
+                @include('ib39.cdr.partials.official-footer')
+            @endunless
         </main>
     @endforeach
 </div>

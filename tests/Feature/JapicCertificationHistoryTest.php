@@ -29,7 +29,7 @@ class JapicCertificationHistoryTest extends TestCase
 
         $this->actingAs($japic)->get(route('japic.certifications.history', [$processing, 'revision' => 2]))
             ->assertOk()->assertSee('Workflow History')->assertSee('Final Certification Versions')
-            ->assertSee('Revision 1')->assertSee('Revision 2')
+            ->assertSeeInOrder(['Revision 2', 'Revision 1'])
             ->assertSee('Old residence')->assertSee('New residence')
             ->assertSee('Previous value')->assertSee('New value')
             ->assertSee('Replacement JAPIC certification photograph')

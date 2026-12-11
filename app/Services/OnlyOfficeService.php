@@ -146,13 +146,14 @@ class OnlyOfficeService
     /**
      * Sign a short-lived token for generic scoped ONLYOFFICE draft file access.
      */
-    public function createScopedFileAccessToken(string $scope, int $entityId, string $documentKey, int $ttlSeconds = 3600): string
+    public function createScopedFileAccessToken(string $scope, int $entityId, string $documentKey, int $ttlSeconds = 3600, ?int $revisionId = null): string
     {
         return $this->signJwt([
             'sub' => 'onlyoffice-scoped-file',
             'scope' => $scope,
             'entity_id' => $entityId,
             'key' => $documentKey,
+            ...($revisionId === null ? [] : ['revision_id' => $revisionId]),
             'iat' => time(),
             'exp' => time() + $ttlSeconds,
         ]);
@@ -341,7 +342,7 @@ class OnlyOfficeService
      * Download the edited .docx from ONLYOFFICE Document Server while ensuring
      * the URL belongs to the configured ONLYOFFICE host (SSRF protection).
      */
-    public function fetchEditedDocument(string $downloadUrl): string
+    public function fetchEditedDocument(string $downloadUrl, bool $allowRedirects = true): string
     {
         $configured = parse_url($this->documentServerUrl());
         $target = parse_url($downloadUrl);
@@ -354,6 +355,7 @@ class OnlyOfficeService
         }
 
         $response = Http::timeout((int) config('onlyoffice.callback_timeout', 15))
+            ->withOptions(['allow_redirects' => $allowRedirects])
             ->get($downloadUrl);
 
         if (! $response->successful()) {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Ib39;
 
+use App\Enums\Ib39FeaOverallStatus;
 use App\Enums\Ib39FrCategory;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Ib39\IndexSurfacedFormerRebelRequest;
@@ -30,6 +31,7 @@ class SurfacedFormerRebelController extends Controller
                 'municipality',
                 'barangay',
                 'cdrProcessing.finalDocument',
+                'feaProcessing' => fn ($processing) => $processing->chaperone('surfacedFormerRebel')->with('documents'),
                 'japicCertificationProcessing.currentFinalVersion',
                 'cancellation:id,ib39_surfaced_former_rebel_id',
             ])
@@ -50,6 +52,12 @@ class SurfacedFormerRebelController extends Controller
 
         return view('ib39.fr-profiles.index', [
             'records' => $records,
+            'caseStatuses' => $records->getCollection()->mapWithKeys(fn (Ib39SurfacedFormerRebel $record) => [
+                $record->id => $record->profileCaseStatus(
+                    $record->cancellation === null
+                    && $record->feaProcessing?->overallStatus() === Ib39FeaOverallStatus::Completed
+                ),
+            ]),
             'categories' => Ib39FrCategory::cases(),
             'municipalities' => Municipality::query()->orderBy('name')->get(['id', 'name']),
             'filters' => $filters,
@@ -160,12 +168,14 @@ class SurfacedFormerRebelController extends Controller
         ]);
     }
 
-    public function assistance(Ib39SurfacedFormerRebel $ib39SurfacedFormerRebel): View
+    public function assistance(Ib39SurfacedFormerRebel $ib39SurfacedFormerRebel, SurfacedFrDocumentsRecordsService $documents): View
     {
         Gate::authorize('view', $ib39SurfacedFormerRebel);
 
         return view('japic.certifications.records.assistance', [
             'backUrl' => route('ib39.fr-profiles.show', $ib39SurfacedFormerRebel),
+            'feaCompletion' => $documents->feaAssistanceRecord($ib39SurfacedFormerRebel),
+            'feaRecordsUrl' => route('ib39.fr-profiles.records.fea', $ib39SurfacedFormerRebel),
         ]);
     }
 
@@ -194,7 +204,7 @@ class SurfacedFormerRebelController extends Controller
         );
 
         return redirect()
-            ->route('ib39.dashboard')
+            ->route('ib39.fr-profiles.index')
             ->with('success', "Surfaced FR {$record->reference_number} was recorded successfully.")
             ->with('surfaced_fr_modal', [
                 'id' => $record->id,

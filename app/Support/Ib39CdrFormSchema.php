@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
+
 class Ib39CdrFormSchema
 {
     public const VERSION = 2;
@@ -187,6 +190,81 @@ class Ib39CdrFormSchema
     public static function defaultContent(): array
     {
         return [];
+    }
+
+    public static function changeSummary(array $previous, array $current): array
+    {
+        $sections = self::sections();
+        $repeatables = self::repeatableSections();
+        $changes = [];
+        foreach (self::orderedBlocks() as [$kind, $key]) {
+            $section = $kind === 'section' ? $sections[$key] : $repeatables[$key];
+            $fields = $kind === 'section' ? $section['fields'] : [$key => ['label' => $section['label']]];
+            if (isset($section['status_key'])) {
+                $fields[$section['status_key']] = ['label' => $section['label']];
+            }
+            foreach ($fields as $fieldKey => $field) {
+                $isDate = ($field['type'] ?? null) === 'date';
+                $before = self::comparableValue($previous[$fieldKey] ?? null, $isDate);
+                $after = self::comparableValue($current[$fieldKey] ?? null, $isDate);
+                if ($before === $after) {
+                    continue;
+                }
+                $label = match ($fieldKey) {
+                    'significant_information' => $fields['significant_information_status']['label'],
+                    'white_area_information' => $fields['white_area_status']['label'],
+                    'projected_enemy_operations' => $fields['projected_enemy_status']['label'],
+                    default => $field['label'],
+                };
+                $action = $before === null ? 'Added' : ($after === null ? 'Cleared' : 'Updated');
+                $changes[$action][$section['label']][] = $label;
+            }
+        }
+
+        $summary = [];
+        foreach (['Added', 'Updated', 'Cleared'] as $action) {
+            $groups = $changes[$action] ?? [];
+            if ($groups === []) {
+                continue;
+            }
+            $singleFields = array_sum(array_map('count', $groups)) <= 2;
+            $labels = $singleFields ? array_values(array_unique(array_merge(...array_values($groups)))) : array_keys($groups);
+            $additional = max(0, count($labels) - 4);
+            $summary[] = $action.': '.implode(', ', array_slice($labels, 0, 4)).($additional ? " and {$additional} more" : '');
+        }
+
+        return $summary;
+    }
+
+    private static function comparableValue(mixed $value, bool $isDate = false): mixed
+    {
+        if (is_array($value)) {
+            $hasOnlyNumericKeys = count(array_filter(array_keys($value), 'is_int')) === count($value);
+            $value = array_filter(array_map(fn ($entry) => self::comparableValue($entry), $value), fn ($entry) => $entry !== null);
+            if ($hasOnlyNumericKeys) {
+                return $value === [] ? null : array_values($value);
+            }
+            ksort($value);
+
+            return $value === [] ? null : $value;
+        }
+        if (! is_string($value)) {
+            return $value;
+        }
+
+        $value = trim(str_replace(["\r\n", "\r"], "\n", $value));
+        if ($value === '') {
+            return null;
+        }
+        if ($isDate) {
+            try {
+                return CarbonImmutable::parse($value)->toDateString();
+            } catch (InvalidFormatException) {
+                // Historic values may have been entered as text.
+            }
+        }
+
+        return $value;
     }
 
     private static function f(string $label, string $type = 'text', int $max = 10000, array $options = []): array

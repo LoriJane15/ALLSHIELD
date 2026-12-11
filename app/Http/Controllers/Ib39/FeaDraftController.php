@@ -3,13 +3,16 @@
 namespace App\Http\Controllers\Ib39;
 
 use App\Enums\Ib39FeaDocumentStatus;
+use App\Enums\Ib39FeaDocumentType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Ib39\SaveFeaDraftRequest;
 use App\Models\Ib39FeaDocument;
 use App\Models\Ib39FeaDocumentVersion;
 use App\Models\Ib39FeaProcessing;
+use App\Services\Ib39FeaDocxService;
 use App\Services\Ib39FeaDocumentWorkflowService;
 use App\Services\Ib39FeaDraftSchema;
+use App\Services\Ib39TirDocxService;
 use App\Services\OnlyOfficeDraftService;
 use App\Support\OfficialDocumentPdf;
 use Illuminate\Http\RedirectResponse;
@@ -58,7 +61,7 @@ class FeaDraftController extends Controller
             ->with('status', 'Draft revision '.$saved->draft_revision.' saved securely.');
     }
 
-    public function preview(Ib39FeaProcessing $fea, Ib39FeaDocument $document, OnlyOfficeDraftService $onlyOfficeDrafts): Response|RedirectResponse
+    public function preview(Ib39FeaProcessing $fea, Ib39FeaDocument $document, OnlyOfficeDraftService $onlyOfficeDrafts, Ib39TirDocxService $tirDocx, Ib39FeaDocxService $feaDocx): Response|RedirectResponse
     {
         Gate::authorize('viewUploads', [$document, $fea]);
         if (! request()->user()->hasRole('39th_ib') && $document->status !== Ib39FeaDocumentStatus::Completed) {
@@ -75,10 +78,16 @@ class FeaDraftController extends Controller
             Gate::authorize('viewDraft', [$document, $fea]);
             $data = $this->documentViewData($fea, $document);
             if ($data['draft'] !== null) {
+                $isTir = $document->document_type === Ib39FeaDocumentType::Tir;
                 $sourceHash = hash('sha256', json_encode([
                     'revision' => $document->draft_revision,
                     'surrendered_photo' => $data['surrenderedPhoto']?->id,
                     'comparison_photo' => $data['comparisonPhoto']?->id,
+                    'layout' => match ($document->document_type) {
+                        Ib39FeaDocumentType::Tir => Ib39TirDocxService::LAYOUT_VERSION,
+                        Ib39FeaDocumentType::Justification => Ib39FeaDocxService::JUSTIFICATION_LAYOUT_VERSION,
+                        default => Ib39FeaDocxService::LAYOUT_VERSION,
+                    },
                 ]) ?: 'fea-'.$document->id);
 
                 $editorResponse = $onlyOfficeDrafts->tryRenderEditorResponse(
@@ -87,13 +96,7 @@ class FeaDraftController extends Controller
                     documentTitle: $document->document_type->label().' Draft',
                     filename: Str::slug($fea->surfacedFormerRebel->reference_number, '_').'_'.Str::slug($document->document_type->label(), '_').'.docx',
                     sourceHash: $sourceHash,
-                    htmlProvider: function () use ($data): string {
-                        $data['pdfMode'] = true;
-                        $data['surrenderedPhotoSource'] = $this->photoSource($data['surrenderedPhoto']);
-                        $data['comparisonPhotoSource'] = $this->photoSource($data['comparisonPhoto']);
-
-                        return view('ib39.fea.preview', $data)->render();
-                    },
+                    htmlProvider: null,
                     user: request()->user(),
                     canEdit: Gate::allows('editDraft', [$document, $fea]),
                     backUrl: route('ib39.fea.show', ['fea' => $fea, 'document' => $document->id]),
@@ -102,6 +105,14 @@ class FeaDraftController extends Controller
                         ? route('ib39.fea.documents.draft.download', [$fea, $document])
                         : null,
                     previewUrl: route('ib39.fea.documents.draft.preview', [$fea, $document]),
+                    docxProvider: $isTir
+                        ? fn (): string => $tirDocx->buildDocxBinary($data['draft'])
+                        : fn (): string => $feaDocx->buildDocxBinary(
+                            $document->document_type,
+                            $data['draft'],
+                            $this->photoBytes($data['surrenderedPhoto']),
+                            $this->photoBytes($data['comparisonPhoto']),
+                        ),
                 );
                 if ($editorResponse !== null) {
                     return $editorResponse;
@@ -169,6 +180,13 @@ class FeaDraftController extends Controller
 
     private function photoSource(?Ib39FeaDocumentVersion $version): ?string
     {
+        $bytes = $this->photoBytes($version);
+
+        return $bytes === null ? null : 'data:'.$version->mime_type.';base64,'.base64_encode($bytes);
+    }
+
+    private function photoBytes(?Ib39FeaDocumentVersion $version): ?string
+    {
         if ($version === null) {
             return null;
         }
@@ -177,6 +195,6 @@ class FeaDraftController extends Controller
         $disk = Storage::disk('local');
         abort_unless($disk->exists($version->storage_path), 404, 'The saved photograph is unavailable.');
 
-        return 'data:'.$version->mime_type.';base64,'.base64_encode($disk->get($version->storage_path));
+        return $disk->get($version->storage_path);
     }
 }

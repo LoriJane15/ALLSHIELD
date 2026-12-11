@@ -59,14 +59,16 @@
             </span>
         </div>
         <div class="topbar-right">
-            @if($canEdit)
+            @if($canEdit && filled($regenerateDocxUrl))
                 <form method="POST" action="{{ $regenerateDocxUrl }}" style="display:inline"
                       onsubmit="return confirm('Regenerate the Word draft from the structured form fields? Any manual edits made in ONLYOFFICE will be overwritten.');">
                     @csrf
                     <button type="submit" class="btn">Regenerate from Form</button>
                 </form>
             @endif
-            <a class="btn" href="{{ $downloadDocxUrl }}">Download .docx</a>
+            @if(! empty($downloadDocxUrl))
+                <a class="btn" href="{{ $downloadDocxUrl }}">Download .docx</a>
+            @endif
             @if(! empty($downloadUrl))
                 <a class="btn btn-primary" href="{{ $downloadUrl }}">Download PDF</a>
             @endif
@@ -96,6 +98,9 @@
         @else
             <div id="onlyoffice-editor"></div>
             <div id="onlyoffice-error" class="fallback-error">
+                @if(($cdrPreview ?? false) || ($japicPreview ?? false))
+                    <p role="status">OnlyOffice is temporarily unavailable. Your saved draft is unchanged. Please try Preview Draft again.</p>
+                @else
                 <h2>Unable to connect to ONLYOFFICE Docs</h2>
                 <p>
                     Could not load the ONLYOFFICE editor script from <code>{{ $documentServerUrl }}</code>.
@@ -103,6 +108,7 @@
                 </p>
                 <p><code>docker compose -f docker-compose.onlyoffice.yml up -d</code></p>
                 <p>You can still download the generated Word document using <strong>Download .docx</strong> above.</p>
+                @endif
             </div>
         @endif
     </main>

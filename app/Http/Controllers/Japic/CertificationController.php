@@ -45,7 +45,7 @@ class CertificationController extends Controller
             ->when(array_key_exists('cancelled', $filters), fn ($query) => $filters['cancelled']
                 ? $query->whereHas('surfacedFormerRebel.cancellation')
                 : $query->whereDoesntHave('surfacedFormerRebel.cancellation'))
-            ->orderBy('due_at')->orderBy('id')->paginate(15)->appends($filters);
+            ->latest('received_at')->orderByDesc('id')->paginate(15)->appends($filters);
         $records->getCollection()->each(function (JapicCertificationProcessing $processing): void {
             $processing->surfacedFormerRebel->setRelation('japicCertificationProcessing', $processing);
         });
@@ -148,7 +148,7 @@ class CertificationController extends Controller
             'processing' => $japicCertificationProcessing,
             'backUrl' => $backUrl,
             'backLabel' => $backLabel,
-            'workspaceEvents' => ProcessingWorkspaceHistory::japic($japicCertificationProcessing),
+            'workspaceEvents' => ProcessingWorkspaceHistory::japic($japicCertificationProcessing, $responsibleProcessor),
             'responsibleProcessor' => $responsibleProcessor,
             'draftReadOnly' => $draftReadOnly,
             'canEditDraft' => $canEditDraft,
@@ -212,12 +212,14 @@ class CertificationController extends Controller
         ]);
     }
 
-    public function assistance(JapicCertificationProcessing $japicCertificationProcessing): View
+    public function assistance(JapicCertificationProcessing $japicCertificationProcessing, SurfacedFrDocumentsRecordsService $documents): View
     {
         Gate::authorize('view', $japicCertificationProcessing);
 
         return view('japic.certifications.records.assistance', [
             'backUrl' => route('japic.certifications.show', $japicCertificationProcessing),
+            'feaCompletion' => $documents->feaAssistanceRecord($japicCertificationProcessing->surfacedFormerRebel),
+            'feaRecordsUrl' => route('japic.certifications.records.fea', $japicCertificationProcessing),
         ]);
     }
 

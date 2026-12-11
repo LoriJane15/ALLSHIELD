@@ -30,7 +30,7 @@ class CertificationDraftController extends Controller
 
         return view('japic.certifications.edit', [
             'processing' => $japicCertificationProcessing,
-            'workspaceEvents' => ProcessingWorkspaceHistory::japic($japicCertificationProcessing),
+            'workspaceEvents' => ProcessingWorkspaceHistory::japic($japicCertificationProcessing, canDownloadHistory: true),
             'payload' => $payload,
             'wording' => $schema->wording($payload),
             'affiliationPeriod' => data_get($payload, 'source_snapshot.affiliation_period'),

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Ib39;
 
+use App\Enums\Ib39FeaDocumentType;
 use App\Services\Ib39FeaDraftSchema;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -61,6 +62,11 @@ class SaveFeaDraftRequest extends FormRequest
 
     public function draftData(): array
     {
-        return $this->validated('draft');
+        $draft = $this->validated('draft');
+        if ($this->route('document')->document_type === Ib39FeaDocumentType::Tir) {
+            $draft['parts'] = array_values(array_filter($draft['parts'], fn (array $row): bool => array_filter($row, 'filled') !== []));
+        }
+
+        return $draft;
     }
 }

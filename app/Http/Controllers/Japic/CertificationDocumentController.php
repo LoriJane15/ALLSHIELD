@@ -9,13 +9,18 @@ use App\Models\JapicCertificationDocumentVersion;
 use App\Models\JapicCertificationProcessing;
 use App\Services\JapicCertificationDocumentService;
 use App\Services\OnlyOfficeDraftService;
+use App\Services\OnlyOfficeService;
 use App\Support\OfficialDocumentPdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Throwable;
 
 class CertificationDocumentController extends Controller
 {
@@ -24,17 +29,26 @@ class CertificationDocumentController extends Controller
         JapicCertificationProcessing $japicCertificationProcessing,
         JapicCertificationDocumentService $documents,
     ): RedirectResponse {
-        $documents->uploadFinal(
-            $japicCertificationProcessing,
-            $request->file('document'),
-            (int) $request->validated('revision'),
-            (int) $request->validated('lock_version'),
-            (bool) $request->validated('all_signatories_confirmed'),
-            (bool) $request->validated('correct_final_confirmed'),
-            $request->user(),
-            $request->ip(),
-            $request->userAgent(),
-        );
+        try {
+            $documents->uploadFinal(
+                $japicCertificationProcessing,
+                $request->file('document'),
+                (int) $request->validated('revision'),
+                (int) $request->validated('lock_version'),
+                (bool) $request->validated('all_signatories_confirmed'),
+                (bool) $request->validated('correct_final_confirmed'),
+                $request->user(),
+                $request->ip(),
+                $request->userAgent(),
+            );
+        } catch (ConflictHttpException $exception) {
+            if ($request->expectsJson()) {
+                throw $exception;
+            }
+
+            return redirect()->route('japic.certifications.workspace', $japicCertificationProcessing)
+                ->withErrors(['document' => 'The certification changed before the upload could finish. Review the latest certification, then select and confirm the signed PDF again.']);
+        }
 
         return redirect()->route('japic.certifications.workspace', $japicCertificationProcessing)
             ->with('status', 'The final signed certification was stored securely and the certification is complete.');
@@ -103,6 +117,7 @@ class CertificationDocumentController extends Controller
         JapicCertificationDocumentService $documents,
         OfficialDocumentPdf $pdf,
         OnlyOfficeDraftService $onlyOfficeDrafts,
+        OnlyOfficeService $onlyOffice,
     ): Response|RedirectResponse {
         Gate::authorize('viewDocument', $japicCertificationProcessing);
         if (! Gate::allows('view', $japicCertificationProcessing)
@@ -117,14 +132,15 @@ class CertificationDocumentController extends Controller
         }
         Gate::authorize('previewDraft', $japicCertificationProcessing);
 
-        $data = $documents->data($japicCertificationProcessing);
         if ($request->boolean('download')) {
+            $data = $documents->data($japicCertificationProcessing);
             $filename = Str::slug($japicCertificationProcessing->surfacedFormerRebel->reference_number, '_').'_JAPIC_Certification_Draft.pdf';
 
             return response($pdf->render(view('japic.certifications.document', [
                 ...$data,
                 'printMode' => false,
                 'embedded' => true,
+                'pdfMode' => true,
             ])->render()), 200, [
                 'Content-Type' => 'application/pdf',
                 'Content-Disposition' => 'attachment; filename="'.$filename.'"',
@@ -133,32 +149,29 @@ class CertificationDocumentController extends Controller
             ]);
         }
 
-        if (! $request->boolean('embedded')) {
-            $sourceHash = hash('sha256', json_encode($data['draft'] ?? []) ?: 'japic-'.$japicCertificationProcessing->id);
-            $editorResponse = $onlyOfficeDrafts->tryRenderEditorResponse(
-                scope: 'japic-certification',
-                entityId: $japicCertificationProcessing->id,
-                documentTitle: 'JAPIC Certification Draft — '.$japicCertificationProcessing->surfacedFormerRebel->reference_number,
-                filename: Str::slug($japicCertificationProcessing->surfacedFormerRebel->reference_number, '_').'_JAPIC_Certification_Draft.docx',
-                sourceHash: $sourceHash,
-                htmlProvider: fn (): string => view('japic.certifications.document', [
-                    ...$data,
-                    'printMode' => false,
-                    'embedded' => true,
-                ])->render(),
-                user: $request->user(),
-                canEdit: Gate::allows('editDraft', $japicCertificationProcessing),
-                backUrl: route('japic.certifications.workspace', $japicCertificationProcessing),
-                backLabel: 'Back to JAPIC Workspace',
-                downloadPdfUrl: route('japic.certifications.preview', [$japicCertificationProcessing, 'download' => 1]),
-                previewUrl: route('japic.certifications.preview', $japicCertificationProcessing),
-            );
-            if ($editorResponse !== null) {
-                return $editorResponse;
+        if (! Gate::allows('view', $japicCertificationProcessing)
+            || ($japicCertificationProcessing->status === JapicCertificationStatus::Cancelled && $request->boolean('embedded'))) {
+            return $this->render($documents->data($japicCertificationProcessing), false, $request->boolean('embedded'));
+        }
+        abort_if($request->boolean('embedded'), 404);
+
+        try {
+            if ($onlyOffice->isEnabled()) {
+                $health = Http::connectTimeout(2)->timeout(4)->withoutRedirecting()->get($onlyOffice->documentServerUrl().'/healthcheck');
+                if ($health->successful() && trim($health->body()) === 'true') {
+                    $processing = $japicCertificationProcessing->refresh();
+                    Gate::authorize('previewDraft', $processing);
+                    [$processing, $version] = $documents->prepareWordDraft($processing, $request->user());
+
+                    return $onlyOfficeDrafts->renderJapicEditor($processing, $version, $documents->wordKey($processing, $version), $request->user());
+                }
             }
+        } catch (Throwable $exception) {
+            Log::warning('JAPIC Word preview unavailable.', ['processing_id' => $japicCertificationProcessing->id, 'exception' => $exception::class]);
         }
 
-        return $this->render($data, false, $request->boolean('embedded'));
+        return redirect()->route('japic.certifications.workspace', $japicCertificationProcessing)
+            ->with('japic_preview_notice', 'The OnlyOffice preview could not be opened. Your saved certification draft is unchanged.');
     }
 
     public function print(JapicCertificationProcessing $japicCertificationProcessing, JapicCertificationDocumentService $documents): Response

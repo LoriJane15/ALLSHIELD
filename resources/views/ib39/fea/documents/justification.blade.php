@@ -1,5 +1,4 @@
 <article class="sheet" data-form="justification">
-    <div class="form-number">Form 25</div>
     <h1 class="official-title">JUSTIFICATION ON THE TIR AND CVC/CVIF</h1>
     <div class="line-grid"><strong>Name of FR/FVE:</strong><span class="line-value">{{ $draft['fr_name'] ?? '' }}</span></div>
     <div class="section-label">Overview of Firearms, Explosives, and Ammunition (FEAs)<br>(FEA&nbsp;&nbsp;&nbsp;&nbsp;)</div>

@@ -16,7 +16,10 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class JapicCertificationDraftService
 {
-    public function __construct(private readonly JapicCertificationDraftSchema $schema) {}
+    public function __construct(
+        private readonly JapicCertificationDraftSchema $schema,
+        private readonly JapicCertificationRevisionHistoryService $revisionHistory,
+    ) {}
 
     public function save(JapicCertificationProcessing $processing, array $manual, string $controlNumber, int $expectedRevision, int $expectedLockVersion, ?string $delayReason, User $actor): JapicCertificationDraft
     {
@@ -101,6 +104,8 @@ class JapicCertificationDraftService
     ): JapicCertificationDraft {
         $revision = ($draft?->revision ?? 0) + 1;
         $now = now();
+        $previous = $draft ? $this->schema->forReading($draft->payload, $processing->control_number) : null;
+        $changed = $this->revisionHistory->changedLabels($previous, $payload);
         $draft ??= new JapicCertificationDraft;
         $draft->forceFill([
             'processing_id' => $processing->id,
@@ -135,6 +140,7 @@ class JapicCertificationDraftService
                 'revision' => $revision,
                 'schema_version' => JapicCertificationDraftSchema::VERSION,
                 'payload_fingerprint' => $this->schema->fingerprint($payload),
+                'changed_fields' => $changed,
             ],
             'occurred_at' => $now,
         ]);

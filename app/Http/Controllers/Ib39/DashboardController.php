@@ -7,169 +7,205 @@ use App\Enums\Ib39FeaOverallStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Ib39SurfacedFormerRebel;
 use App\Models\MapBarangay;
+use App\Models\PswdoEnrollment;
+use App\Services\PswdoEligibilityService;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(PswdoEligibilityService $eligibility): View
     {
-        $classifications = MapBarangay::legend();
+        $firstMonth = Carbon::now()->startOfMonth()->subMonths(11)->toImmutable();
+        $months = collect(range(0, 11))->map(fn (int $offset) => $firstMonth->addMonths($offset));
+        $monthlyCounts = $months->mapWithKeys(fn (CarbonInterface $month) => [$month->format('Y-m') => 0])->all();
 
-        $areas = MapBarangay::query()
-            ->with(['barangayRecord.municipality', 'latestColorHistory'])
-            ->whereNotNull('status')
-            ->whereHas('colorHistories')
-            ->get();
-
-        $statusCounts = $areas->countBy(fn (MapBarangay $area) => $area->latestColorHistory?->status)
-            ->filter(fn (int $count, ?string $status) => $status !== null && $status !== '');
-
-        $highestClassification = $classifications[0]['status'] ?? 'Konsolidado';
-
-        $activeFrs = Ib39SurfacedFormerRebel::query()
+        $cases = Ib39SurfacedFormerRebel::query()
             ->whereDoesntHave('cancellation')
             ->with([
-                'cdrProcessing.finalDocument',
-                'japicCertificationProcessing.currentFinalVersion',
-                'pswdoEnrollment.documents',
-                'feaProcessing.documents',
-                'cancellation:id,ib39_surfaced_former_rebel_id',
+                'cdrProcessing:id,ib39_surfaced_former_rebel_id,status,created_at',
+                'feaProcessing:id,ib39_surfaced_former_rebel_id,created_at,updated_at',
+                'feaProcessing.documents:id,fea_processing_id,is_required,status,compliance_status',
             ])
-            ->get();
+            ->get(['id', 'reference_number', 'possessed_firearms', 'created_at']);
 
-        $cdrPendingCount = 0;
-        $japicStageCount = 0;
-        $pswdoStageCount = 0;
-        $pswdoCompletedCount = 0;
-        $activeFeaCount = 0;
+        $cdrCounts = $this->emptyStatusCounts(Ib39CdrStatus::cases());
+        $feaCounts = $this->emptyStatusCounts([
+            Ib39FeaOverallStatus::Pending,
+            Ib39FeaOverallStatus::ReadyForProcessing,
+            Ib39FeaOverallStatus::Processing,
+            Ib39FeaOverallStatus::ForCompliance,
+            Ib39FeaOverallStatus::Completed,
+            Ib39FeaOverallStatus::NotApplicable,
+        ]);
+        $readyFeaCases = $this->readyFeaCases($eligibility);
+        $activeFea = 0;
+        $attention = collect();
 
-        $attentionItems = collect();
-
-        foreach ($activeFrs as $fr) {
-            $cdrCompleted = $fr->hasCompletedCdrWithCurrentFinalDocument();
-            $japicCompleted = $cdrCompleted && $fr->hasCompletedJapicCertificationWithCurrentFinalDocument();
-            $pswdoCompleted = $japicCompleted && ($fr->pswdoEnrollment?->isCompleted() ?? false);
-
-            if (! $cdrCompleted) {
-                $cdrPendingCount++;
-                $cdrStatus = $fr->cdrProcessing?->status?->value ?? Ib39CdrStatus::Pending->value;
-                $date = $fr->surfaced_at ?? $fr->created_at;
-                $attentionItems->push([
-                    'type' => 'CDR',
-                    'reference' => $fr->reference_number,
-                    'concern' => $cdrStatus,
-                    'date' => $date?->format('M d, Y') ?? '—',
-                    'sort_at' => $date?->timestamp ?? PHP_INT_MAX,
-                    'url' => $fr->cdrProcessing
-                        ? route('ib39.cdr.show', $fr->cdrProcessing)
-                        : route('ib39.fr-profiles.show', $fr),
-                ]);
-            } elseif (! $japicCompleted) {
-                $japicStageCount++;
-            } elseif (! $pswdoCompleted) {
-                $pswdoStageCount++;
-            } else {
-                $pswdoCompletedCount++;
+        foreach ($cases as $case) {
+            $month = $case->created_at?->format('Y-m');
+            if ($month !== null && isset($monthlyCounts[$month])) {
+                $monthlyCounts[$month]++;
             }
 
-            if ($fr->possessed_firearms && $fr->feaProcessing) {
-                $fr->feaProcessing->setRelation('surfacedFormerRebel', $fr);
-                $feaStatus = $fr->feaProcessing->overallStatus();
-
-                if (! in_array($feaStatus, [Ib39FeaOverallStatus::Completed, Ib39FeaOverallStatus::NotApplicable], true)) {
-                    $activeFeaCount++;
-
-                    if ($feaStatus === Ib39FeaOverallStatus::ForCompliance) {
-                        $feaDate = $fr->feaProcessing->updated_at ?? $fr->feaProcessing->created_at;
-                        $attentionItems->push([
-                            'type' => 'FEA',
-                            'reference' => $fr->reference_number,
-                            'concern' => $feaStatus->value,
-                            'date' => $feaDate?->format('M d, Y') ?? '—',
-                            'sort_at' => $feaDate?->timestamp ?? PHP_INT_MAX,
-                            'url' => route('ib39.fea.show', $fr->feaProcessing),
-                        ]);
-                    }
+            $cdr = $case->cdrProcessing;
+            if ($cdr !== null) {
+                $cdrCounts[$cdr->status->value]++;
+                if ($cdr->status !== Ib39CdrStatus::Completed) {
+                    $attention->push($this->attentionItem(
+                        2, 'CDR', $case->reference_number, $cdr->status->value,
+                        $cdr->created_at, route('ib39.cdr.show', $cdr), $cdr->id,
+                    ));
                 }
             }
+
+            $fea = $case->feaProcessing;
+            if ($fea === null) {
+                continue;
+            }
+
+            $ready = $readyFeaCases->has($case->id);
+            $status = $case->possessed_firearms ? $fea->statusFromDocuments() : Ib39FeaOverallStatus::NotApplicable;
+            // Match overallStatus() when all requirements are completed before the workspace is unlocked.
+            if ($status === Ib39FeaOverallStatus::Completed && ! $ready) {
+                $status = Ib39FeaOverallStatus::Processing;
+            }
+            $feaCounts[$status->value]++;
+
+            $actionable = $ready && $status !== Ib39FeaOverallStatus::Completed && $status !== Ib39FeaOverallStatus::NotApplicable;
+            $activeFea += (int) $actionable;
+            if ($status === Ib39FeaOverallStatus::ForCompliance || $actionable) {
+                $attention->push($this->attentionItem(
+                    $status === Ib39FeaOverallStatus::ForCompliance ? 1 : 3,
+                    'FEA', $case->reference_number, $status->value,
+                    $fea->updated_at ?? $fea->created_at, route('ib39.fea.show', $fea), $fea->id,
+                ));
+            }
         }
 
-        $geoReviewAreas = MapBarangay::query()
-            ->with('barangayRecord.municipality')
+        $rules = collect(MapBarangay::legend())->keyBy('status');
+        $areaCounts = $rules->map(fn () => 0)->all();
+        $minimums = $rules->pluck('minimum');
+        $ranges = $rules->values()->map(function (array $rule, int $index) use ($minimums): string {
+            if (filled($rule['label'])) {
+                return $rule['label'];
+            }
+
+            $minimum = $rule['minimum'];
+
+            return $index === 0 ? "$minimum or more FRs" : $minimum.'–'.($minimums[$index - 1] - 1).' FRs';
+        })->all();
+        $areas = MapBarangay::query()
+            ->select(['id', 'barangay_id', 'barangay', 'municipality', 'updated_at'])
+            ->selectRaw('CASE WHEN geometry IS NULL THEN 1 ELSE 0 END AS missing_boundary')
+            ->with(['barangayRecord.municipality', 'latestColorHistory'])
             ->whereNotNull('status')
-            ->where(function ($query) {
-                $query->whereNull('barangay_id')
-                    ->orWhereNull('geometry');
-            })
-            ->orderBy('updated_at')
-            ->orderBy('id')
-            ->take(5)
             ->get();
 
-        foreach ($geoReviewAreas as $area) {
-            $municipality = $area->barangayRecord?->municipality?->name ?? $area->municipality;
-            $barangay = $area->barangayRecord?->name ?? $area->barangay;
-            $label = collect([$barangay, $municipality])->filter()->implode(', ');
-            $attentionItems->push([
-                'type' => 'Area',
-                'reference' => $label ?: 'Unassigned Area',
-                'concern' => $area->barangay_id === null ? 'Unresolved barangay' : 'Missing boundary',
-                'date' => $area->updated_at?->format('M d, Y') ?? '—',
-                'sort_at' => $area->updated_at?->timestamp ?? PHP_INT_MAX,
-                'url' => route('ib39.areas.index', ['search' => $barangay]),
-            ]);
+        foreach ($areas as $area) {
+            $history = $area->latestColorHistory;
+            $barangay = $area->barangayRecord;
+            $concern = match (true) {
+                $barangay?->municipality === null => 'Unresolved barangay',
+                $history === null => 'Needs Classification (no effective record)',
+                $history->frs === null => 'Needs Classification (missing reported FR count)',
+                $history->effective_date === null || blank($history->status) || $history->frs < 0 => 'Needs Classification',
+                default => null,
+            };
+
+            if ($concern === null) {
+                $status = MapBarangay::classify($history->frs)['status'];
+                if (isset($areaCounts[$status])) {
+                    $areaCounts[$status]++;
+                } else {
+                    $concern = 'Needs Classification';
+                }
+            }
+
+            if ($concern !== null || $area->missing_boundary) {
+                $name = $barangay?->name ?? $area->barangay;
+                $municipality = $barangay?->municipality?->name ?? $area->municipality;
+                $reference = collect([$name, $municipality])->filter()->implode(', ') ?: 'Unassigned Area';
+                $attention->push($this->attentionItem(
+                    $concern !== null ? 4 : 5, 'Area', $reference, $concern ?? 'Missing boundary',
+                    $concern !== null ? ($history?->effective_date ?? $area->updated_at) : $area->updated_at,
+                    route('ib39.areas.index', ['search' => $name]), $area->id,
+                ));
+            }
         }
 
-        $attentionItems = $attentionItems
-            ->sortBy([
-                ['sort_at', 'asc'],
-                ['type', 'asc'],
-                ['reference', 'asc'],
-            ])
-            ->take(5)
-            ->values();
-
-        $stageTotal = $cdrPendingCount + $japicStageCount + $pswdoStageCount;
-        $stageChartData = [
-            'labels' => ['CDR', 'JAPIC Certification', 'PSWDO Enrollment'],
-            'counts' => [$cdrPendingCount, $japicStageCount, $pswdoStageCount],
-            'percentages' => [
-                $stageTotal > 0 ? round(($cdrPendingCount / $stageTotal) * 100, 1) : 0,
-                $stageTotal > 0 ? round(($japicStageCount / $stageTotal) * 100, 1) : 0,
-                $stageTotal > 0 ? round(($pswdoStageCount / $stageTotal) * 100, 1) : 0,
-            ],
-            'total' => $stageTotal,
-            'pswdo_completed' => $pswdoCompletedCount,
-        ];
-
-        $classificationSummary = collect($classifications)->map(function (array $classification) use ($statusCounts) {
-            $name = $classification['status'];
-
-            return [
-                'status' => $name,
-                'color' => $classification['color'],
-                'label' => $classification['label'] ?? '',
-                'count' => (int) ($statusCounts[$name] ?? 0),
-            ];
-        })->values();
-
-        $stats = [
-            'mapped' => $areas->count(),
-            'total_frs' => (int) $areas->sum(fn (MapBarangay $area) => $area->latestColorHistory?->frs ?? 0),
-            'registered_frs' => $activeFrs->count(),
-            'cdr_pending' => $cdrPendingCount,
-            'active_fea' => $activeFeaCount,
-            'highest_threat_status' => $highestClassification,
-            'highest_threat_count' => (int) ($statusCounts[$highestClassification] ?? 0),
-        ];
-
         return view('ib39.dashboard', [
-            'stats' => $stats,
-            'statusCounts' => $statusCounts,
-            'classifications' => $classifications,
-            'classificationSummary' => $classificationSummary,
-            'stageChartData' => $stageChartData,
-            'attentionItems' => $attentionItems,
+            'stats' => [
+                'registered_frs' => $cases->count(),
+                'cdr_requiring_completion' => $cdrCounts[Ib39CdrStatus::Pending->value] + $cdrCounts[Ib39CdrStatus::Ongoing->value],
+                'active_fea' => $activeFea,
+                'konsolidado_barangays' => $areaCounts['Konsolidado'] ?? 0,
+            ],
+            'charts' => [
+                'cdr' => $this->distribution($cdrCounts),
+                'fea' => $this->distribution($feaCounts),
+                'registrations' => [
+                    'labels' => $months->map(fn (CarbonInterface $month) => $month->format("M 'y"))->all(),
+                    'counts' => array_values($monthlyCounts),
+                ],
+                'geography' => [
+                    ...$this->distribution($areaCounts),
+                    'ranges' => $ranges,
+                    'colors' => $rules->pluck('color')->all(),
+                ],
+            ],
+            'attentionItems' => $attention
+                ->sortBy([['priority', 'asc'], ['sort_at', 'asc'], ['id', 'asc']])
+                ->take(5)
+                ->values(),
         ]);
+    }
+
+    private function readyFeaCases(PswdoEligibilityService $eligibility): Collection
+    {
+        // Batch the eligibility and completed-enrollment checks used by the FEA readiness service.
+        $eligible = $eligibility->apply(Ib39SurfacedFormerRebel::query()
+            ->where('possessed_firearms', true)
+            ->whereHas('feaProcessing'))
+            ->select('ib39_surfaced_former_rebels.id');
+
+        return PswdoEnrollment::query()
+            ->whereIn('ib39_surfaced_former_rebel_id', $eligible)
+            ->with('documents:id,pswdo_enrollment_id,document_type,correct_document_type_confirmed,belongs_to_fr_confirmed,final_signed_confirmed,uploaded_at')
+            ->get(['id', 'ib39_surfaced_former_rebel_id'])
+            ->filter(fn (PswdoEnrollment $enrollment) => $enrollment->isCompleted())
+            ->keyBy('ib39_surfaced_former_rebel_id');
+    }
+
+    private function emptyStatusCounts(array $statuses): array
+    {
+        return array_fill_keys(array_column($statuses, 'value'), 0);
+    }
+
+    private function distribution(array $counts): array
+    {
+        $total = array_sum($counts);
+
+        return [
+            'labels' => array_keys($counts),
+            'counts' => array_values($counts),
+            'percentages' => array_values(array_map(fn (int $count) => $total ? round($count / $total * 100, 1) : 0, $counts)),
+        ];
+    }
+
+    private function attentionItem(int $priority, string $type, string $reference, string $concern, ?CarbonInterface $date, string $url, int $id): array
+    {
+        return [
+            'priority' => $priority,
+            'type' => $type,
+            'reference' => $reference,
+            'concern' => $concern,
+            'date' => $date?->format('M j, Y'),
+            'sort_at' => $date?->timestamp ?? PHP_INT_MAX,
+            'url' => $url,
+            'id' => $id,
+        ];
     }
 }

@@ -18,7 +18,6 @@
         <a class="btn btn-outline-primary btn-sm @unless($canPreviewDraft ?? $processing->draft !== null) disabled @endunless"
            id="japicPreviewDraft"
            href="{{ route('japic.certifications.preview', $processing) }}"
-           target="_blank" rel="noopener"
            @unless($canPreviewDraft ?? $processing->draft !== null) aria-disabled="true" tabindex="-1" @endunless>
             <i class="mdi mdi-eye-outline mr-1"></i> Preview Draft
         </a>
@@ -213,7 +212,7 @@
                 Cancel
             </a>
             <button class="btn" type="submit" id="japicSaveDraftBtn" style="background: #002858; color: #ffffff; font-weight: 750; border-radius: 10px; padding: 0.65rem 1.65rem; box-shadow: 0 4px 12px rgba(0, 40, 88, 0.22);">
-                <i class="mdi mdi-content-save mr-1"></i> Save Draft
+                <i class="mdi mdi-content-save mr-1"></i> Save as Draft
             </button>
         </div>
         @endunless
@@ -262,7 +261,6 @@
     const delayReasonInput = document.getElementById('delay-reason');
     const submitDelayInput = document.getElementById('submit-delay');
 
-    let timer = null;
     let saving = false;
     let activeSavePromise = null;
     let submitting = false;
@@ -316,11 +314,6 @@
             controlNumberError.hidden = false;
             controlNumberError.textContent = message;
         }
-    };
-
-    const queueSave = () => {
-        clearTimeout(timer);
-        timer = setTimeout(() => { save(); }, 1200);
     };
 
     const syncVersions = (revision, lockVersion) => {
@@ -384,9 +377,6 @@
             } finally {
                 saving = false;
                 activeSavePromise = null;
-                if (dirty && changeVersion !== savingVersion && !submitting) {
-                    queueSave();
-                }
             }
         })();
 
@@ -398,7 +388,6 @@
         dirty = true;
         setStatus('unsaved', 'Unsaved changes');
         showSigningError('');
-        queueSave();
     };
 
     const reindex = section => section.querySelectorAll('[data-personnel-row]').forEach((row, index) => row.querySelectorAll('[data-field], input[name]').forEach(input => {
@@ -432,7 +421,6 @@
     controlNumber?.addEventListener('input', clearControlNumberError);
 
     form?.addEventListener('submit', async event => {
-        clearTimeout(timer);
         if (activeSavePromise) {
             event.preventDefault();
             await activeSavePromise;
@@ -444,7 +432,6 @@
     });
 
     signingForm?.addEventListener('submit', async event => {
-        clearTimeout(timer);
         showSigningError('');
 
         if (submitDelayInput && delayReasonInput && !delayReasonInput.value.trim() && submitDelayInput.value.trim()) {
@@ -483,7 +470,6 @@
 
     photoInput?.addEventListener('change', async () => {
         if (!photoInput.files?.length || !photoForm) return;
-        clearTimeout(timer);
         if (photoStatus) photoStatus.hidden = false;
         if (activeSavePromise) {
             await activeSavePromise;
@@ -500,6 +486,12 @@
         if (!dirty || submitting) return;
         event.preventDefault();
         event.returnValue = '';
+    });
+    preview?.addEventListener('click', event => {
+        if (dirty || saving || preview.getAttribute('aria-disabled') === 'true') {
+            event.preventDefault();
+            showAutoSaveError('Save as Draft before opening Preview Draft.');
+        }
     });
 })();
 </script>

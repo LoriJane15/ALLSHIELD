@@ -51,7 +51,7 @@ class JapicCertificationRevisionHistoryService
 
         $workflowEvents = $processing->histories()
             ->with('actor:id,name')
-            ->oldest('occurred_at')
+            ->latest('occurred_at')->orderByDesc('id')
             ->get()
             ->map(fn ($history): array => [
                 'event' => Str::headline($history->event->value),
@@ -68,8 +68,9 @@ class JapicCertificationRevisionHistoryService
                 },
             ]);
         $documentVersions = $processing->documentVersions()
+            ->where('mime_type', 'application/pdf')
             ->with(['uploader:id,name', 'replacesVersion:id,version_number'])
-            ->orderBy('version_number')
+            ->orderByDesc('version_number')
             ->get()
             ->map(fn ($version): array => [
                 'id' => $version->id,
@@ -85,11 +86,16 @@ class JapicCertificationRevisionHistoryService
 
         return [
             'processing' => $processing,
-            'revisions' => $items,
+            'revisions' => $items->reverse()->values(),
             'selectedRevision' => $selected,
             'workflowEvents' => $workflowEvents,
             'documentVersions' => $documentVersions,
         ];
+    }
+
+    public function changedLabels(?array $previous, array $current): array
+    {
+        return array_column($this->differences($previous, $current), 'field');
     }
 
     private function differences(?array $previous, array $current): array

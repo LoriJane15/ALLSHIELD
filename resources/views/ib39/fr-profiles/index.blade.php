@@ -361,7 +361,7 @@
                         <td class="area-text">{{ collect([$record->barangay?->name, $record->municipality->name, $record->province])->filter()->join(', ') }}</td>
                         <td><span class="text-secondary">{{ $record->surfaced_at->format('M d, Y') }}</span></td>
                         <td><span class="badge-readonly {{ $record->possessed_firearms ? 'badge-yes' : 'badge-no' }}">{{ $record->possessed_firearms ? 'Yes' : 'No' }}</span></td>
-                        <td><span class="badge-readonly badge-new">{{ $record->overall_case_status }}</span></td>
+                        <td><span class="badge-readonly badge-new">{{ $caseStatuses[$record->id] }}</span></td>
                         <td><a href="{{ route('ib39.fr-profiles.show', $record) }}" class="btn btn-sm btn-outline-primary rounded-pill font-weight-bold px-3">View Profile</a></td>
                     </tr>
                 @empty

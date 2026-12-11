@@ -290,6 +290,45 @@
     .fea-draft-inputs { margin-top: 1rem; }
     .fea-draft-inputs h3 { font-size: 1rem; font-weight: 800; }
     .fea-photo-preview { display: block; max-width: 100%; max-height: 480px; margin: 1rem auto; object-fit: contain; }
+    .fea-photo-upload { display: grid; gap: 1rem; }
+    .fea-photo-card,
+    .fea-photo-controls {
+        min-width: 0;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        background: #f8fafc;
+    }
+    .fea-photo-card { margin: 0; overflow: hidden; }
+    .fea-photo-image { display: block; padding: 0.75rem; }
+    .fea-photo-image .fea-photo-preview { margin: 0 auto; }
+    .fea-photo-caption {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        padding: 0.75rem 1rem;
+        border-top: 1px solid #e2e8f0;
+        background: #fff;
+    }
+    .fea-photo-file { display: grid; min-width: 0; gap: 0.2rem; overflow-wrap: anywhere; }
+    .fea-photo-controls { display: grid; gap: 0.75rem; padding: 1rem; }
+    .fea-photo-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
+    .fea-photo-field { display: grid; gap: 0.3rem; min-width: 0; flex: 1 1 15rem; }
+    .fea-photo-field label { margin: 0; font-weight: 700; }
+    .fea-photo-field .form-control-file {
+        width: 100%;
+        min-width: 0;
+        padding: 0.35rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #fff;
+        font-size: 0.875rem;
+    }
+    .fea-photo-form button { min-height: 2.5rem; }
+    .fea-photo-draft { border-top: 1px solid #e2e8f0; padding-top: 0.75rem; }
+    .fea-photo-draft summary { color: #0b4da2; font-weight: 700; cursor: pointer; }
+    .fea-photo-draft .fea-photo-form { margin-top: 0.75rem; }
 
     /* Active Document Card Pane */
     .requirement-card {
@@ -431,6 +470,7 @@
         .requirement-header {
             flex-direction: column;
         }
+        .fea-photo-form button { width: 100%; }
     }
 </style>
 @include('components.processing-workspace.styles')
@@ -584,7 +624,7 @@
                                             @else
                                                 <fieldset disabled aria-label="Completed {{ $document->document_type->label() }} content">
                                             @endif
-                                            @include('ib39.fea.partials.draft-inputs', ['fields' => $draftEditors[$document->id]['fields'], 'draft' => $draftEditors[$document->id]['draft'], 'showHistory' => false, 'readOnly' => ! $draftEditable])
+                                            @include($document->document_type === \App\Enums\Ib39FeaDocumentType::Tir ? 'ib39.fea.partials.tir-draft-inputs' : 'ib39.fea.partials.draft-inputs', ['fields' => $draftEditors[$document->id]['fields'], 'draft' => $draftEditors[$document->id]['draft'], 'showHistory' => false, 'readOnly' => ! $draftEditable])
                                             @unless($draftEditable)</fieldset>@endunless
                                             @if($draftEditable)
                                                 <div class="document-actions"><button class="btn btn-primary" type="submit">Save Draft</button></div>
@@ -594,20 +634,10 @@
                                             <a class="btn btn-action-outline" href="{{ route('ib39.fea.documents.draft.preview', [$fea, $document]) }}">Preview</a>
                                         @endcan
                                     </section>
+                                    @include('ib39.fea.partials.uploads')
                                 @else
-                                    @php($photo = $document->currentFinalVersion ?? $document->currentDraftVersion)
-                                    <section aria-label="{{ $document->document_type->label() }} photograph">
-                                        @if($photo)
-                                            <img class="fea-photo-preview" src="{{ route('ib39.fea.documents.versions.preview', [$fea, $document, $photo]) }}" alt="{{ $document->document_type->label() }}">
-                                        @else
-                                            <p class="text-muted">No photograph has been uploaded for this requirement.</p>
-                                        @endif
-                                    </section>
+                                    @include('ib39.fea.partials.photo-upload')
                                 @endif
-
-                                @unless($readOnlyViewer)
-                                    @include('ib39.fea.partials.uploads', ['showHistory' => false])
-                                @endunless
 
                                 @if($canProcess[$document->id])
                                     @if($document->status === \App\Enums\Ib39FeaDocumentStatus::Pending)
@@ -666,6 +696,15 @@
     document.addEventListener('DOMContentLoaded', function () {
         const tabButtons = document.querySelectorAll('[data-fea-tab-target]');
         const tabPanes = document.querySelectorAll('.fea-doc-pane');
+
+        document.querySelectorAll('[data-fea-max-file-mib]').forEach(input => {
+            input.addEventListener('change', () => {
+                const maxMib = Number(input.dataset.feaMaxFileMib);
+                const exceedsLimit = input.files[0]?.size > maxMib * 1024 * 1024;
+                input.setCustomValidity(exceedsLimit ? `Choose a file that is ${maxMib} MB or smaller.` : '');
+                if (exceedsLimit) input.reportValidity();
+            });
+        });
 
         function activateDocument(button) {
             const targetId = button.getAttribute('data-fea-tab-target');

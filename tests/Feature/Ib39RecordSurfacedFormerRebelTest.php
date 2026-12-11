@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Ib39FeaDocumentType;
 use App\Enums\Ib39FrCategory;
 use App\Models\AuditLog;
 use App\Models\Barangay;
@@ -9,7 +10,6 @@ use App\Models\Ib39ReferenceSequence;
 use App\Models\Ib39SurfacedFormerRebel;
 use App\Models\Municipality;
 use App\Models\User;
-use App\Services\Ib39SurfacedFormerRebelService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -72,7 +72,7 @@ class Ib39RecordSurfacedFormerRebelTest extends TestCase
 
     public function test_every_non_39th_ib_role_receives_403_for_create_and_store(): void
     {
-        $roles = ['super_admin', 'admin', 'lgu', 'gov_agency', 'mblrc', 'afp'];
+        $roles = ['super_admin', 'admin', 'lgu', 'gov_agency', 'mblrc', 'afp', 'japic', 'pswdo'];
 
         foreach ($roles as $role) {
             $user = User::factory()->role($role)->create();
@@ -84,7 +84,7 @@ class Ib39RecordSurfacedFormerRebelTest extends TestCase
         $this->assertDatabaseCount('ib39_surfaced_former_rebels', 0);
     }
 
-    public function test_successful_creation_generates_reference_creator_audit_and_redirects_to_dashboard(): void
+    public function test_successful_creation_generates_reference_creator_audit_and_redirects_to_profiles_list(): void
     {
         $actor = $this->ib39User();
 
@@ -92,8 +92,9 @@ class Ib39RecordSurfacedFormerRebelTest extends TestCase
             ->post(route('ib39.fr-profiles.store'), $this->validPayload());
 
         $record = Ib39SurfacedFormerRebel::query()->sole();
-        $response->assertRedirect(route('ib39.dashboard'))
+        $response->assertRedirectToRoute('ib39.fr-profiles.index')
             ->assertSessionHas('success', 'Surfaced FR FR001 was recorded successfully.');
+        $this->assertNotSame(route('ib39.dashboard'), $response->headers->get('Location'));
         $this->assertSame('FR001', $record->reference_number);
         $this->assertSame('Test First Test Last', $record->display_name);
         $this->assertSame($actor->id, $record->created_by);
@@ -104,16 +105,23 @@ class Ib39RecordSurfacedFormerRebelTest extends TestCase
             'entity_id' => $record->id,
         ]);
         $this->assertSame('FR001', AuditLog::query()->sole()->new_values['reference_number']);
+
+        $list = $this->get($response->headers->get('Location'))
+            ->assertOk()
+            ->assertViewIs('ib39.fr-profiles.index')
+            ->assertSee('Surfaced FR Recorded!')
+            ->assertSee('<span class="reference">FR001</span>', false);
+        $this->assertTrue($list->viewData('records')->first()->is($record));
     }
 
-    public function test_firearms_yes_and_no_render_after_save_on_dashboard_list_and_profile(): void
+    public function test_registration_provisions_cdr_and_applicable_fea_once_and_shows_firearms_on_list_and_profile(): void
     {
         $actor = $this->ib39User();
         $records = [];
 
         foreach ([
-            ['value' => '1', 'first_name' => 'Firearms Yes', 'expected' => true, 'badge' => 'bg-danger text-white'],
-            ['value' => '0', 'first_name' => 'Firearms No', 'expected' => false, 'badge' => 'bg-secondary text-white'],
+            ['value' => '1', 'first_name' => 'Firearms Yes', 'expected' => true, 'confirmation' => 'Yes, Possessed'],
+            ['value' => '0', 'first_name' => 'Firearms No', 'expected' => false, 'confirmation' => 'No Firearms'],
         ] as $case) {
             $response = $this->actingAs($actor)->post(route('ib39.fr-profiles.store'), [
                 ...$this->validPayload(),
@@ -126,7 +134,7 @@ class Ib39RecordSurfacedFormerRebelTest extends TestCase
                 ->sole();
             $records[] = $record;
 
-            $response->assertRedirect(route('ib39.dashboard'))
+            $response->assertRedirectToRoute('ib39.fr-profiles.index')
                 ->assertSessionHas('surfaced_fr_modal', function (array $modalData) use ($case, $record): bool {
                     $expectedKeys = ['id', 'reference_number', 'name', 'category', 'surfaced_at', 'area', 'firearms'];
 
@@ -137,12 +145,11 @@ class Ib39RecordSurfacedFormerRebelTest extends TestCase
 
             $this->assertSame($case['expected'], $record->possessed_firearms);
 
-            $this->actingAs($actor)
-                ->get(route('ib39.dashboard'))
+            $this->get($response->headers->get('Location'))
                 ->assertOk()
                 ->assertSeeInOrder([
                     '<span class="text-muted small">Firearms</span>',
-                    $case['badge'],
+                    $case['confirmation'],
                 ], false);
 
             $this->actingAs($actor)
@@ -155,8 +162,23 @@ class Ib39RecordSurfacedFormerRebelTest extends TestCase
         $this->actingAs($actor)
             ->get(route('ib39.fr-profiles.index'))
             ->assertOk()
-            ->assertSee($records[0]->display_name)
-            ->assertSee($records[1]->display_name);
+            ->assertSeeInOrder([$records[1]->display_name, $records[0]->display_name]);
+
+        $this->assertDatabaseCount('ib39_cdr_processings', 2);
+        $this->assertDatabaseCount('ib39_cdr_forms', 2);
+        $this->assertDatabaseCount('ib39_cdr_status_histories', 2);
+        foreach ($records as $record) {
+            $cdr = $record->cdrProcessing()->sole();
+            $this->assertSame(1, $cdr->form()->count());
+            $this->assertSame('surfaced_fr_created', $cdr->statusHistories()->sole()->event);
+        }
+        $this->assertDatabaseCount('ib39_fea_processings', 1);
+        $fea = $records[0]->feaProcessing()->sole();
+        $this->assertEqualsCanonicalizing(
+            Ib39FeaDocumentType::cases(),
+            $fea->documents()->get()->pluck('document_type')->all(),
+        );
+        $this->assertNull($records[1]->feaProcessing()->first());
     }
 
     public function test_dashboard_modal_tolerates_legacy_payload_without_firearms_key(): void
@@ -261,10 +283,20 @@ class Ib39RecordSurfacedFormerRebelTest extends TestCase
         $this->assertNull(Ib39SurfacedFormerRebel::query()->sole()->barangay_id);
     }
 
-    public function test_future_surfacing_date_is_rejected(): void
+    public function test_invalid_registration_returns_to_form_with_errors_and_old_input_without_creating_a_record(): void
     {
-        $this->postAsIb39(['surfaced_at' => today()->addDay()->toDateString()])
-            ->assertSessionHasErrors('surfaced_at');
+        $form = route('ib39.fr-profiles.create');
+        $this->actingAs($this->ib39User())->from($form)->post(route('ib39.fr-profiles.store'), [
+            ...$this->validPayload(),
+            'surfaced_at' => today()->addDay()->toDateString(),
+        ])
+            ->assertRedirect($form)
+            ->assertSessionHasErrors('surfaced_at')
+            ->assertSessionHasInput('first_name', 'Test First')
+            ->assertSessionMissing('success');
+
+        $this->get($form)->assertOk()->assertSee('The date of surfacing cannot be in the future.');
+        $this->assertDatabaseCount('ib39_surfaced_former_rebels', 0);
     }
 
     public function test_firearms_indicator_is_required_and_boolean(): void
@@ -298,18 +330,19 @@ class Ib39RecordSurfacedFormerRebelTest extends TestCase
         SQL);
 
         try {
-            app(Ib39SurfacedFormerRebelService::class)->create(
-                $this->validPayload(),
-                $this->ib39User(),
-            );
+            $this->withoutExceptionHandling();
+            $this->postAsIb39(['possessed_firearms' => '1']);
             $this->fail('The simulated audit failure did not abort creation.');
         } catch (QueryException $exception) {
             $this->assertStringContainsString('simulated audit failure', $exception->getMessage());
         }
 
         $this->assertDatabaseCount('ib39_surfaced_former_rebels', 0);
+        $this->assertDatabaseCount('ib39_cdr_processings', 0);
+        $this->assertDatabaseCount('ib39_fea_processings', 0);
         $this->assertDatabaseCount('audit_logs', 0);
         $this->assertSame(0, Ib39ReferenceSequence::query()->firstOrFail()->current_value);
+        $this->assertNull(session('success'));
     }
 
     public function test_existing_39th_ib_routes_remain_available(): void

@@ -45,6 +45,11 @@ class Ib39CdrProcessing extends Model
         return $this->hasMany(Ib39CdrStatusHistory::class, 'cdr_processing_id');
     }
 
+    public function documentRevisions(): HasMany
+    {
+        return $this->hasMany(Ib39CdrDocumentRevision::class, 'cdr_processing_id');
+    }
+
     public function comments(): HasMany
     {
         return $this->hasMany(Ib39CdrComment::class, 'cdr_processing_id');

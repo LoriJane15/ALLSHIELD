@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Contracts\Ib39FeaReadiness;
 use App\Enums\Ib39FeaDocumentType;
 use App\Enums\Ib39FrCategory;
 use App\Models\AuditLog;
@@ -12,8 +13,12 @@ use App\Models\Municipality;
 use App\Models\User;
 use App\Services\Ib39FeaDraftSchema;
 use App\Services\Ib39SurfacedFormerRebelService;
+use App\Services\OnlyOfficeDraftService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
+use ZipArchive;
 
 class Ib39FeaDraftEditorTest extends TestCase
 {
@@ -74,6 +79,75 @@ class Ib39FeaDraftEditorTest extends TestCase
 
         $this->assertNull($document->fresh()->draft_data);
         $this->assertDatabaseCount('ib39_fea_draft_histories', 0);
+    }
+
+    public function test_tir_workspace_saves_official_fields_and_renders_a_native_word_report(): void
+    {
+        $this->mock(Ib39FeaReadiness::class, function ($mock): void {
+            $mock->shouldReceive('isReady')->andReturn(true);
+            $mock->shouldReceive('assertReady');
+        });
+        Storage::fake('local');
+        Http::preventStrayRequests();
+        $document = $this->document(Ib39FeaDocumentType::Tir);
+        $workspace = route('ib39.fea.show', ['fea' => $document->processing, 'document' => $document->id]);
+
+        $this->actingAs($this->actor)->get($workspace)->assertOk()
+            ->assertSeeInOrder(['Inspection details', 'Item identification', 'Inspection findings', 'Signatories'])
+            ->assertSee('name="draft[parts][4][unserviceable]"', false)
+            ->assertSee('name="draft[inspector_printed_name]"', false)
+            ->assertSee('name="draft[commanding_officer_printed_name]"', false);
+
+        $draft = [
+            'date' => '2026-12-11', 'time' => '09:30', 'fr_name' => 'Synthetic Report Subject',
+            'kind' => 'Recorded Kind', 'caliber' => 'Recorded Caliber', 'make' => 'Recorded Make', 'serial_number' => 'TIR-SAMPLE-101',
+            'parts' => [
+                ['part' => 'Sample Part A', 'serviceable' => 'Recorded A', 'unserviceable' => null],
+                ['part' => null, 'serviceable' => null, 'unserviceable' => null],
+                ['part' => 'Sample Part B', 'serviceable' => null, 'unserviceable' => 'Recorded B'],
+            ],
+            'condition' => 'FAIR', 'remarks' => "First draft note\nSecond draft note",
+            'inspector_printed_name' => 'Sample Inspecting Officer',
+            'commanding_officer_printed_name' => 'Sample Commanding Officer',
+        ];
+        $this->from($workspace)->put($this->updateUrl($document), ['revision' => 0, 'draft' => $draft])
+            ->assertRedirect($workspace)->assertSessionHasNoErrors();
+        $this->assertCount(2, $document->fresh()->draft_data['parts']);
+        $this->get($workspace)->assertOk()->assertSee('value="Sample Inspecting Officer"', false)
+            ->assertSee('value="Sample Commanding Officer"', false);
+
+        config()->set('onlyoffice.enabled', true);
+        config()->set('onlyoffice.jwt_secret', 'test-secret');
+        config()->set('onlyoffice.document_server_url', 'http://localhost:8082');
+        $scope = 'ib39-fea';
+        $drafts = app(OnlyOfficeDraftService::class);
+        Storage::disk('local')->put($drafts->storagePath($scope, $document->id), 'Obsolete preview');
+        Storage::disk('local')->put($drafts->metaPath($scope, $document->id), '{"source_hash":"old-layout","docx_version":1}');
+
+        $preview = $this->get(route('ib39.fea.documents.draft.preview', [$document->processing, $document]))
+            ->assertOk()->assertSee('DocsAPI.DocEditor', false);
+        $query = parse_url($preview->viewData('editorConfig')['document']['url'], PHP_URL_QUERY);
+        $download = $this->get(route('onlyoffice.drafts.file', [$scope, $document->id]).'?'.$query)->assertOk();
+        $temp = tmpfile();
+        fwrite($temp, $download->streamedContent());
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open(stream_get_meta_data($temp)['uri']));
+        try {
+            $xml = $zip->getFromName('word/document.xml');
+            $this->assertStringContainsString('<w:tblHeader', $xml);
+            $this->assertStringContainsString('w:left="1080"', $xml);
+            $this->assertStringContainsString('<w:sz w:val="22"', $zip->getFromName('word/styles.xml'));
+            $this->assertStringNotContainsString('<w:drawing', $xml);
+            foreach (['2026-12-11', '09:30', 'Synthetic Report Subject', 'Recorded Kind', 'Recorded Caliber', 'Recorded Make',
+                'TIR-SAMPLE-101', 'Sample Part A', 'Recorded A', 'Sample Part B', 'Recorded B', 'First draft note', 'Second draft note',
+                'Sample Inspecting Officer', 'Sample Commanding Officer', 'INSPECTED BY:', 'NOTED BY:', '☒', 'FAIR',
+            ] as $value) {
+                $this->assertStringContainsString($value, $xml);
+            }
+        } finally {
+            $zip->close();
+            fclose($temp);
+        }
     }
 
     private function editableTypes(): array

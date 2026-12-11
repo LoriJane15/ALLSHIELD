@@ -85,7 +85,7 @@ class JapicCertificationProfileTest extends TestCase
             ->assertSee('Workspace only note')
             ->assertSee('JAPIC Certification')
             ->assertSee('name="certificate[narrative_values][fr_name]"', false)
-            ->assertSee('Save Draft')
+            ->assertSee('Save as Draft')
             ->assertSee('Upload Certification')
             ->assertSee('All changes saved')
             ->assertSee('Preview Draft')

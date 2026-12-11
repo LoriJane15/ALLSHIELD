@@ -17,6 +17,8 @@ class UploadCdrPhotoRequest extends FormRequest
     {
         return [
             'photo_type' => ['required', Rule::enum(Ib39CdrPhotoType::class)],
+            'editor_generation' => ['nullable', 'integer', 'min:0', 'required_with:editor_revision'],
+            'editor_revision' => ['nullable', 'integer', 'min:0', 'required_with:editor_generation'],
             'photo' => [
                 'required',
                 'file',

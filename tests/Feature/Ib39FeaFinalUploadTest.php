@@ -65,13 +65,47 @@ class Ib39FeaFinalUploadTest extends TestCase
     {
         foreach ([Ib39FeaDocumentType::FirearmPhoto, Ib39FeaDocumentType::FrWithFirearmPhoto] as $index => $type) {
             $document = $this->document($type);
+            $workspace = route('ib39.fea.show', [$document->processing, 'document' => $document->id]);
+            $this->actingAs($this->actor)->get($workspace)->assertOk()
+                ->assertSee('id="final-file-'.$document->id.'"', false)
+                ->assertSee('id="draft-file-'.$document->id.'"', false)
+                ->assertSee('JPEG or PNG, up to 20 MB.');
             $this->upload($document, $this->pdf())->assertSessionHasErrors('file');
             $this->upload($document, UploadedFile::fake()->createWithContent('false.jpg', 'not an image'))->assertSessionHasErrors('file');
             $this->assertSame(0, $document->versions()->count());
 
             $this->upload($document, UploadedFile::fake()->image($index === 0 ? 'final.jpg' : 'final.png'))->assertRedirect();
-            $this->assertContains($document->fresh()->currentFinalVersion->mime_type, ['image/jpeg', 'image/png']);
+            $final = $document->fresh()->currentFinalVersion;
+            $this->assertContains($final->mime_type, ['image/jpeg', 'image/png']);
+            $page = $this->get($workspace)->assertOk()
+                ->assertDontSee('id="final-file-'.$document->id.'"', false)
+                ->assertDontSee('id="draft-file-'.$document->id.'"', false)
+                ->assertSee(route('ib39.fea.documents.versions.download', [$document->processing, $document, $final]), false);
+            $previewUrl = route('ib39.fea.documents.versions.preview', [$document->processing, $document, $final]);
+            $this->assertSame(1, substr_count($page->getContent(), 'src="'.$previewUrl.'"'));
         }
+    }
+
+    public function test_last_required_final_upload_records_fea_completion_in_assistance(): void
+    {
+        $types = collect(Ib39FeaDocumentType::cases());
+        $assistanceUrl = route('ib39.fr-profiles.records.assistance', $this->record);
+        $this->actingAs($this->actor);
+
+        foreach ($types as $index => $type) {
+            $this->get($assistanceUrl)->assertOk()->assertDontSee('FEA Processing Completed');
+            $document = $this->document($type);
+            $file = $document->document_type->hasDraftEditor()
+                ? $this->pdf()
+                : UploadedFile::fake()->image("final-{$index}.png");
+            $this->upload($document, $file)->assertSessionHasNoErrors()->assertRedirect();
+        }
+
+        $this->get($assistanceUrl)->assertOk()
+            ->assertSee('FEA Processing Completed')
+            ->assertSee(now()->format('F d, Y'))
+            ->assertSee(route('ib39.fr-profiles.records.fea', $this->record), false);
+        $this->assertSame(1, $this->record->feaProcessing->histories()->where('to_status', 'Completed')->count());
     }
 
     public function test_final_upload_rejects_files_over_twenty_mib_without_side_effects(): void
@@ -82,6 +116,19 @@ class Ib39FeaFinalUploadTest extends TestCase
         $this->assertSame(0, $document->versions()->count());
         $this->assertSame(0, $document->histories()->count());
         Storage::disk('local')->assertDirectoryEmpty('/');
+    }
+
+    public function test_request_over_php_upload_limit_gets_a_small_readable_response(): void
+    {
+        $document = $this->document(Ib39FeaDocumentType::Tir);
+        $this->actingAs($this->actor)->call('POST', $this->uploadUrl($document), server: [
+            'CONTENT_LENGTH' => PHP_INT_MAX,
+            'CONTENT_TYPE' => 'multipart/form-data; boundary=oversized-upload',
+        ])->assertStatus(413)
+            ->assertHeader('Content-Type', 'text/plain; charset=UTF-8')
+            ->assertSeeText('Go back and choose a smaller file.');
+        $this->assertSame(Ib39FeaDocumentStatus::Pending, $document->fresh()->status);
+        $this->assertSame(0, $document->versions()->count());
     }
 
     public function test_only_active_39th_ib_can_upload_and_route_parents_must_match(): void

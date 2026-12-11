@@ -215,7 +215,7 @@ class JapicCertificationDraftEditorTest extends TestCase
             ->assertSee('name="control_number" maxlength="100" required', false)
             ->assertSee('name="certificate[narrative_values][fr_name]"', false)
             ->assertSee('value=""', false)
-            ->assertSee('Save Draft')
+            ->assertSee('Save as Draft')
             ->assertSee('Upload Certification')
             ->assertSee('All changes saved')
             ->assertSee('let dirty = false;', false)
@@ -251,18 +251,17 @@ class JapicCertificationDraftEditorTest extends TestCase
             ->assertSee('value="39IB"', false)
             ->assertSee('Preview Draft')
             ->assertSee('Draft Created')
-            ->assertSee('Save Draft');
+            ->assertSee('Save as Draft');
         $edited = $this->draftInput($processing->fresh('draft'));
         $edited['certificate']['narrative_values']['surrendered_at'] = 'Edited test location';
         $this->actingAs($japic)->put(route('japic.certifications.draft.update', $processing), $edited)->assertRedirect($workspace);
         $this->actingAs($japic)->get($workspace)->assertOk()
             ->assertSee('Draft Updated')->assertSee('Revision 2')
             ->assertSee($japic->name)->assertSee('JAPIC')->assertSee('datetime=', false);
-        $this->actingAs($japic)->get(route('japic.certifications.preview', $processing))->assertOk()
+        $this->actingAs($japic)->get(route('japic.certifications.print', $processing))->assertOk()
             ->assertSee('JOINT AFP-PNP')
             ->assertSee('Edited test location')
-            ->assertSee('>Print</button>', false)
-            ->assertSee('>Download</a>', false)
+            ->assertSee('window.print()', false)
             ->assertDontSee('name="certificate[narrative_values][surrendered_to]"', false);
         $this->actingAs($japic)->get(route('japic.certifications.preview', [$processing, 'download' => 1]))
             ->assertOk()
@@ -324,7 +323,7 @@ class JapicCertificationDraftEditorTest extends TestCase
             ->assertSee('name="certificate[narrative_values][fr_name]"', false)
             ->assertSee('name="control_number"', false)
             ->assertSee('id="certification-photo"', false)
-            ->assertSee('Save Draft')
+            ->assertSee('Save as Draft')
             ->assertSee('All changes saved')
             ->assertSee('Preview Draft')
             ->assertSee('Comments &amp; Remarks', false)
@@ -335,11 +334,10 @@ class JapicCertificationDraftEditorTest extends TestCase
             ->assertSee('datetime=', false)
             ->assertDontSee('Official JAPIC certification draft preview')
             ->assertDontSee('Completed / Read-only');
-        $this->actingAs($japic)->get(route('japic.certifications.preview', $processing))
+        $this->actingAs($japic)->get(route('japic.certifications.print', $processing))
             ->assertOk()->assertHeader('X-Frame-Options', 'DENY')
             ->assertSee('Test location')
-            ->assertSee('>Print</button>', false)
-            ->assertSee('>Download</a>', false)
+            ->assertSee('window.print()', false)
             ->assertDontSee('DRAFT — NOT FINAL');
 
         $updated = $this->draftInput($processing->fresh('draft'));
@@ -355,7 +353,7 @@ class JapicCertificationDraftEditorTest extends TestCase
         $this->actingAs($japic)->get(route('japic.certifications.workspace', $processing))->assertOk()
             ->assertSee('value="CTRL-AFTER-SIGNING"', false)
             ->assertSee('Updated after signing submission')
-            ->assertSeeInOrder(['Draft Created', 'Submitted for Signing', 'Draft Updated'])
+            ->assertSeeInOrder(['Draft Updated', 'Submitted for Signing', 'Draft Created'])
             ->assertSee('Revision 2')
             ->assertSee($japic->name)
             ->assertSee('datetime=', false);

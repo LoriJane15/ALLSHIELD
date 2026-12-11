@@ -24,7 +24,7 @@
 
     <x-surfaced-fr-progress-timeline :phases="$progressTimeline" />
 
-    <x-surfaced-fr-profile :record="$record">
+    <x-surfaced-fr-profile :record="$record" :progress-timeline="$progressTimeline">
         @if($record->cdrProcessing)
             <x-slot:heroActions>
                 <a href="{{ route('ib39.cdr.show', $record->cdrProcessing) }}" class="btn-action-primary">
@@ -50,7 +50,7 @@
                     <i class="mdi mdi-flag-checkered"></i>
                 </div>
                 <div>
-                    <strong class="d-block" style="color: #0f172a; font-size: 0.9rem; font-weight: 750;">{{ $record->overall_case_status }}</strong>
+                    <strong class="d-block" style="color: #0f172a; font-size: 0.9rem; font-weight: 750;">{{ \App\Models\Ib39SurfacedFormerRebel::OVERALL_CASE_STATUS }}</strong>
                     <div class="text-muted small mt-1">
                         <i class="mdi mdi-clock-outline me-1"></i>{{ $record->created_at->format('F d, Y · h:i A') }} &middot; Recorded by <strong>{{ $recordedBy }}</strong>
                     </div>

@@ -8,20 +8,29 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Ib39\SaveCdrDraftRequest;
 use App\Http\Requests\Ib39\StartCdrProcessingRequest;
 use App\Models\Ib39CdrProcessing;
-use App\Services\CdrDraftDocxService;
+use App\Services\Ib39CdrDocumentHistory;
 use App\Services\Ib39CdrDocumentService;
 use App\Services\Ib39CdrDraftService;
 use App\Services\Ib39CdrStatusService;
 use App\Services\OnlyOfficeDraftService;
+use App\Services\OnlyOfficeService;
 use App\Support\Ib39CdrFormSchema;
 use App\Support\OfficialDocumentPdf;
 use App\Support\ProcessingWorkspaceHistory;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Throwable;
 
 class CdrController extends Controller
 {
@@ -83,6 +92,8 @@ class CdrController extends Controller
     private function draftingWorkspace(Ib39CdrProcessing $cdr, bool $readOnly, bool $viewerPreview = false): Response
     {
         $cdr = $this->loadWorkspace($cdr);
+        $historyEnabled = ! $viewerPreview && app(Ib39CdrDocumentHistory::class)->enabled();
+        $revisions = $historyEnabled ? $cdr->documentRevisions()->with('saver:id,name')->orderBy('version_number')->get() : collect();
         $uploadedFinalPreviewUrl = null;
         if ($viewerPreview) {
             if ($cdr->finalDocument) {
@@ -128,6 +139,8 @@ class CdrController extends Controller
             'backUrl' => $backUrl,
             'backLabel' => $backLabel,
             'workspaceEvents' => ProcessingWorkspaceHistory::cdr($cdr),
+            'documentRevisions' => $revisions,
+            'revisionHistoryEnabled' => $historyEnabled,
         ]);
     }
 
@@ -136,32 +149,120 @@ class CdrController extends Controller
         Ib39CdrProcessing $cdr,
         Ib39CdrDraftService $drafts,
     ): RedirectResponse|JsonResponse {
-        $drafts->save(
-            $cdr,
-            $request->validatedContent(),
-            $request->user(),
-            $request->ip(),
-            $request->userAgent(),
-            $request->isManualSave(),
-        );
+        if ($request->ajax() && ! $request->filled('save_intent')) {
+            return response()->json(['message' => 'Use Save as Draft to save your CDR changes.'], 422);
+        }
+
+        try {
+            $form = $drafts->save(
+                $cdr,
+                $request->validatedContent(),
+                $request->user(),
+                $request->ip(),
+                $request->userAgent(),
+                $request->filled('editor_generation') ? $request->integer('editor_generation') : null,
+                $request->filled('editor_revision') ? $request->integer('editor_revision') : null,
+            );
+        } catch (HttpExceptionInterface $exception) {
+            if ($exception->getStatusCode() !== 409 || $request->expectsJson()) {
+                throw $exception;
+            }
+
+            return redirect()->route('ib39.cdr.edit', $cdr)->withErrors(['cdr' => $exception->getMessage()]);
+        }
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'saved' => true,
-                'message' => 'CDR draft saved automatically.',
+                'message' => 'CDR draft saved.',
                 'saved_at' => now()->toIso8601String(),
                 'formatted_time' => now()->format('h:i:s A'),
+                'editor_generation' => $form->processing->draft_editor_generation,
+                'editor_revision' => $form->currentDocumentRevision?->id ?? 0,
             ]);
         }
 
         return redirect()->route('ib39.cdr.edit', $cdr)->with('status', 'CDR draft saved.');
     }
 
-    public function preview(
-        Ib39CdrProcessing $cdr,
-        OnlyOfficeDraftService $onlyOfficeDrafts,
-        CdrDraftDocxService $cdrDocx,
-    ): Response|RedirectResponse {
+    public function downloadRevision(Ib39CdrProcessing $cdr, int $revision, Ib39CdrDocumentHistory $history): StreamedResponse
+    {
+        abort_unless($history->enabled(), 404);
+        Gate::authorize('downloadDraft', $cdr);
+        $document = $cdr->documentRevisions()->findOrFail($revision);
+        if ($document->state === 'final') {
+            $final = $document->finalDocument;
+            abort_unless($final && $final->cdr_processing_id === $cdr->id, 404);
+            Gate::authorize('download', $final);
+        }
+
+        return $history->download($document);
+    }
+
+    public function preview(Ib39CdrProcessing $cdr, OnlyOfficeDraftService $drafts, Ib39CdrDocumentHistory $history, OnlyOfficeService $onlyOffice): Response|RedirectResponse
+    {
+        Gate::authorize('previewDraft', $cdr);
+        $unavailable = 'OnlyOffice is temporarily unavailable. Your saved draft is unchanged. Please try Preview Draft again.';
+        try {
+            if (! $onlyOffice->isEnabled()) {
+                Log::warning('CDR preview unavailable because OnlyOffice is disabled or incompletely configured.', ['cdr_id' => $cdr->id]);
+
+                return $this->previewNotice($cdr, $unavailable);
+            }
+            $health = Http::connectTimeout(2)->timeout(4)->withoutRedirecting()->get($onlyOffice->documentServerUrl().'/healthcheck');
+            if (! $health->successful() || trim($health->body()) !== 'true') {
+                Log::warning('CDR OnlyOffice health check failed.', ['cdr_id' => $cdr->id, 'status' => $health->status()]);
+
+                return $this->previewNotice($cdr, $unavailable);
+            }
+        } catch (Throwable $exception) {
+            Log::warning('CDR OnlyOffice health check could not connect.', ['cdr_id' => $cdr->id, 'exception' => $exception::class]);
+
+            return $this->previewNotice($cdr, $unavailable);
+        }
+
+        try {
+            $open = function (?callable $track = null) use ($cdr, $drafts, $history): Response {
+                $saved = Ib39CdrProcessing::query()->lockForUpdate()->findOrFail($cdr->id);
+                Gate::authorize('previewDraft', $saved);
+                $data = $this->draftDocumentData($saved);
+                $user = request()->user();
+
+                if ($track === null) {
+                    $documentKey = $drafts->prepareSavedCdr($saved, $data['content'], $data['photoVersion']);
+
+                    return $drafts->renderCdrEditor($saved, null, $documentKey, $user);
+                }
+
+                $revision = $history->latestDraft($saved);
+                if (! $history->isDraftAvailable($revision, verifyChecksum: true)) {
+                    if ($revision?->source === 'onlyoffice') {
+                        throw new RuntimeException('The saved OnlyOffice revision is missing or damaged.');
+                    }
+                    $revision = $history->saveWorkspace($saved, $data['content'], $user, $track, $data['photoVersion'], preparedOnly: true);
+                }
+
+                return $drafts->renderCdrEditor($saved, $revision, $history->documentKey($saved), $user);
+            };
+
+            return $history->enabled() ? $history->transaction($open) : DB::transaction(fn () => $open());
+        } catch (Throwable $exception) {
+            if ($exception instanceof AuthorizationException || $exception instanceof HttpExceptionInterface) {
+                throw $exception;
+            }
+            Log::warning('CDR preview document preparation failed.', ['cdr_id' => $cdr->id, 'exception' => $exception::class]);
+
+            return $this->previewNotice($cdr, 'The CDR document could not be opened. Your saved draft is unchanged. Please try Preview Draft again.');
+        }
+    }
+
+    private function previewNotice(Ib39CdrProcessing $cdr, string $message): RedirectResponse
+    {
+        return redirect()->route('ib39.cdr.edit', $cdr)->with('cdr_preview_notice', $message);
+    }
+
+    public function embeddedPreview(Ib39CdrProcessing $cdr): Response|RedirectResponse
+    {
         Gate::authorize('view', $cdr);
         if (! request()->user()->hasRole('39th_ib') && $cdr->status !== Ib39CdrStatus::Completed) {
             $cdr->loadMissing('surfacedFormerRebel.pswdoEnrollment', 'surfacedFormerRebel.japicCertificationProcessing');
@@ -173,43 +274,6 @@ class CdrController extends Controller
             return redirect($destination)->with('error', 'Document is not available yet.');
         }
         Gate::authorize('previewDraft', $cdr);
-
-        if (! request()->routeIs('cdr.draft.preview')) {
-            $data = $this->draftDocumentData($cdr);
-            if ($data['photoVersion'] !== null) {
-                $onlyOfficeDrafts->syncCdrPhoto($cdr->id, $data['photoVersion'], $cdrDocx);
-            }
-            $sourceHash = hash('sha256', json_encode([
-                'format' => 'cdr-native-v1',
-                'updated_at' => $cdr->form?->updated_at?->toIso8601String(),
-                'photo_id' => $data['photoVersion']?->id,
-            ]) ?: 'cdr-native-'.$cdr->id);
-
-            $editorResponse = $onlyOfficeDrafts->tryRenderNativeDocxEditorResponse(
-                scope: 'ib39-cdr',
-                entityId: $cdr->id,
-                documentTitle: 'CDR Draft — '.$cdr->surfacedFormerRebel->reference_number,
-                filename: Str::slug($cdr->surfacedFormerRebel->reference_number, '_').'_CDR_Draft.docx',
-                sourceHash: $sourceHash,
-                docxBinaryProvider: fn (): string => $cdrDocx->buildDocxBinary(
-                    $cdr,
-                    $data['content'],
-                    $data['photoVersion'],
-                ),
-                user: request()->user(),
-                canEdit: Gate::allows('updateDraft', $cdr),
-                backUrl: route('ib39.cdr.edit', $cdr),
-                backLabel: 'Back to CDR Workspace',
-                downloadPdfUrl: Gate::allows('downloadDraft', $cdr) ? route('ib39.cdr.download', $cdr) : null,
-                previewUrl: route('ib39.cdr.preview', $cdr),
-                extraMeta: $data['photoVersion'] !== null
-                    ? ['photo_version_id' => $data['photoVersion']->id]
-                    : [],
-            );
-            if ($editorResponse !== null) {
-                return $editorResponse;
-            }
-        }
 
         return $this->document($cdr, false);
     }
@@ -230,8 +294,9 @@ class CdrController extends Controller
 
         if ($photoVersion !== null) {
             abort_unless(in_array($photoVersion->mime_type, ['image/jpeg', 'image/png'], true), 422, 'The saved FR photo has an unsupported format.');
-            if (Storage::disk('local')->exists($photoVersion->storage_path)) {
-                $photoSource = 'data:'.$photoVersion->mime_type.';base64,'.base64_encode(Storage::disk('local')->get($photoVersion->storage_path));
+            $disk = Storage::disk($photoVersion->storage_disk ?? 'local');
+            if ($disk->exists($photoVersion->storage_path)) {
+                $photoSource = 'data:'.$photoVersion->mime_type.';base64,'.base64_encode($disk->get($photoVersion->storage_path));
             }
         }
 

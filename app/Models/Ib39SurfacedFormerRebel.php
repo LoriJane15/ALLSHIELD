@@ -26,6 +26,8 @@ class Ib39SurfacedFormerRebel extends Model
 
     public const OVERALL_CASE_STATUS_JAPIC_CERTIFIED = 'JAPIC Certified';
 
+    public const PROFILE_CASE_STATUS_FEA_COMPLETED = 'FEA Completed';
+
     public const OVERALL_CASE_STATUS_CANCELLED = 'Cancelled';
 
     protected $fillable = [
@@ -77,6 +79,15 @@ class Ib39SurfacedFormerRebel extends Model
                     };
             },
         );
+    }
+
+    public function profileCaseStatus(bool $feaCompleted): string
+    {
+        $status = $this->overall_case_status;
+
+        return $feaCompleted && $status !== self::OVERALL_CASE_STATUS_CANCELLED
+            ? self::PROFILE_CASE_STATUS_FEA_COMPLETED
+            : $status;
     }
 
     public function hasCompletedCdrWithCurrentFinalDocument(): bool

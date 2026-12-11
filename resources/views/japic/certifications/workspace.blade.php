@@ -169,6 +169,9 @@
                 </div>
             @endif
 
+            @if(session('japic_preview_notice'))
+                <p class="alert alert-warning" role="status">{{ session('japic_preview_notice') }}</p>
+            @endif
             @if($draftReadOnly)
                 @include('japic.certifications.partials.draft-editor')
             @elseif($canPreviewFinal)
@@ -197,7 +200,11 @@
                     </section>
                 @endif
             @elseif($canPreviewDraft)
-                <iframe class="certification-document-frame" title="Official JAPIC certification draft preview" src="{{ route('japic.certifications.preview', ['japicCertificationProcessing' => $processing, 'embedded' => 1]) }}" loading="lazy"></iframe>
+                @if($processing->status === \App\Enums\JapicCertificationStatus::Cancelled || Gate::denies('view', $processing))
+                    <iframe class="certification-document-frame" title="Official JAPIC certification draft preview" src="{{ route('japic.certifications.preview', ['japicCertificationProcessing' => $processing, 'embedded' => 1]) }}" loading="lazy"></iframe>
+                @else
+                    <a class="btn btn-outline-primary" href="{{ route('japic.certifications.preview', $processing) }}">Preview Draft</a>
+                @endif
             @else
                 <section class="profile-card"><div class="profile-card-body">Certification document is not yet available.</div></section>
             @endif

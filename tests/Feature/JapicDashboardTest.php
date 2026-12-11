@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PDO;
 use Tests\TestCase;
 
 class JapicDashboardTest extends TestCase
@@ -21,8 +22,87 @@ class JapicDashboardTest extends TestCase
     {
         $user = User::factory()->role('japic')->create();
         $this->actingAs($user)->get(route('japic.dashboard'))->assertOk()
-            ->assertSee('No certification tasks are currently available.')
+            ->assertSee('No certification records available')
+            ->assertDontSee('<canvas id="japicStageChart"', false)
             ->assertSee('No intake notifications are available.');
+    }
+
+    public function test_one_drafting_record_renders_its_stage_using_the_blade_and_chart_dataset(): void
+    {
+        $user = User::factory()->role('japic')->create();
+        $this->processing('Drafting', JapicCertificationStatus::Drafting, '2026-09-20');
+
+        $pdo = DB::connection()->getPdo();
+        $originalCase = $pdo->getAttribute(PDO::ATTR_CASE);
+        $pdo->setAttribute(PDO::ATTR_CASE, PDO::CASE_LOWER);
+        try {
+            $response = $this->actingAs($user)->get(route('japic.dashboard'));
+        } finally {
+            $pdo->setAttribute(PDO::ATTR_CASE, $originalCase);
+        }
+
+        $response->assertOk()
+            ->assertSee('<canvas id="japicStageChart"', false)
+            ->assertDontSee('japic-stage-pills', false)
+            ->assertSee('data: stage.counts', false)
+            ->assertSee('labels: stage.labels', false)
+            ->assertDontSee('No certification records available');
+
+        $this->assertSame(1, preg_match('/<script type="application\/json" id="japicStageChartData">(.*?)<\/script>/s', $response->getContent(), $matches));
+        $payload = json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertEquals($response->viewData('stageChartData'), $payload);
+        $this->assertSame('Drafting', $payload['labels'][1]);
+        $this->assertSame([0, 1, 0, 0, 0], $payload['counts']);
+        $this->assertSame(1, $payload['total']);
+    }
+
+    public function test_all_chart_stages_count_processings_once_regardless_of_document_versions(): void
+    {
+        $user = User::factory()->role('japic')->create();
+        $statuses = collect(JapicCertificationStatus::cases())
+            ->reject(fn (JapicCertificationStatus $status) => $status === JapicCertificationStatus::Cancelled);
+        foreach ($statuses as $status) {
+            $processing = $this->processing($status->value, $status, '2026-09-20');
+            if ($status === JapicCertificationStatus::Completed) {
+                foreach ([1, 2] as $version) {
+                    $processing->documentVersions()->create([
+                        'version_number' => $version,
+                        'storage_path' => 'japic/test-'.$version.'.pdf',
+                        'original_filename' => 'signed.pdf',
+                        'mime_type' => 'application/pdf',
+                        'size_bytes' => 1,
+                        'sha256' => str_repeat('a', 64),
+                        'uploaded_by' => $user->id,
+                        'all_signatories_confirmed' => true,
+                        'correct_final_confirmed' => true,
+                        'uploaded_at' => now(),
+                    ]);
+                }
+                $this->assertSame(2, $processing->documentVersions()->count());
+            }
+        }
+
+        $this->actingAs($user)->get(route('japic.dashboard'))->assertOk()
+            ->assertViewHas('stageChartData', fn (array $data) => $data['labels'] === $statuses->pluck('value')->all()
+                && $data['counts'] === [1, 1, 1, 1, 1]
+                && $data['total'] === 5);
+    }
+
+    public function test_cancelled_deleted_and_other_users_records_do_not_create_stage_bars(): void
+    {
+        $user = User::factory()->role('japic')->create();
+        $otherUser = User::factory()->role('japic')->create();
+        $this->processing('Cancelled', JapicCertificationStatus::Cancelled, '2026-09-20');
+        $deleted = $this->processing('Deleted', JapicCertificationStatus::Drafting, '2026-09-20');
+        $deleted->surfacedFormerRebel->delete();
+        $this->processing('Assigned elsewhere', JapicCertificationStatus::Drafting, '2026-09-20')
+            ->update(['assigned_to' => $otherUser->id]);
+
+        $this->actingAs($user)->get(route('japic.dashboard'))->assertOk()
+            ->assertViewHas('stageChartData', fn (array $data) => $data['counts'] === [0, 0, 0, 0, 0] && $data['total'] === 0)
+            ->assertSee('Cancelled: 1')
+            ->assertSee('No certification records available')
+            ->assertDontSee('<canvas id="japicStageChart"', false);
     }
 
     public function test_dashboard_and_deadline_accessors_cover_calendar_day_boundaries(): void

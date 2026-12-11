@@ -15,6 +15,9 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    // Set only after applying the CDR revision migration and configuring a private S3 bucket.
+    'cdr_disk' => env('CDR_STORAGE_DISK'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks

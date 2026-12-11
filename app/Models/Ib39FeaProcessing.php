@@ -9,6 +9,7 @@ use App\Enums\Ib39FeaOverallStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Ib39FeaProcessing extends Model
 {
@@ -27,6 +28,14 @@ class Ib39FeaProcessing extends Model
     public function histories(): HasMany
     {
         return $this->hasMany(Ib39FeaProcessingHistory::class, 'fea_processing_id');
+    }
+
+    public function latestCompletion(): HasOne
+    {
+        return $this->hasOne(Ib39FeaProcessingHistory::class, 'fea_processing_id')
+            ->ofMany(['id' => 'max'], fn ($query) => $query
+                ->where('event', 'overall_status_changed')
+                ->where('to_status', Ib39FeaOverallStatus::Completed->value));
     }
 
     public function comments(): HasMany

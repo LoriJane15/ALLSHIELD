@@ -16,10 +16,6 @@ class DashboardController extends Controller
     {
         Gate::authorize('viewAny', JapicCertificationProcessing::class);
         $user = $request->user();
-        $statuses = JapicCertificationStatus::cases();
-        $statusSql = collect($statuses)->map(fn ($status) => "SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS status_{$status->name}")->implode(', ');
-        $bindings = collect($statuses)->pluck('value')->all();
-
         $today = today()->toDateString();
         $monthStart = now()->startOfMonth()->toDateTimeString();
         $monthEnd = now()->endOfMonth()->toDateTimeString();
@@ -28,13 +24,12 @@ class DashboardController extends Controller
             ->where(fn ($query) => $query->whereNull('assigned_to')->orWhere('assigned_to', $user->id));
 
         $stats = (clone $baseQuery)
-            ->selectRaw("COUNT(*) AS total,
+            ->selectRaw('COUNT(*) AS total,
                 SUM(CASE WHEN status NOT IN (?, ?) THEN 1 ELSE 0 END) AS requiring_action,
                 SUM(CASE WHEN status NOT IN (?, ?) AND DATE(due_at) < ? THEN 1 ELSE 0 END) AS overdue,
                 SUM(CASE WHEN status = ? AND completed_at BETWEEN ? AND ? THEN 1 ELSE 0 END) AS completed_this_month,
                 SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS completed,
-                SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS cancelled,
-                {$statusSql}", [
+                SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS cancelled', [
                 JapicCertificationStatus::Completed->value,
                 JapicCertificationStatus::Cancelled->value,
                 JapicCertificationStatus::Completed->value,
@@ -45,20 +40,19 @@ class DashboardController extends Controller
                 $monthEnd,
                 JapicCertificationStatus::Completed->value,
                 JapicCertificationStatus::Cancelled->value,
-                ...$bindings,
             ])->first();
 
-        $statusCounts = collect($statuses)->mapWithKeys(fn ($status) => [
-            $status->value => (int) ($stats->{'status_'.$status->name} ?? 0),
-        ]);
-
-        $stageOrder = [
-            JapicCertificationStatus::Pending->value,
-            JapicCertificationStatus::Drafting->value,
-            JapicCertificationStatus::ForSigning->value,
-            JapicCertificationStatus::AwaitingFinalUpload->value,
-            JapicCertificationStatus::Completed->value,
-        ];
+        $stageOrder = collect(JapicCertificationStatus::cases())
+            ->reject(fn (JapicCertificationStatus $status) => $status === JapicCertificationStatus::Cancelled)
+            ->pluck('value')
+            ->all();
+        $statusCounts = (clone $baseQuery)
+            ->whereIn('status', $stageOrder)
+            ->whereHas('surfacedFormerRebel')
+            ->selectRaw('status, COUNT(*) AS stage_count')
+            ->groupBy('status')
+            ->toBase()
+            ->pluck('stage_count', 'status');
         $stageCounts = array_map(fn (string $label) => (int) ($statusCounts[$label] ?? 0), $stageOrder);
         $stageTotal = array_sum($stageCounts);
         $stageChartData = [
@@ -131,7 +125,6 @@ class DashboardController extends Controller
 
         return view('japic.dashboard', [
             'stats' => $stats,
-            'statusCounts' => $statusCounts->filter(),
             'stageChartData' => $stageChartData,
             'monthlyTrendData' => $monthlyTrendData,
             'attentionCases' => $attentionCases,

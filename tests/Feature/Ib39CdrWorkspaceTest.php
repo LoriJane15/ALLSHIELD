@@ -68,7 +68,7 @@ class Ib39CdrWorkspaceTest extends TestCase
             ->assertSee('Custodial Debriefing Report')
             ->assertSee('All changes saved')
             ->assertSee('Preview Draft')
-            ->assertSee('Save Draft')
+            ->assertSee('Save as Draft')
             ->assertDontSee('Draft Editor')
             ->assertDontSee('Submit as Final')
             ->assertDontSee('Save FR Photo')
@@ -97,7 +97,7 @@ class Ib39CdrWorkspaceTest extends TestCase
             ->assertSee('fieldset class="cdr-read-only-fields" disabled', false)
             ->assertSee('View Uploaded CDR')
             ->assertSee('Completed / Read-only')
-            ->assertSee('Preview Draft')
+            ->assertDontSee('Preview Draft')
             ->assertSee('Comments &amp; Remarks', false)
             ->assertSee('Document History')
             ->assertSee('name="content[assessment]"', false)
@@ -108,7 +108,7 @@ class Ib39CdrWorkspaceTest extends TestCase
             ->assertDontSee('Replace CDR')
             ->assertDontSee('Version 1')
             ->assertDontSee('v1');
-        $this->actingAs($this->actor)->get(route('ib39.cdr.preview', $cdr))
+        $this->actingAs($this->actor)->get(route('ib39.cdr.print', $cdr))
             ->assertOk()
             ->assertSee('Completed workspace assessment')
             ->assertSee('>Print</a>', false)
@@ -155,10 +155,10 @@ class Ib39CdrWorkspaceTest extends TestCase
 
         $this->actingAs($this->actor)->get(route('ib39.cdr.edit', $cdr))
             ->assertOk()
-            ->assertSeeInOrder(['Draft Created', 'Drafting Started', 'Saved as Draft', 'Draft Updated'])
+            ->assertSeeInOrder(['Draft Created', 'Saved as Draft', 'Added: Assessment', 'Draft Updated', 'Updated: Assessment'])
             ->assertSee('Juan Dela Cruz')
-            ->assertSee('39th IB')
-            ->assertSee('Sep 29, 2026 · 11:01 PM');
+            ->assertSee('CDR Workspace')
+            ->assertSee('September 29, 2026, 11:01 PM');
     }
 
     public function test_completed_upload_event_displays_without_version_or_replacement_ui(): void

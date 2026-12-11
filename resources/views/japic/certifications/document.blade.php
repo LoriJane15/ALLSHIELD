@@ -176,27 +176,27 @@
         margin-bottom: 1.5mm;
     }
     .personnel {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: 18mm;
-        row-gap: 5mm;
-        text-align: center;
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
     }
     .person {
-        break-inside: avoid;
-        padding-top: 9mm;
+        vertical-align: bottom;
+        padding: 9mm 0 0;
     }
-    .person .name {
+    .person:first-child {
+        width: 56%;
+        padding-right: 4mm;
+    }
+    .person .signature-name {
         font-weight: 700;
-        border-bottom:1px solid #111;
-        padding-bottom: 0.8mm;
-        text-transform: uppercase;
-        min-height: 5.5mm;
+        text-decoration: underline;
+        overflow-wrap: break-word;
         font-size: 9.8pt;
     }
-    .person .rank {
-        font-size: 9pt;
-        margin-top: 1mm;
+    .person .signature-rank {
+        font-weight: 400;
+        overflow-wrap: break-word;
     }
     .copies {
         font-size: 8.5pt;
@@ -232,8 +232,18 @@
         .document-intro { grid-template-columns: 1fr; }
         .photo { margin: 0 auto; }
         .meta { grid-template-columns: 1fr; }
-        .personnel { grid-template-columns: 1fr; }
     }
+    @if($pdfMode ?? false)
+        body { background: #fff; }
+        .sheet { width: auto; min-height: 0; }
+        .committee, .headquarters { display: table; table-layout: fixed; width: 100%; }
+        .committee > div, .headquarters > div { display: table-cell; vertical-align: middle; }
+        .committee > .emblem-slot { width: 25%; }
+        .emblem-placeholder { display: block; margin: 0 auto; padding-top: 4mm; }
+        .document-intro { min-height: 43mm; }
+        .meta { float: left; width: 65%; }
+        .photo { float: right; }
+    @endif
 </style>
 </head>
 <body>
@@ -254,9 +264,9 @@
 <main class="sheet">
     <header>
         <div class="committee">
-            <div class="emblem-placeholder" aria-label="Left official emblem placeholder">Emblem<br>pending</div>
+            <div class="emblem-slot"><div class="emblem-placeholder" aria-label="Left official emblem placeholder">Emblem<br>pending</div></div>
             <div>JOINT AFP-PNP<br>INTELLIGENCE COMMITTEE</div>
-            <div class="emblem-placeholder" aria-label="Right official emblem placeholder">Emblem<br>pending</div>
+            <div class="emblem-slot"><div class="emblem-placeholder" aria-label="Right official emblem placeholder">Emblem<br>pending</div></div>
         </div>
         <div class="headquarters">
             <div><strong>GENERAL HEADQUARTERS<br>ARMED FORCES OF THE PHILIPPINES</strong><br>Camp General Emilio Aguinaldo<br>Quezon City</div>
@@ -277,33 +287,23 @@
 
     <p class="purpose">{{ $wording['purpose'] }}</p>
 
-    <section class="signatory-group">
-        <div class="label">PREPARED BY:</div>
-        <div class="personnel">
-            @forelse($certificate['prepared_by'] as $person)
-                <div class="person">
-                    <div class="name">{{ $person['full_name'] ?: ' ' }}</div>
-                    <div class="rank">{{ $person['rank'] }}</div>
-                </div>
-            @empty
-                <div class="person"><div class="name"> </div><div class="rank"></div></div>
-            @endforelse
-        </div>
-    </section>
-
-    <section class="signatory-group">
-        <div class="label">ATTESTED BY:</div>
-        <div class="personnel">
-            @forelse($certificate['attested_by'] as $person)
-                <div class="person">
-                    <div class="name">{{ $person['full_name'] ?: ' ' }}</div>
-                    <div class="rank">{{ $person['rank'] }}</div>
-                </div>
-            @empty
-                <div class="person"><div class="name"> </div><div class="rank"></div></div>
-            @endforelse
-        </div>
-    </section>
+    @foreach(['prepared_by' => 'PREPARED BY:', 'attested_by' => 'ATTESTED BY:'] as $section => $heading)
+        <section class="signatory-group">
+            <div class="label">{{ $heading }}</div>
+            <table class="personnel" role="presentation">
+                @foreach(array_chunk($certificate[$section] ?: [[]], 2) as $people)
+                    <tr>
+                        @foreach(array_pad($people, 2, []) as $person)
+                            <td class="person">
+                                <div class="signature-name">{{ mb_strtoupper(trim($person['full_name'] ?? '')) }}</div>
+                                <div class="signature-rank">{{ $person['rank'] ?? '' }}</div>
+                            </td>
+                        @endforeach
+                    </tr>
+                @endforeach
+            </table>
+        </section>
+    @endforeach
 
     <div class="copies">
         <strong>Copy Furnished:</strong>

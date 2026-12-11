@@ -58,11 +58,21 @@ class JapicCertificationListTest extends TestCase
     public function test_filters_are_allowlisted_validated_and_pagination_keeps_only_validated_values(): void
     {
         $japic = User::factory()->role('japic')->create();
-        foreach (range(1, 16) as $number) {
-            $this->processing('LIST-'.$number, 'Person '.$number);
-        }
-        $this->actingAs($japic)->get(route('japic.certifications.index', ['status' => JapicCertificationStatus::Pending->value, 'page' => 1]))
-            ->assertOk()->assertSee('page=2');
+        $records = collect(range(1, 16))->map(fn (int $number) => $this->processing('LIST-'.$number, 'Person '.$number));
+        $latest = $records->first();
+        $latest->forceFill([
+            'received_at' => $latest->received_at->addDay(),
+            'due_at' => $latest->due_at->addDay(),
+        ])->save();
+        $filters = ['status' => JapicCertificationStatus::Pending->value];
+
+        $this->actingAs($japic)->get(route('japic.certifications.index', [...$filters, 'page' => 1]))
+            ->assertOk()->assertSee('page=2')
+            ->assertViewHas('records', fn ($page) => $page->getCollection()->modelKeys() === [
+                $latest->id, ...$records->slice(2)->reverse()->pluck('id')->all(),
+            ]);
+        $this->actingAs($japic)->get(route('japic.certifications.index', [...$filters, 'page' => 2]))
+            ->assertOk()->assertViewHas('records', fn ($page) => $page->getCollection()->modelKeys() === [$records[1]->id]);
         foreach ([['status' => 'Delayed'], ['timing' => 'late'], ['received_from' => '09/01/2026'], ['unknown' => 'x']] as $filters) {
             $this->actingAs($japic)->get(route('japic.certifications.index', $filters))->assertSessionHasErrors();
         }

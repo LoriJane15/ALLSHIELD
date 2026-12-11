@@ -207,40 +207,6 @@
         height: 240px;
         width: 100%;
     }
-    .japic-stage-pills {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.45rem;
-        margin-top: 0.9rem;
-        padding-top: 0.85rem;
-        border-top: 1px solid #f1f5f9;
-    }
-    .japic-stage-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
-        padding: 0.26rem 0.65rem;
-        border-radius: 8px;
-        background: #f8fafc;
-        border: 1px solid #cbd5e1;
-        font-size: 0.74rem;
-        font-weight: 700;
-        color: #334155;
-        text-decoration: none !important;
-        transition: all 0.15s ease;
-    }
-    .japic-stage-pill:hover {
-        background: #eef4fc;
-        border-color: #0b4da2;
-        color: #002858;
-    }
-    .japic-stage-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        flex-shrink: 0;
-    }
-
     /* Notifications & Attention Split */
     .japic-notif-grid {
         display: grid;
@@ -308,7 +274,6 @@
     $overdueCount = (int) ($stats->overdue ?? 0);
     $completedThisMonth = (int) ($stats->completed_this_month ?? 0);
     $cancelledCount = (int) ($stats->cancelled ?? 0);
-    $stageColors = ['#64748b', '#1a6fc4', '#d98200', '#0b4da2', '#059669'];
 @endphp
 <div class="japic-dash">
     {{-- 1. Executive Header --}}
@@ -385,21 +350,13 @@
                 </div>
             </div>
             <div class="japic-panel-body">
-                @if ($receivedTotal === 0)
+                @if ($stageChartData['total'] === 0)
                     <div class="text-center py-5 text-muted" style="font-size: 0.85rem;">
-                        No certification tasks are currently available.
+                        No certification records available
                     </div>
                 @else
                     <div class="japic-chart-box">
                         <canvas id="japicStageChart" role="img" aria-label="Horizontal bar chart of certification cases across Pending, Drafting, For Signing, Awaiting Final Upload, and Completed"></canvas>
-                    </div>
-                    <div class="japic-stage-pills">
-                        @foreach ($stageChartData['labels'] as $idx => $label)
-                            <a href="{{ route('japic.certifications.index', ['status' => $label]) }}" class="japic-stage-pill">
-                                <span class="japic-stage-dot" style="background: {{ $stageColors[$idx] }};"></span>
-                                <span>{{ $label }}: <strong>{{ number_format($stageChartData['counts'][$idx]) }}</strong></span>
-                            </a>
-                        @endforeach
                     </div>
                 @endif
             </div>
@@ -514,10 +471,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const stageCanvas = document.getElementById('japicStageChart');
     const stageDataEl = document.getElementById('japicStageChartData');
-    if (stageCanvas && stageDataEl && stageCanvas.dataset.chartInitialized !== 'true') {
-        const stage = JSON.parse(stageDataEl.textContent || '{}');
-        stageCanvas.dataset.chartInitialized = 'true';
-
+    const stage = stageCanvas && stageDataEl ? JSON.parse(stageDataEl.textContent) : null;
+    if (stage?.total > 0 && stageCanvas.dataset.chartInitialized !== 'true') {
         new Chart(stageCanvas.getContext('2d'), {
             type: 'horizontalBar',
             data: {
@@ -538,10 +493,13 @@ document.addEventListener('DOMContentLoaded', function () {
                     yPadding: 8,
                     cornerRadius: 8,
                     callbacks: {
+                        title: function (items) {
+                            return items.length ? stage.labels[items[0].index] : '';
+                        },
                         label: function (item) {
-                            const count = (stage.counts || [])[item.index] ?? 0;
-                            const pct = (stage.percentages || [])[item.index] ?? 0;
-                            return ' ' + count + ' case(s) (' + pct + '%)';
+                            const count = stage.counts[item.index];
+                            const pct = stage.percentages[item.index];
+                            return count + (count === 1 ? ' certification' : ' certifications') + ' (' + pct + '%)';
                         },
                     },
                 },
@@ -557,6 +515,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 },
             },
         });
+        stageCanvas.dataset.chartInitialized = 'true';
     }
 
     const trendCanvas = document.getElementById('japicTrendChart');

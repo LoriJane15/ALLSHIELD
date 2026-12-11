@@ -11,16 +11,22 @@ use App\Models\PswdoEnrollmentDocument;
 use App\Models\PswdoEnrollmentDocumentDraft;
 use App\Models\User;
 use App\Services\Ib39SurfacedFormerRebelService;
+use App\Services\OnlyOfficeDraftService;
+use App\Services\OnlyOfficeService;
 use App\Services\PswdoEnrollmentIntakeService;
 use App\Support\OfficialDocumentPdf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use LogicException;
+use PhpOffice\PhpWord\IOFactory;
+use PhpOffice\PhpWord\PhpWord;
 use Tests\TestCase;
+use ZipArchive;
 
 class PswdoFinalDocumentTest extends TestCase
 {
@@ -131,7 +137,7 @@ class PswdoFinalDocumentTest extends TestCase
             ->assertOk()
             ->assertSee($document->original_filename)
             ->assertSee('is not stored on this local server')
-            ->assertSee('Showing the saved E-CLIP Enrollment Form instead');
+            ->assertSee('Showing the saved ECLIP Enrollment Form instead');
 
         $this->enrollment->documentDrafts()->delete();
 
@@ -154,7 +160,7 @@ class PswdoFinalDocumentTest extends TestCase
 
         $this->actingAs($this->pswdo)->get(route('pswdo.enrollments.workspace', [$this->enrollment, $document]))
             ->assertOk()
-            ->assertSee('Uploaded Final E-CLIP Enrollment Form')
+            ->assertSee('Uploaded Final ECLIP Enrollment Form')
             ->assertSee('View Uploaded File')
             ->assertSee('Completed / Read-only')
             ->assertSee('Preview Draft')
@@ -169,7 +175,7 @@ class PswdoFinalDocumentTest extends TestCase
             ->assertSee($this->pswdo->name)
             ->assertSee('PSWDO')
             ->assertSee('datetime=', false)
-            ->assertDontSee('<iframe title="E-CLIP Enrollment Form"', false);
+            ->assertDontSee('<iframe title="ECLIP Enrollment Form"', false);
         $this->actingAs($this->pswdo)->putJson(route('pswdo.enrollments.eclip-draft.update', $this->enrollment), [
             'revision' => 1,
             'draft' => array_replace($payload, ['address' => 'Forbidden replacement']),
@@ -183,7 +189,8 @@ class PswdoFinalDocumentTest extends TestCase
             'document_type' => PswdoEnrollmentDocumentType::EclipEnrollmentForm->value,
         ]);
         $blankWorkspace = $this->actingAs($this->pswdo)->get($workspaceUrl)->assertOk()
-            ->assertSee('Upload Final E-CLIP Enrollment Form')
+            ->assertSee('Upload Final ECLIP Enrollment Form')
+            ->assertDontSee('E-CLIP')
             ->assertSee('All changes saved')
             ->assertSee('Preview Draft')
             ->assertDontSee('Mandatory Verification Checklist')
@@ -274,7 +281,7 @@ class PswdoFinalDocumentTest extends TestCase
         ]);
         $this->actingAs($this->pswdo)->get($otherTypeUrl)->assertOk()
             ->assertSee('Upload Final Initial Interview Form')
-            ->assertSee('E-CLIP Enrollment Form')
+            ->assertSee('ECLIP Enrollment Form')
             ->assertSee('Initial Interview Form drafting area', false)
             ->assertSee('id="pswdoIifDraftForm"', false)
             ->assertDontSee('id="pswdoEclipDraftForm"', false);
@@ -286,7 +293,7 @@ class PswdoFinalDocumentTest extends TestCase
             'pswdoEnrollment' => $this->enrollment,
             'document_type' => PswdoEnrollmentDocumentType::InitialInterviewForm->value,
         ]);
-        $this->actingAs($this->pswdo)->get($workspaceUrl)->assertOk()
+        $blankWorkspace = $this->actingAs($this->pswdo)->get($workspaceUrl)->assertOk()
             ->assertSee('Upload Final Initial Interview Form')
             ->assertSee('Initial Interview Form drafting area', false)
             ->assertSee('All changes saved')
@@ -296,6 +303,23 @@ class PswdoFinalDocumentTest extends TestCase
             ->assertSee('name="belongs_to_fr_confirmed"', false)
             ->assertSee('name="final_signed_confirmed"', false)
             ->assertSee('name="draft[interviewer_name]"', false)
+            ->assertSeeInOrder([
+                'name="draft[interviewer_name]"',
+                'placeholder="Last Name, First Name, Middle Name" aria-describedby="iif-interviewer-name-format"',
+                'id="iif-interviewer-name-format" class="d-block text-muted mt-1">(Last Name, First Name, Middle Name)</small>',
+                'name="draft[encoder_name]"',
+                'placeholder="Last Name, First Name, Middle Name" aria-describedby="iif-encoder-name-format"',
+                'id="iif-encoder-name-format" class="d-block text-muted mt-1">(Last Name, First Name, Middle Name)</small>',
+            ], false)
+            ->assertDontSee('Signature over Printed Name')
+            ->assertDontSee('I, the undersigned, have been briefed properly')
+            ->assertDontSee('I, the undersigned, have verified and confirmed')
+            ->assertDontSee('name="draft[consent_printed_name]"', false)
+            ->assertDontSee('name="draft[verification_printed_name]"', false)
+            ->assertDontSee('name="draft[consent_date]"', false)
+            ->assertDontSee('name="draft[verification_date]"', false)
+            ->assertSee('class="table table-bordered iif-frequency"', false)
+            ->assertDontSee('name="draft[unfair_treatment]"', false)
             ->assertSee('name="draft[current_separation_reasons][]"', false)
             ->assertSee('name="draft[difficulty_sleeping]"', false)
             ->assertSee('class="btn btn-outline-primary btn-sm disabled"', false)
@@ -309,6 +333,11 @@ class PswdoFinalDocumentTest extends TestCase
         $this->assertDatabaseCount('pswdo_enrollment_document_drafts', 0);
 
         $iifPayload = $this->initialInterviewPayload();
+        foreach ($iifPayload as $key => $value) {
+            if ($key !== 'unfair_treatment') {
+                $blankWorkspace->assertSee('name="draft['.$key.']'.(is_array($value) ? '[]' : '').'"', false);
+            }
+        }
         $this->actingAs($this->pswdo)->putJson(route('pswdo.enrollments.initial-interview-draft.update', $this->enrollment), [
             'revision' => 0,
             'draft' => $iifPayload,
@@ -327,20 +356,43 @@ class PswdoFinalDocumentTest extends TestCase
         $this->assertNotNull($drafts[PswdoEnrollmentDocumentType::InitialInterviewForm->value]->saved_at);
         $this->assertStringNotContainsString('Saved Interviewer', DB::table('pswdo_enrollment_document_drafts')
             ->where('document_type', PswdoEnrollmentDocumentType::InitialInterviewForm->value)->value('payload'));
+        $update = route('pswdo.enrollments.initial-interview-draft.update', $this->enrollment);
+        $this->putJson($update, ['revision' => 1, 'draft' => $iifPayload])->assertOk()->assertJsonPath('revision', 1);
+        $this->putJson($update, ['revision' => 1, 'draft' => ['interview_date' => '10/01/26', 'stay_months' => 12, 'difficulty_sleeping' => 'daily']])
+            ->assertUnprocessable()->assertJsonValidationErrors(['draft.interview_date', 'draft.stay_months', 'draft.difficulty_sleeping']);
+        $this->assertSame(1, DB::table('audit_logs')->where('action', 'pswdo_iif_workspace_saved')->count());
 
+        $legacySignatures = [
+            'consent_printed_name' => 'Legacy Consent Name',
+            'verification_printed_name' => 'Legacy Verification Name',
+            'consent_date' => '2026-11-07',
+            'verification_date' => '2026-11-08',
+        ];
+        $iifDraft = $drafts[PswdoEnrollmentDocumentType::InitialInterviewForm->value];
+        $iifDraft->update(['payload' => [...$iifPayload, ...$legacySignatures]]);
         $savedWorkspace = $this->actingAs($this->pswdo)->get($workspaceUrl)->assertOk()
-            ->assertSee('value="Saved Interviewer"', false)
+            ->assertSee('value="Saved Interviewer, Given Jr."', false)
+            ->assertSee('value="Saved Encoder, Given III"', false)
+            ->assertDontSee('Download saved PDF')
+            ->assertDontSee(route('pswdo.enrollments.initial-interview-draft.download', $this->enrollment), false)
+            ->assertDontSee('Legacy Consent Name')->assertDontSee('Legacy Verification Name')
             ->assertSee('Saved reasons for leaving')
             ->assertSee('Saved emergency address')
-            ->assertSee('value="often" checked', false);
+            ->assertSee('value="often" aria-label="Difficulty Sleeping / Bad dreams: Often" checked', false);
         $this->assertStringNotContainsString('class="btn btn-outline-primary btn-sm disabled"', $savedWorkspace->getContent());
 
-        $preview = $this->actingAs($this->pswdo)->get(route('pswdo.enrollments.initial-interview-draft.preview', $this->enrollment))
-            ->assertOk()
+        $this->get(route('pswdo.enrollments.initial-interview-draft.preview', $this->enrollment))
+            ->assertRedirect($workspaceUrl)->assertSessionHas('iif_preview_notice')->assertSessionHasNoErrors();
+
+        $preview = new TestResponse(response()->view('pswdo.enrollments.documents.initial-interview-form', [
+            'payload' => $iifDraft->payload, 'printMode' => true, 'officeSource' => true, 'backUrl' => '', 'downloadUrl' => '',
+        ]));
+        $preview->assertOk()
             ->assertSee('INITIAL INTERVIEW FORM (35 minutes)')
             ->assertSee('(May be conducted together with Needs Assessment tool)')
             ->assertSee('Name of Interviewer')
             ->assertSee('Saved Interviewer')
+            ->assertSee('I, the undersigned, have been briefed properly')
             ->assertSee('Signature over Printed Name')
             ->assertSee('Name of Encoder')
             ->assertSee('PART I: PROFILE OF RESPONDENT (3 minutes)')
@@ -359,8 +411,24 @@ class PswdoFinalDocumentTest extends TestCase
             ->assertSee('Always')
             ->assertSee('Saved avoidance person')
             ->assertSee('I, the undersigned, have verified and confirmed the contents of this initial interview.')
-            ->assertSee('>Print</button>', false)
-            ->assertSee('>Download</a>', false);
+            ->assertSeeInOrder(['Name of Interviewer:', 'Saved Interviewer, Given Jr.', '(Last Name, First Name, Middle Name)', 'Name of Encoder:', 'Saved Encoder, Given III', '(Last Name, First Name, Middle Name)'])
+            ->assertDontSee('Legacy Consent Name')->assertDontSee('Legacy Verification Name')
+            ->assertSee('10/01/26')->assertSee('10/02/26')
+            ->assertDontSee('11/07/26')->assertDontSee('11/08/26')
+            ->assertSee('Saved medical condition<br>', false)
+            ->assertSee('__IIF_PAGE_5__');
+        preg_match_all('/<table class="signature-row">.*?<\/table>/s', $preview->getContent(), $signatureRows);
+        $this->assertCount(2, $signatureRows[0]);
+        foreach ($signatureRows[0] as $row) {
+            $this->assertStringContainsString('<div class="signature-value">&nbsp;</div><div class="signature-line" style="border-top:.65pt solid #000;">Signature over Printed Name</div>', $row);
+            $this->assertStringContainsString('<div class="signature-value">&nbsp;</div><div class="signature-line" style="border-top:.65pt solid #000;">Date</div>', $row);
+            $this->assertStringNotContainsString('<input', $row);
+        }
+        foreach ($iifPayload as $value) {
+            if (is_string($value) && str_starts_with($value, 'Saved ') && ! str_contains($value, "\n")) {
+                $preview->assertSee($value);
+            }
+        }
         $this->assertStringNotContainsString('SHIELD', $preview->getContent());
 
         $download = $this->actingAs($this->pswdo)->get(route('pswdo.enrollments.initial-interview-draft.download', $this->enrollment))
@@ -373,18 +441,20 @@ class PswdoFinalDocumentTest extends TestCase
         ]);
         $this->actingAs($this->pswdo)->putJson(route('pswdo.enrollments.initial-interview-draft.update', $this->enrollment), [
             'revision' => 1,
+            'complete_iif' => true,
             'draft' => $updated,
         ])->assertOk()->assertJsonPath('revision', 2);
+        foreach ($legacySignatures as $field => $value) {
+            $this->assertSame($value, $iifDraft->fresh()->payload[$field]);
+        }
         $this->actingAs($this->pswdo)->putJson(route('pswdo.enrollments.initial-interview-draft.update', $this->enrollment), [
             'revision' => 1,
             'draft' => array_replace($iifPayload, ['reasons_leaving' => 'Stale overwrite']),
         ])->assertStatus(409);
         $this->assertSame('Updated reasons after interview', PswdoEnrollmentDocumentDraft::query()
             ->where('document_type', PswdoEnrollmentDocumentType::InitialInterviewForm)->sole()->payload['reasons_leaving']);
-        $this->actingAs($this->pswdo)->get(route('pswdo.enrollments.initial-interview-draft.preview', $this->enrollment))
-            ->assertOk()
-            ->assertSee('Latest Version')
-            ->assertDontSee('Saved Interviewer');
+        $this->get($workspaceUrl)->assertOk()->assertSee('Latest Version')->assertDontSee('Saved Interviewer')
+            ->assertSee('Draft updated through PSWDO Workspace')->assertSee('Updated: Interview information, History in the Armed Movement');
 
         $this->upload(PswdoEnrollmentDocumentType::InitialInterviewForm, 'initial-interview-final')->assertSessionHasNoErrors();
         $this->actingAs($this->pswdo)->get($workspaceUrl)->assertOk()
@@ -417,6 +487,9 @@ class PswdoFinalDocumentTest extends TestCase
             ->assertDontSee('name="draft[children][1][first_name]"', false)
             ->assertSee('name="draft[other_family_members][0][income_sources]"', false)
             ->assertSee('name="draft[other_family_members][0][relation]"', false)
+            ->assertSee('<select class="form-control" id="pif-partner-education" name="draft[partner_education]">', false)
+            ->assertSee('row 1 civil status" name="draft[children][0][civil_status]">', false)
+            ->assertSee('row 1 highest education level completed" name="draft[other_family_members][0][education]">', false)
             ->assertSee('name="draft[partner_income_sources]"', false)
             ->assertDontSee('name="draft[partner_income_sources][]"', false)
             ->assertSee('data-pif-add-row="children"', false)
@@ -509,6 +582,9 @@ class PswdoFinalDocumentTest extends TestCase
         $savedWorkspace = $this->actingAs($this->pswdo)->get($workspaceUrl)->assertOk()
             ->assertSee('value="Saved Interviewer"', false)
             ->assertSee('value="Saved Partner"', false)
+            ->assertSee('<option value="College Graduate" selected>College Graduate</option>', false)
+            ->assertSee('<option value="Single" selected>Single</option>', false)
+            ->assertSee('<option value="Grade 7" data-pif-saved-option selected>Grade 7</option>', false)
             ->assertSee('value="agricultural_crops" checked', false);
         $this->assertStringNotContainsString('class="btn btn-outline-primary btn-sm disabled"', $savedWorkspace->getContent());
 
@@ -911,6 +987,136 @@ class PswdoFinalDocumentTest extends TestCase
             ->assertHeader('Content-Type', 'application/pdf');
     }
 
+    public function test_profiling_interview_onlyoffice_uses_one_official_document_and_populates_workspace_answers(): void
+    {
+        config()->set('onlyoffice.enabled', true);
+        config()->set('onlyoffice.jwt_secret', 'test-secret');
+        config()->set('onlyoffice.document_server_url', 'http://localhost:8082');
+
+        $payload = $this->profilingInterviewPayload();
+        $payload['children'] = $this->profilingInterviewRows('Continuation child', 6);
+        $payload['desired_skills'] = ['food_processing'];
+        $this->actingAs($this->pswdo)->putJson(route('pswdo.enrollments.profiling-interview-draft.update', $this->enrollment), [
+            'revision' => 0,
+            'draft' => $payload,
+        ])->assertOk();
+
+        $drafts = app(OnlyOfficeDraftService::class);
+        $scope = 'pswdo-profiling-interview';
+        $id = $this->enrollment->id;
+        Storage::disk('local')->put($drafts->storagePath($scope, $id), 'Obsolete preview');
+        Storage::disk('local')->put($drafts->metaPath($scope, $id), '{"source_hash":"rev-1","docx_version":1}');
+
+        $makeWord = static function (string $answer): string {
+            $word = new PhpWord;
+            $section = $word->addSection();
+            $section->addText($answer);
+            $section->addText('☒');
+            $section->addTable()->addRow()->addCell()->addText('Workspace answer', ['size' => 7]);
+            ob_start();
+            try {
+                IOFactory::createWriter($word, 'Word2007')->save('php://output');
+
+                return ob_get_contents();
+            } finally {
+                ob_end_clean();
+            }
+        };
+        $source = '';
+        $firstEdit = $makeWord('First saved edit');
+        $secondEdit = $makeWord('Second saved edit');
+        Http::fake([
+            'http://localhost:8082/ConvertService.ashx' => function () use (&$source) {
+                $paths = Storage::disk('local')->allFiles('onlyoffice/convert-temp');
+                $source = Storage::disk('local')->get(end($paths));
+
+                return Http::response(['endConvert' => true, 'fileUrl' => 'http://localhost:8082/cache/pif.docx']);
+            },
+            'http://localhost:8082/cache/pif.docx' => Http::response($makeWord('Saved Interviewer')),
+            'http://localhost:8082/cache/pif-first.docx' => Http::response($firstEdit),
+            'http://localhost:8082/cache/pif-second.docx' => Http::response($secondEdit),
+        ]);
+
+        $preview = $this->get(route('pswdo.enrollments.profiling-interview-draft.preview', $this->enrollment))
+            ->assertOk()->assertSee('DocsAPI.DocEditor', false);
+        foreach (['Saved Interviewer', 'College Graduate', 'Saved Cooperative', 'Continuation child 6', 'PART IV: SOCIO POLITICAL PARTICIPATION'] as $text) {
+            $this->assertStringContainsString($text, $source);
+        }
+        $this->assertStringNotContainsString('<img', $source);
+        $query = parse_url($preview->viewData('editorConfig')['document']['url'], PHP_URL_QUERY);
+        $download = $this->get(route('onlyoffice.drafts.file', [$scope, $id]).'?'.$query)->assertOk();
+        $temp = tmpfile();
+        $original = $download->streamedContent();
+        fwrite($temp, $original);
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open(stream_get_meta_data($temp)['uri']));
+
+        try {
+            $xml = $zip->getFromName('word/document.xml');
+            $this->assertStringNotContainsString('<w:drawing', $xml);
+            $this->assertStringNotContainsString('<w:br w:type="page"', $xml);
+            $this->assertStringContainsString('<w:sz w:val="22"', $xml);
+            $this->assertStringContainsString('<w:vertAlign w:val="baseline"', $xml);
+            $this->assertStringContainsString('Workspace answer', $xml);
+            $this->assertStringContainsString('Saved Interviewer', $xml);
+            $this->assertStringContainsString('<w14:checked w14:val="1"', $xml);
+        } finally {
+            $zip->close();
+            fclose($temp);
+        }
+
+        $office = app(OnlyOfficeService::class);
+        $callback = route('onlyoffice.drafts.callback', [$scope, $id]);
+        $key = $preview->viewData('editorConfig')['document']['key'];
+        $sendSave = fn (string $file, int $status = 6) => $this->postJson($callback, ['token' => $office->signJwt([
+            'status' => $status, 'key' => $key, 'url' => 'http://localhost:8082/cache/'.$file,
+            'users' => [(string) $this->pswdo->id],
+        ])]);
+
+        Http::fake(['http://localhost:8082/cache/pif-unchanged.docx' => Http::response($original)]);
+        $sendSave('pif-unchanged.docx', 1)->assertOk();
+        $sendSave('pif-unchanged.docx')->assertOk();
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'pswdo_pif_onlyoffice_saved']);
+        $sendSave('pif-first.docx')->assertOk();
+        $sendSave('pif-first.docx')->assertOk();
+        $sendSave('pif-second.docx', 2)->assertOk();
+        $this->assertSame(2, DB::table('audit_logs')->where('action', 'pswdo_pif_onlyoffice_saved')->count());
+
+        $this->get(route('pswdo.enrollments.workspace', [$id, 'document_type' => 'profiling_interview_form']))
+            ->assertOk()->assertSee('Document updated through OnlyOffice')->assertSee('Word version 2')->assertSee('Word version 3');
+
+        $draft = PswdoEnrollmentDocumentDraft::query()->sole();
+        $previousPayload = $draft->payload;
+        $previousPayload['_onlyoffice']['source_hash'] = 'pif-editable-v1-rev-3';
+        $draft->update(['payload' => $previousPayload]);
+        $this->get(route('pswdo.enrollments.profiling-interview-draft.preview', $this->enrollment))
+            ->assertOk()->assertSee('DocsAPI.DocEditor', false);
+        $updatedMeta = $drafts->readMeta($scope, $id);
+        $this->assertSame('pif-editable-v2-rev-3', $updatedMeta['source_hash']);
+        $this->assertTrue($updatedMeta['custom_edited']);
+        $updated = $this->get(route('onlyoffice.drafts.download-docx', [$scope, $id]))->assertOk();
+        $temp = tmpfile();
+        fwrite($temp, $updated->streamedContent());
+        $this->assertTrue($zip->open(stream_get_meta_data($temp)['uri']));
+        try {
+            $xml = $zip->getFromName('word/document.xml');
+            $this->assertStringContainsString('Second saved edit', $xml);
+            $this->assertStringContainsString('<w:sz w:val="22"', $xml);
+        } finally {
+            $zip->close();
+            fclose($temp);
+        }
+        $this->assertSame(2, DB::table('audit_logs')->where('action', 'pswdo_pif_onlyoffice_saved')->count());
+
+        $this->putJson(route('pswdo.enrollments.profiling-interview-draft.update', $this->enrollment), [
+            'revision' => 3,
+            'draft' => array_replace($payload, ['interviewer_name' => 'Updated through workspace']),
+        ])->assertOk();
+        $sendSave('pif-stale.docx')->assertConflict();
+        $history = $this->get(route('onlyoffice.drafts.download-docx', [$scope, $id, 'version' => 2]))->assertOk();
+        $this->assertSame($firstEdit, $history->streamedContent());
+    }
+
     public function test_profiling_interview_dynamic_family_rows_are_normalized_and_flow_without_truncation(): void
     {
         $saveUrl = route('pswdo.enrollments.profiling-interview-draft.update', $this->enrollment);
@@ -1198,6 +1404,61 @@ class PswdoFinalDocumentTest extends TestCase
         ];
     }
 
+    public function test_endorsement_letter_onlyoffice_uses_official_layout_and_all_saved_fields(): void
+    {
+        config()->set('onlyoffice.enabled', true);
+        config()->set('onlyoffice.jwt_secret', 'test-secret');
+        config()->set('onlyoffice.document_server_url', 'http://localhost:8082');
+        Http::preventStrayRequests();
+
+        $payload = $this->endorsementLetterPayload();
+        $payload['beneficiaries'] = [...$payload['beneficiaries'], ...$this->endorsementBeneficiaries(7)];
+        $payload['grand_total'] = 'PHP 43,000.00';
+        $payload['assistance_summary'] = $this->endorsementAssistanceRows(6);
+        $this->actingAs($this->pswdo)->putJson(route('pswdo.enrollments.endorsement-letter-draft.update', $this->enrollment), [
+            'revision' => 0,
+            'draft' => $payload,
+        ])->assertOk();
+
+        $drafts = app(OnlyOfficeDraftService::class);
+        $scope = 'pswdo-endorsement-letter';
+        $id = $this->enrollment->id;
+        Storage::disk('local')->put($drafts->storagePath($scope, $id), 'Obsolete preview');
+        Storage::disk('local')->put($drafts->metaPath($scope, $id), '{"source_hash":"endorsement-form7-v1-rev-1","docx_version":1}');
+
+        $preview = $this->get(route('pswdo.enrollments.endorsement-letter-draft.preview', $this->enrollment))
+            ->assertOk()->assertSee('DocsAPI.DocEditor', false);
+        $query = parse_url($preview->viewData('editorConfig')['document']['url'], PHP_URL_QUERY);
+        $download = $this->get(route('onlyoffice.drafts.file', [$scope, $id]).'?'.$query)->assertOk();
+        $temp = tmpfile();
+        fwrite($temp, $download->streamedContent());
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open(stream_get_meta_data($temp)['uri']));
+
+        try {
+            $xml = $zip->getFromName('word/document.xml');
+            $this->assertStringContainsString('<w:tbl>', $xml);
+            $this->assertStringContainsString('<w:tblHeader', $xml);
+            $this->assertStringNotContainsString('<w:drawing', $xml);
+            $this->assertStringNotContainsString('FORM 7', $xml);
+            foreach (['top', 'bottom', 'left', 'right'] as $margin) {
+                $this->assertStringContainsString('w:'.$margin.'="1080"', $xml);
+            }
+            $this->assertStringContainsString('<w:sz w:val="21"', $zip->getFromName('word/styles.xml'));
+            $this->assertStringContainsString('<w:sz w:val="22"', $xml);
+            foreach (['ECLIP IS Form', 'October 25, 2026', '2026', 'Saved Sir/Madam', ...$payload['addressee_lines'],
+                'Saved Beneficiary', 'Saved Address', 'NPA', 'Turaife', 'Immediate Assistance', 'PHP 15,000.00',
+                'Saved Pending Case', 'Dynamic Beneficiary 7', 'Synthetic pending-case information', 'PHP 43,000.00',
+                '106', '206', '306', '406', '506', '606', 'GOVERNOR OR HUC/ICC MAYOR', 'Cost Valuation Form',
+            ] as $text) {
+                $this->assertStringContainsString($text, $xml);
+            }
+        } finally {
+            $zip->close();
+            fclose($temp);
+        }
+    }
+
     /** @return array<int, array<string, mixed>> */
     private function endorsementBeneficiaries(int $count): array
     {
@@ -1252,12 +1513,12 @@ class PswdoFinalDocumentTest extends TestCase
     {
         return [
             'as_of_date' => '2026-10-01',
-            'interviewer_name' => 'Saved Interviewer',
+            'interviewer_name' => 'Saved Interviewer, Given Jr.',
             'interviewer_office_designation' => 'Saved Interview Office',
             'interview_date' => '2026-10-01',
             'submission_date' => '2026-10-02',
             'conducting_entity' => 'Saved Conducting Office',
-            'encoder_name' => 'Saved Encoder',
+            'encoder_name' => 'Saved Encoder, Given III',
             'encoder_office_designation' => 'Saved Encoder Office',
             'date_encoded' => '2026-10-02',
             'last_name' => 'Saved Last',
@@ -1272,7 +1533,7 @@ class PswdoFinalDocumentTest extends TestCase
             'tribal_group' => 'yes',
             'tribal_group_name' => 'Saved tribal group',
             'religion' => 'Saved Religion',
-            'movement_years' => 8,
+            'movement_years' => 0,
             'entry_age' => 19,
             'reasons_joining' => 'Saved reasons for joining',
             'reasons_staying' => 'Saved reasons for staying',
@@ -1335,7 +1596,7 @@ class PswdoFinalDocumentTest extends TestCase
             'other_disabilities_details' => 'Saved other disability',
             'medical_received' => 'yes',
             'medical_times' => 2,
-            'medical_conditions' => 'Saved medical condition',
+            'medical_conditions' => "Saved medical condition\nSecond line",
             'board_lodging_received' => 'yes',
             'board_lodging_sources' => ['lgu', 'others'],
             'board_lodging_other' => 'Saved lodging source',

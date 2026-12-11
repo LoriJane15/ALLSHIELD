@@ -55,7 +55,7 @@ class Ib39CdrFinalizationTest extends TestCase
 
         $this->actingAs($this->actor)->get(route('ib39.cdr.edit', $cdr))->assertOk()
             ->assertSee('Preview Draft')
-            ->assertSee('Save Draft')
+            ->assertSee('Save as Draft')
             ->assertSee('Upload CDR')
             ->assertDontSee('Submit as Final');
     }

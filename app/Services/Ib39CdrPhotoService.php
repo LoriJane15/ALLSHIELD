@@ -22,6 +22,7 @@ class Ib39CdrPhotoService
         private readonly Ib39CdrStatusService $statuses,
         private readonly OnlyOfficeDraftService $onlyOfficeDrafts,
         private readonly CdrDraftDocxService $cdrDocx,
+        private readonly Ib39CdrDocumentHistory $revisions,
     ) {}
 
     public function store(
@@ -31,19 +32,27 @@ class Ib39CdrPhotoService
         User $actor,
         ?string $ipAddress = null,
         ?string $userAgent = null,
+        ?int $generation = null,
+        ?int $revisionId = null,
     ): Ib39CdrPhotoVersion {
         $mimeType = $file->getMimeType();
         $extension = $mimeType === 'image/png' ? 'png' : 'jpg';
         $path = sprintf('ib39/cdr/%d/photos/%s/%s.%s', $processing->id, $type->value, Str::uuid(), $extension);
 
-        if (! Storage::disk('local')->putFileAs(dirname($path), $file, basename($path))) {
+        $disk = $this->revisions->uploadDisk();
+        if (! Storage::disk($disk)->putFileAs(dirname($path), $file, basename($path))) {
             throw new RuntimeException('The CDR photograph could not be stored.');
         }
 
         try {
-            $version = DB::transaction(function () use ($processing, $type, $file, $actor, $path, $mimeType, $ipAddress, $userAgent) {
+            $save = function (?callable $track = null) use ($processing, $type, $file, $actor, $path, $disk, $mimeType, $ipAddress, $userAgent, $generation, $revisionId): Ib39CdrPhotoVersion {
                 $locked = Ib39CdrProcessing::query()->lockForUpdate()->findOrFail($processing->id);
                 abort_unless($locked->surfacedFormerRebel()->whereDoesntHave('cancellation')->exists(), 403);
+                if ($track !== null && $generation !== null) {
+                    abort_if($generation !== (int) $locked->draft_editor_generation
+                        || $revisionId !== ($this->revisions->latestDraft($locked)?->id ?? 0),
+                        409, 'A newer CDR revision exists. Reload the workspace before saving.');
+                }
                 $this->statuses->recordDraftSaved($locked, $actor, $ipAddress, $userAgent);
 
                 $photo = $locked->photos()->firstOrCreate([
@@ -54,6 +63,7 @@ class Ib39CdrPhotoService
 
                 $version = $photo->versions()->create([
                     'version_number' => $versionNumber,
+                    ...($track !== null ? ['storage_disk' => $disk] : []),
                     'storage_path' => $path,
                     'original_filename' => mb_substr(basename($file->getClientOriginalName()), 0, 255),
                     'mime_type' => $mimeType,
@@ -63,6 +73,10 @@ class Ib39CdrPhotoService
                 ]);
                 $photo->update(['current_photo_version_id' => $version->id]);
                 $locked->refresh();
+                if ($track !== null) {
+                    $revision = $this->revisions->saveWorkspacePhoto($locked, $version, $actor, $track);
+                    $version->setRelation('processing', $locked)->setRelation('currentDocumentRevision', $revision);
+                }
                 $locked->statusHistories()->create([
                     'user_id' => $actor->id,
                     'from_status' => $locked->status,
@@ -85,25 +99,32 @@ class Ib39CdrPhotoService
                 ]);
 
                 return $version;
-            }, 5);
+            };
 
-            $this->onlyOfficeDrafts->syncCdrPhoto($processing->id, $version, $this->cdrDocx);
+            if ($this->revisions->enabled()) {
+                return $this->revisions->transaction($save);
+            }
 
-            return $version;
+            $version = DB::transaction(fn () => $save(), 5);
         } catch (Throwable $exception) {
-            Storage::disk('local')->delete($path);
+            Storage::disk($disk)->delete($path);
 
             throw $exception;
         }
+
+        $this->onlyOfficeDrafts->syncCdrPhoto($processing->id, $version, $this->cdrDocx);
+
+        return $version;
     }
 
     public function preview(Ib39CdrPhotoVersion $version): StreamedResponse
     {
         abort_unless(str_starts_with($version->storage_path, 'ib39/cdr/'), 404);
         abort_unless(in_array($version->mime_type, ['image/jpeg', 'image/png'], true), 404);
-        abort_unless(Storage::disk('local')->exists($version->storage_path), 404);
+        $disk = Storage::disk($version->storage_disk ?? 'local');
+        abort_unless($disk->exists($version->storage_path), 404);
 
-        return Storage::disk('local')->response($version->storage_path, null, [
+        return $disk->response($version->storage_path, null, [
             'Content-Type' => $version->mime_type,
             'Content-Disposition' => 'inline',
             'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',

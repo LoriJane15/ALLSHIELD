@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Pswdo;
 use App\Enums\PswdoEnrollmentDocumentType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pswdo\UploadFinalEnrollmentDocumentRequest;
+use App\Models\AuditLog;
 use App\Models\PswdoEnrollment;
 use App\Models\PswdoEnrollmentDocument;
 use App\Models\PswdoEnrollmentDocumentDraft;
 use App\Services\EclipDraftDocxService;
+use App\Services\EndorsementLetterDocxService;
 use App\Services\OnlyOfficeDraftService;
 use App\Services\OnlyOfficeService;
 use App\Services\PswdoEnrollmentDocumentService;
@@ -18,6 +20,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -84,8 +87,8 @@ class EnrollmentDocumentController extends Controller
             PswdoEnrollmentDocumentType::EclipEnrollmentForm,
             $payload,
             (int) $validated['revision'],
-            'A newer E-CLIP draft exists. Reload before saving.',
-            'E-CLIP Enrollment Form draft saved.',
+            'A newer ECLIP draft exists. Reload before saving.',
+            'ECLIP Enrollment Form draft saved.',
         );
     }
 
@@ -282,12 +285,21 @@ class EnrollmentDocumentController extends Controller
         $type = PswdoEnrollmentDocumentType::InitialInterviewForm;
         Gate::authorize('editDraft', [$pswdoEnrollment, $type]);
         $validated = $request->validate($this->initialInterviewRules());
+        $payload = $this->normalizeDraftPayload($validated['draft']);
+        if ($request->boolean('complete_iif')) {
+            foreach ($this->initialInterviewRules() as $key => $rules) {
+                if (str_starts_with($key, 'draft.') && ! str_ends_with($key, '.*') && $key !== 'draft.unfair_treatment') {
+                    $field = substr($key, 6);
+                    $payload[$field] ??= in_array('array', $rules, true) ? [] : null;
+                }
+            }
+        }
 
         return $this->saveDraftResponse(
             $request,
             $pswdoEnrollment,
             $type,
-            $this->normalizeDraftPayload($validated['draft']),
+            $payload,
             (int) $validated['revision'],
             'A newer Initial Interview Form draft exists. Reload before saving.',
             'Initial Interview Form draft saved.',
@@ -298,7 +310,7 @@ class EnrollmentDocumentController extends Controller
         Request $request,
         PswdoEnrollment $pswdoEnrollment,
         OnlyOfficeDraftService $onlyOfficeDrafts,
-    ): View|Response {
+    ): RedirectResponse|Response {
         Gate::authorize('view', $pswdoEnrollment);
         $draft = $this->documentDraft($pswdoEnrollment, PswdoEnrollmentDocumentType::InitialInterviewForm);
         $backUrl = route('pswdo.enrollments.workspace', [
@@ -307,15 +319,20 @@ class EnrollmentDocumentController extends Controller
         ]);
         $downloadUrl = route('pswdo.enrollments.initial-interview-draft.download', $pswdoEnrollment);
 
+        if ($onlyOfficeDrafts->initialInterviewDisk() === null) {
+            return redirect($backUrl)->with('iif_preview_notice', 'Shared document storage is unavailable. You can still save the Initial Interview Form.');
+        }
+
         $editorResponse = $onlyOfficeDrafts->tryRenderEditorResponse(
-            scope: 'pswdo-initial-interview',
+            scope: OnlyOfficeDraftService::INITIAL_INTERVIEW_SCOPE,
             entityId: $pswdoEnrollment->id,
             documentTitle: 'Initial Interview Form Draft',
             filename: 'initial-interview-form-'.$pswdoEnrollment->id.'.docx',
-            sourceHash: 'rev-'.(int) $draft->revision,
+            sourceHash: $onlyOfficeDrafts->interviewSourceHash(OnlyOfficeDraftService::INITIAL_INTERVIEW_SCOPE, $draft),
             htmlProvider: fn (): string => view('pswdo.enrollments.documents.initial-interview-form', [
                 'payload' => $draft->payload,
                 'printMode' => true,
+                'officeSource' => true,
                 'backUrl' => '',
                 'downloadUrl' => '',
             ])->render(),
@@ -330,12 +347,7 @@ class EnrollmentDocumentController extends Controller
             return $editorResponse;
         }
 
-        return view('pswdo.enrollments.documents.initial-interview-form', [
-            'payload' => $draft->payload,
-            'printMode' => false,
-            'backUrl' => $backUrl,
-            'downloadUrl' => $downloadUrl,
-        ]);
+        return redirect($backUrl)->with('iif_preview_notice', 'ONLYOFFICE could not open the Initial Interview Form. Try Preview Draft again.');
     }
 
     public function downloadInitialInterviewDraft(PswdoEnrollment $pswdoEnrollment, OfficialDocumentPdf $pdf): Response
@@ -388,14 +400,14 @@ class EnrollmentDocumentController extends Controller
         $viewData = $this->profilingInterviewViewData($pswdoEnrollment, $draft, false);
 
         $editorResponse = $onlyOfficeDrafts->tryRenderEditorResponse(
-            scope: 'pswdo-profiling-interview',
+            scope: OnlyOfficeDraftService::PROFILING_INTERVIEW_SCOPE,
             entityId: $pswdoEnrollment->id,
             documentTitle: 'Profiling Interview Form Draft',
             filename: 'profiling-interview-form-'.$pswdoEnrollment->id.'.docx',
-            sourceHash: 'rev-'.(int) $draft->revision,
+            sourceHash: $onlyOfficeDrafts->interviewSourceHash(OnlyOfficeDraftService::PROFILING_INTERVIEW_SCOPE, $draft),
             htmlProvider: fn (): string => view(
                 'pswdo.enrollments.documents.profiling-interview-form',
-                $this->profilingInterviewViewData($pswdoEnrollment, $draft, true),
+                [...$this->profilingInterviewViewData($pswdoEnrollment, $draft, true), 'officeSource' => true],
             )->render(),
             user: $request->user(),
             canEdit: Gate::allows('editDraft', [$pswdoEnrollment, PswdoEnrollmentDocumentType::ProfilingInterviewForm]),
@@ -453,6 +465,7 @@ class EnrollmentDocumentController extends Controller
         Request $request,
         PswdoEnrollment $pswdoEnrollment,
         OnlyOfficeDraftService $onlyOfficeDrafts,
+        EndorsementLetterDocxService $docx,
     ): View|Response {
         Gate::authorize('view', $pswdoEnrollment);
         $draft = $this->documentDraft($pswdoEnrollment, PswdoEnrollmentDocumentType::EndorsementLetter);
@@ -463,17 +476,15 @@ class EnrollmentDocumentController extends Controller
             entityId: $pswdoEnrollment->id,
             documentTitle: 'Endorsement Letter Draft',
             filename: 'endorsement-letter-'.$pswdoEnrollment->id.'.docx',
-            sourceHash: 'rev-'.(int) $draft->revision,
-            htmlProvider: fn (): string => view(
-                'pswdo.enrollments.documents.endorsement-letter',
-                $this->endorsementLetterViewData($pswdoEnrollment, $draft, true),
-            )->render(),
+            sourceHash: EndorsementLetterDocxService::LAYOUT_VERSION.'-rev-'.$draft->revision,
+            htmlProvider: null,
             user: $request->user(),
             canEdit: Gate::allows('editDraft', [$pswdoEnrollment, PswdoEnrollmentDocumentType::EndorsementLetter]),
             backUrl: $viewData['backUrl'],
             backLabel: 'Back to PSWDO Workspace',
             downloadPdfUrl: $viewData['downloadUrl'],
             previewUrl: route('pswdo.enrollments.endorsement-letter-draft.preview', $pswdoEnrollment),
+            docxProvider: fn (): string => $docx->buildDocxBinary($viewData['payload']),
         );
         if ($editorResponse !== null) {
             return $editorResponse;
@@ -576,7 +587,7 @@ class EnrollmentDocumentController extends Controller
 
         return response()->view('pswdo.enrollments.documents.uploaded-fallback', [
             'document' => $document,
-            'documentLabel' => $document->document_type->label(),
+            'documentLabel' => $document->document_type->workspaceLabel(),
             'fallbackHtml' => $fallbackHtml,
             'backUrl' => $backUrl,
             'downloadUrl' => $downloadUrl,
@@ -652,6 +663,19 @@ class EnrollmentDocumentController extends Controller
                 throw new ConflictHttpException($conflictMessage);
             }
 
+            $sections = [];
+            if ($type === PswdoEnrollmentDocumentType::InitialInterviewForm) {
+                $existing = $draft?->payload ?? [];
+                $sections = $this->changedInitialInterviewSections($existing, $payload);
+                if ($draft && $sections === []) {
+                    return $draft;
+                }
+                $payload = array_replace($existing, $payload);
+            }
+            if ($type === PswdoEnrollmentDocumentType::ProfilingInterviewForm && isset($draft?->payload['_onlyoffice'])) {
+                $payload['_onlyoffice'] = $draft->payload['_onlyoffice'];
+            }
+
             if (! $draft) {
                 $draft = $locked->documentDrafts()->make([
                     'document_type' => $type,
@@ -664,6 +688,16 @@ class EnrollmentDocumentController extends Controller
                 'saved_by' => $request->user()->id,
                 'saved_at' => now(),
             ])->save();
+
+            if ($type === PswdoEnrollmentDocumentType::InitialInterviewForm && $sections !== []) {
+                AuditLog::query()->create([
+                    'user_id' => $request->user()->id,
+                    'action' => 'pswdo_iif_workspace_saved',
+                    'entity_type' => PswdoEnrollmentDocumentDraft::class,
+                    'entity_id' => $draft->id,
+                    'new_values' => ['revision' => $draft->revision, 'sections' => $sections],
+                ]);
+            }
 
             return $draft;
         }, 5);
@@ -698,6 +732,45 @@ class EnrollmentDocumentController extends Controller
 
             return is_string($value) ? trim($value) : $value;
         })->all();
+    }
+
+    private function changedInitialInterviewSections(array $existing, array $submitted): array
+    {
+        $sectionStarts = [
+            'draft.as_of_date' => 'Interview information',
+            'draft.encoder_name' => 'Encoder information',
+            'draft.last_name' => 'Profile of Respondent',
+            'draft.movement_years' => 'History in the Armed Movement',
+            'draft.firearms_had' => 'Security Assessment',
+            'draft.visual_impairment' => 'Immediate Needs Assessment',
+        ];
+        $changed = [];
+        $section = '';
+        foreach ($this->initialInterviewRules() as $key => $rules) {
+            $section = $sectionStarts[$key] ?? $section;
+            $field = substr($key, 6);
+            $before = $existing[$field] ?? null;
+            $after = $submitted[$field] ?? null;
+            if (filled($before) && in_array('date_format:Y-m-d', $rules, true)) {
+                $before = Carbon::parse($before)->toDateString();
+            }
+            if (array_key_exists($field, $submitted) && $this->initialInterviewComparable($before) !== $this->initialInterviewComparable($after)) {
+                $changed[$section] = $section;
+            }
+        }
+
+        return array_values($changed);
+    }
+
+    private function initialInterviewComparable(mixed $value): array|string|null
+    {
+        if (is_array($value) && $value !== []) {
+            sort($value, SORT_STRING);
+
+            return $value;
+        }
+
+        return filled($value) ? (string) $value : null;
     }
 
     /** @param array<string, mixed> $payload
@@ -1121,7 +1194,7 @@ class EnrollmentDocumentController extends Controller
         $yesNo = ['nullable', Rule::in(['yes', 'no'])];
         $shortText = ['nullable', 'string', 'max:500'];
         $longText = ['nullable', 'string', 'max:4000'];
-        $date = ['nullable', 'date'];
+        $date = ['nullable', 'date_format:Y-m-d'];
         $frequency = ['nullable', Rule::in(['never', 'rarely', 'sometimes', 'often', 'always'])];
         $draftRules = [
             'as_of_date' => $date,
@@ -1239,6 +1312,7 @@ class EnrollmentDocumentController extends Controller
         ];
         $rules = [
             'revision' => ['required', 'integer', 'min:0'],
+            'complete_iif' => ['sometimes', 'boolean'],
             'draft' => ['required', 'array:'.implode(',', array_keys($draftRules))],
         ];
         foreach ($draftRules as $field => $rule) {

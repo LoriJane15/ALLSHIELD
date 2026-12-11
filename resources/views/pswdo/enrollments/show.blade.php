@@ -24,7 +24,7 @@
     </div>
 
     <x-surfaced-fr-progress-timeline :phases="$progressTimeline" />
-    <x-surfaced-fr-profile :record="$fr" information-heading="FR Profile Information" />
+    <x-surfaced-fr-profile :record="$fr" :progress-timeline="$progressTimeline" information-heading="FR Profile Information" />
     <x-surfaced-fr-documents-records :summaries="$documentSummaries" :links="$documentLinks" />
 
     <section class="sa-card mt-3">

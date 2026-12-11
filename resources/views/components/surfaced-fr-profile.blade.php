@@ -1,5 +1,6 @@
 @props([
     'record',
+    'progressTimeline',
     'informationHeading' => 'Approved Surfacing Information',
     'showStatusTiles' => true,
 ])
@@ -454,7 +455,11 @@
                 <div class="info-tile">
                     <dt class="info-tile-label">Overall case status</dt>
                     <dd class="info-tile-value">
-                        <span class="badge-pill-status badge-pill-case">{{ $record->overall_case_status }}</span>
+                        @php
+                            $feaPhase = collect($progressTimeline)->firstWhere('key', 'fea');
+                            $caseStatus = $record->profileCaseStatus(($feaPhase['state'] ?? null) === 'completed');
+                        @endphp
+                        <span class="badge-pill-status badge-pill-case">{{ $caseStatus }}</span>
                     </dd>
                 </div>
             @endif

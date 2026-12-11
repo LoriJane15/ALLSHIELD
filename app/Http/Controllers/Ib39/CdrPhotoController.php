@@ -29,6 +29,8 @@ class CdrPhotoController extends Controller
             $request->user(),
             $request->ip(),
             $request->userAgent(),
+            $request->filled('editor_generation') ? $request->integer('editor_generation') : null,
+            $request->filled('editor_revision') ? $request->integer('editor_revision') : null,
         );
 
         if ($request->expectsJson()) {
@@ -36,6 +38,8 @@ class CdrPhotoController extends Controller
                 'message' => 'CDR photograph saved.',
                 'preview_url' => route('ib39.cdr.photos.show', $version),
                 'version_id' => $version->id,
+                'editor_generation' => $version->currentDocumentRevision ? (int) $version->processing->draft_editor_generation : null,
+                'editor_revision' => $version->currentDocumentRevision?->id,
             ]);
         }
 

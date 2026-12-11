@@ -8,9 +8,11 @@ use InvalidArgumentException;
 
 class Ib39FeaDraftSchema
 {
-    public const VERSION = 2;
+    public const VERSION = 3;
 
     public const MAX_ROWS = 30;
+
+    public const TIR_PART_ROWS = 5;
 
     public function fields(Ib39FeaDocumentType $type): array
     {
@@ -20,9 +22,11 @@ class Ib39FeaDraftSchema
                 ['key' => 'time', 'label' => 'Time', 'type' => 'time'],
                 ['key' => 'fr_name', 'label' => 'NAME OF FR/FVE', 'type' => 'text'],
                 ...$this->firearmFields(),
-                ['key' => 'parts', 'label' => 'PARTS', 'type' => 'table', 'columns' => ['part' => 'PARTS', 'serviceable' => 'SERVICEABLE', 'unserviceable' => 'UNSERVICEABLE']],
+                ['key' => 'parts', 'label' => 'Parts and serviceability', 'type' => 'table', 'initial_rows' => self::TIR_PART_ROWS, 'columns' => ['part' => 'PARTS', 'serviceable' => 'SERVICEABLE', 'unserviceable' => 'UNSERVICEABLE']],
                 ['key' => 'condition', 'label' => 'Condition', 'type' => 'choice', 'choices' => ['GOOD', 'FAIR', 'SCRAP']],
                 ['key' => 'remarks', 'label' => 'Remarks', 'type' => 'textarea'],
+                ['key' => 'inspector_printed_name', 'label' => 'Inspected by (printed name)', 'type' => 'text', 'optional' => true, 'title' => 'AFP/PNP Officer'],
+                ['key' => 'commanding_officer_printed_name', 'label' => 'Noted by (printed name)', 'type' => 'text', 'optional' => true, 'title' => 'AFP/PNP Commanding Officer'],
             ],
             Ib39FeaDocumentType::Cvif => [
                 ['key' => 'fr_name', 'label' => 'Name of FR or FVE', 'type' => 'text'],
@@ -98,7 +102,7 @@ class Ib39FeaDraftSchema
             } elseif ($field['type'] === 'time') {
                 $rules[$path] = ['present', 'nullable', 'date_format:H:i'];
             } else {
-                $rules[$path] = ['present', 'nullable', 'string', 'max:'.($field['type'] === 'textarea' ? 4000 : 500)];
+                $rules[$path] = [($field['optional'] ?? false) ? 'sometimes' : 'present', 'nullable', 'string', 'max:'.($field['type'] === 'textarea' ? 4000 : 500)];
             }
         }
 

@@ -25,9 +25,11 @@
         'did_not_enter_school' => 'Did not enter school', 'preschool' => 'Preschool', 'elementary_level' => 'Elementary Level',
         'elementary_graduate' => 'Elementary Graduate', 'high_school_level' => 'High School Level',
         'high_school_graduate' => 'High School Graduate', 'college_level' => 'College Level',
-        'college_graduate' => 'College graduate', 'post_graduate' => 'Post Graduate (Masters, Doctorate)',
+        'college_graduate' => 'College Graduate', 'post_graduate' => 'Post Graduate (Masters, Doctorate)',
         'als' => 'ALS', 'vocational' => 'Vocational',
     ];
+    $completedEducationOptions = array_values($educationChoices);
+    $civilStatusOptions = ['Single', 'Married', 'Widowed', 'Separated', 'Common Law/Partner', 'Others'];
     $wageSources = [
         'government' => 'Government (Public Sector)', 'private_firm' => 'Private Firm', 'ngo_po' => 'NGO/PO',
         'private_individual' => 'Private Individual', 'seasonal_worker' => 'Seasonal worker', 'others' => 'Others, please specify',
@@ -105,7 +107,12 @@
             @foreach(['partner_first_name' => 'First Name', 'partner_middle_name' => 'Middle Name', 'partner_last_name' => 'Last Name'] as $field => $label)<div><label class="pswdo-eclip-label">{{ $label }}</label><input class="form-control" name="draft[{{ $field }}]" maxlength="100" value="{{ $pifValue($field) }}"></div>@endforeach
             <div><label class="pswdo-eclip-label">SEX</label><div class="pswdo-iif-options pswdo-pif-compact-options">@foreach(['male' => 'Male', 'female' => 'Female'] as $value => $label)<label class="pswdo-iif-option"><input type="radio" name="draft[partner_sex]" value="{{ $value }}" @checked($pifValue('partner_sex') === $value)> {{ $label }}</label>@endforeach</div></div>
             <div><label class="pswdo-eclip-label">BIRTHDATE (MD/Y)</label><input class="form-control" type="date" name="draft[partner_birthdate]" value="{{ $pifValue('partner_birthdate') }}"></div>
-            <div><label class="pswdo-eclip-label">HIGHEST EDUC. LEVEL COMPLETED</label><input class="form-control" name="draft[partner_education]" maxlength="500" value="{{ $pifValue('partner_education') }}"></div>
+            <div>
+                <label class="pswdo-eclip-label" for="pif-partner-education">HIGHEST EDUC. LEVEL COMPLETED</label>
+                <select class="form-control" id="pif-partner-education" name="draft[partner_education]">
+                    @include('pswdo.enrollments.partials.profiling-interview-select-options', ['options' => $completedEducationOptions, 'currentValue' => $pifValue('partner_education')])
+                </select>
+            </div>
             <div><label class="pswdo-eclip-label" for="pif-partner-income-sources">SOURCE/S OF INCOME (See code below)</label><input class="form-control" id="pif-partner-income-sources" name="draft[partner_income_sources]" maxlength="100" pattern="\s*[1-8](?:\s*[,/]\s*[1-8])*\s*" title="Enter codes 1 to 8 separated by commas or slashes." value="{{ $pifCode($pifValue('partner_income_sources')) }}"></div>
         </div>
         @foreach(['children' => ['II.B. To be accomplished by single respondents - CHILDREN', $childrenRows, 'Add Child'], 'other_family_members' => ['3. OTHER MEMBERS OF THE FAMILY', $familyRows, 'Add Family Member']] as $collection => [$heading, $rows, $addLabel])
@@ -116,10 +123,18 @@
                         @foreach(['first_name', 'middle_name', 'last_name'] as $field)<td><input class="form-control form-control-sm" data-pif-row-field aria-label="{{ $heading }} row {{ $row + 1 }} {{ str_replace('_', ' ', $field) }}" name="draft[{{ $collection }}][{{ $row }}][{{ $field }}]" maxlength="100" value="{{ data_get($rowValues, $field, '') }}"></td>@endforeach
                         <td><select class="form-control form-control-sm" data-pif-row-field aria-label="{{ $heading }} row {{ $row + 1 }} sex" name="draft[{{ $collection }}][{{ $row }}][sex]"><option value=""></option>@foreach(['male' => 'Male', 'female' => 'Female'] as $value => $label)<option value="{{ $value }}" @selected(data_get($rowValues, 'sex') === $value)>{{ $label }}</option>@endforeach</select></td>
                         @if($collection === 'other_family_members')<td><input class="form-control form-control-sm" data-pif-row-field aria-label="Other family member row {{ $row + 1 }} relationship code" name="draft[{{ $collection }}][{{ $row }}][relation]" maxlength="1" pattern="[1-7]" title="Enter a Relationship Code from 1 to 7." value="{{ data_get($rowValues, 'relation', '') }}"></td>@endif
-                        <td><input class="form-control form-control-sm" data-pif-row-field aria-label="{{ $heading }} row {{ $row + 1 }} civil status" name="draft[{{ $collection }}][{{ $row }}][civil_status]" maxlength="500" value="{{ data_get($rowValues, 'civil_status', '') }}"></td>
+                        <td>
+                            <select class="form-control form-control-sm" data-pif-row-field aria-label="{{ $heading }} row {{ $row + 1 }} civil status" name="draft[{{ $collection }}][{{ $row }}][civil_status]">
+                                @include('pswdo.enrollments.partials.profiling-interview-select-options', ['options' => $civilStatusOptions, 'currentValue' => data_get($rowValues, 'civil_status')])
+                            </select>
+                        </td>
                         <td><input class="form-control form-control-sm" data-pif-row-field aria-label="{{ $heading }} row {{ $row + 1 }} birthdate" type="date" name="draft[{{ $collection }}][{{ $row }}][birthdate]" value="{{ data_get($rowValues, 'birthdate', '') }}"></td>
                         <td><select class="form-control form-control-sm" data-pif-row-field aria-label="{{ $heading }} row {{ $row + 1 }} in school" name="draft[{{ $collection }}][{{ $row }}][in_school]"><option value=""></option>@foreach($yesNo as $value => $label)<option value="{{ $value }}" @selected(data_get($rowValues, 'in_school') === $value)>{{ $label }}</option>@endforeach</select></td>
-                        <td><input class="form-control form-control-sm" data-pif-row-field aria-label="{{ $heading }} row {{ $row + 1 }} highest education level completed" name="draft[{{ $collection }}][{{ $row }}][education]" maxlength="500" value="{{ data_get($rowValues, 'education', '') }}"></td>
+                        <td>
+                            <select class="form-control form-control-sm" data-pif-row-field aria-label="{{ $heading }} row {{ $row + 1 }} highest education level completed" name="draft[{{ $collection }}][{{ $row }}][education]">
+                                @include('pswdo.enrollments.partials.profiling-interview-select-options', ['options' => $completedEducationOptions, 'currentValue' => data_get($rowValues, 'education')])
+                            </select>
+                        </td>
                         <td><input class="form-control form-control-sm" data-pif-row-field aria-label="{{ $heading }} row {{ $row + 1 }} source or sources of income codes" name="draft[{{ $collection }}][{{ $row }}][income_sources]" maxlength="100" pattern="\s*[1-8](?:\s*[,/]\s*[1-8])*\s*" title="Enter codes 1 to 8 separated by commas or slashes." value="{{ $pifCode(data_get($rowValues, 'income_sources', '')) }}"></td>
                         @if($canEdit)<td class="pswdo-pif-row-action"><button class="btn btn-sm btn-outline-danger" type="button" data-pif-remove-row aria-label="Remove {{ $heading }} row {{ $row + 1 }}">Remove</button></td>@endif
                     </tr>

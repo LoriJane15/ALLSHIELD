@@ -8,6 +8,7 @@ enum JapicCertificationEvent: string
     case IntakeBackfilled = 'intake_backfilled';
     case Started = 'started';
     case DraftSaved = 'draft_saved';
+    case DocumentUpdatedInOnlyOffice = 'document_updated_in_onlyoffice';
     case MarkedForSigning = 'marked_for_signing';
     case SignaturesSecured = 'signatures_secured';
     case FinalUploaded = 'final_uploaded';

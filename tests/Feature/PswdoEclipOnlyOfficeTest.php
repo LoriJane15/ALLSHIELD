@@ -10,12 +10,16 @@ use App\Models\PswdoEnrollment;
 use App\Models\User;
 use App\Services\EclipDraftDocxService;
 use App\Services\Ib39SurfacedFormerRebelService;
+use App\Services\OnlyOfficeDraftService;
 use App\Services\OnlyOfficeService;
 use App\Services\PswdoEnrollmentIntakeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpWord\IOFactory;
+use PhpOffice\PhpWord\PhpWord;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -157,31 +161,56 @@ class PswdoEclipOnlyOfficeTest extends TestCase
         $this->assertStringContainsString('Reyd, James Padilla', $this->extractDocxXml($regeneratedBinary));
     }
 
-    public function test_generic_scoped_onlyoffice_editor_converts_serves_saves_and_regenerates(): void
+    #[TestWith(['s3'])]
+    #[TestWith(['local'])]
+    public function test_initial_interview_onlyoffice_versions_drafts_and_rejects_stale_saves(string $disk): void
     {
+        if ($disk === 's3') {
+            Storage::fake('s3');
+            config()->set('filesystems.disks.s3.bucket', 'shared-iif-test');
+        } else {
+            config()->set('app.env', 'local');
+            config()->set('filesystems.disks.s3.bucket', null);
+        }
         config()->set('onlyoffice.enabled', true);
         config()->set('onlyoffice.document_server_url', 'http://localhost:8082');
         config()->set('onlyoffice.internal_app_url', 'http://host.docker.internal:8000');
         config()->set('onlyoffice.jwt_secret', 'test-secret-key-123');
 
-        $this->enrollment->documentDrafts()->updateOrCreate(
+        $draft = $this->enrollment->documentDrafts()->updateOrCreate(
             ['document_type' => PswdoEnrollmentDocumentType::InitialInterviewForm],
             [
                 'schema_version' => 1,
                 'revision' => 1,
-                'payload' => ['last_name' => 'Reyd', 'first_name' => 'James'],
+                'payload' => ['last_name' => 'Reyd', 'first_name' => 'James', 'consent_printed_name' => 'Legacy Printed Name'],
                 'saved_by' => $this->pswdo->id,
                 'saved_at' => now(),
             ]
         );
 
         $docxService = app(EclipDraftDocxService::class);
-        $convertedBinary = $docxService->buildDocxBinary([
-            'last_name' => 'Converted',
-            'first_name' => 'Initial',
-            'middle_name' => '',
-            'address' => 'Test Address',
-        ]);
+        $word = new PhpWord;
+        $section = $word->addSection();
+        foreach ([2, 3, 4, 5] as $page) {
+            $section->addText('__IIF_PAGE_'.$page.'__');
+            $section->addText('Official content '.$page);
+        }
+        $section->addText('☒');
+        $section->addText('☐');
+        ob_start();
+        try {
+            IOFactory::createWriter($word, 'Word2007')->save('php://output');
+            $convertedBinary = ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+        $legacyPath = 'onlyoffice/drafts/pswdo-initial-interview/legacy.docx';
+        Storage::disk($disk)->put($legacyPath, $convertedBinary);
+        $legacyVersion = ['path' => $legacyPath, 'source_hash' => 'iif-v3-rev-1', 'docx_version' => 1, 'sha256' => hash('sha256', $convertedBinary)];
+        if ($disk === 'local') {
+            $legacyVersion['disk'] = 'local';
+        }
+        $draft->update(['payload' => [...$draft->payload, '_onlyoffice' => [...$legacyVersion, 'versions' => [1 => $legacyVersion]]]]);
         $editedBinary = $docxService->buildDocxBinary([
             'last_name' => 'EditedScoped',
             'first_name' => 'Initial',
@@ -189,53 +218,111 @@ class PswdoEclipOnlyOfficeTest extends TestCase
             'address' => 'Edited Address',
         ]);
 
+        $sources = [];
         Http::fake([
-            'http://localhost:8082/ConvertService.ashx' => Http::response([
-                'endConvert' => true,
-                'fileUrl' => 'http://localhost:8082/cache/files/converted.docx',
-            ], 200),
+            'http://localhost:8082/ConvertService.ashx' => function () use (&$sources) {
+                $paths = Storage::disk('local')->allFiles('onlyoffice/convert-temp');
+                $sources[] = Storage::disk('local')->get(end($paths));
+
+                return Http::response([
+                    'endConvert' => true,
+                    'fileUrl' => 'http://localhost:8082/cache/files/converted.docx',
+                ], 200);
+            },
             'http://localhost:8082/cache/files/converted.docx' => Http::response($convertedBinary, 200),
             'http://localhost:8082/cache/files/edited-scoped.docx' => Http::response($editedBinary, 200),
         ]);
 
         // Preview converts HTML -> .docx and renders the shared ONLYOFFICE editor.
-        $this->actingAs($this->pswdo)
+        $preview = $this->actingAs($this->pswdo)
             ->get(route('pswdo.enrollments.initial-interview-draft.preview', $this->enrollment))
             ->assertOk()
             ->assertSee('Initial Interview Form Draft')
+            ->assertSee('Download PDF')
+            ->assertSee('Download .docx')
             ->assertSee('DocsAPI.DocEditor', false);
 
         // Authenticated officer can download the .docx.
         $download = $this->actingAs($this->pswdo)
             ->get(route('onlyoffice.drafts.download-docx', ['pswdo-initial-interview', $this->enrollment->id]))
             ->assertOk();
-        $this->assertTrue(str_starts_with($download->streamedContent(), "PK\x03\x04"));
+        $binary = $download->streamedContent();
+        $this->assertTrue(str_starts_with($binary, "PK\x03\x04"));
+        $tmp = tmpfile();
+        fwrite($tmp, $binary);
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open(stream_get_meta_data($tmp)['uri']));
+        $xml = $zip->getFromName('word/document.xml');
+        $this->assertStringContainsString('w:w="11906" w:h="16838"', $xml);
+        $this->assertSame(4, substr_count($xml, 'w:type="page"'));
+        $this->assertStringContainsString('<w14:checked w14:val="1"', $xml);
+        $this->assertStringContainsString('<w14:checked w14:val="0"', $xml);
+        $this->assertStringNotContainsString('__IIF_PAGE_', $xml);
+        $zip->close();
+        fclose($tmp);
+        $this->assertStringContainsString('Reyd', $sources[0]);
+        $this->assertSame(2, substr_count($sources[0], '<div class="signature-value">&nbsp;</div><div class="signature-line" style="border-top:.65pt solid #000;">Signature over Printed Name</div>'));
+        $this->assertSame(2, substr_count($sources[0], '<div class="signature-value">&nbsp;</div><div class="signature-line" style="border-top:.65pt solid #000;">Date</div>'));
+        $this->assertStringNotContainsString('Legacy Printed Name', $sources[0]);
+        Storage::disk($disk)->assertExists($legacyPath);
+        $previewRoute = route('pswdo.enrollments.initial-interview-draft.preview', $this->enrollment);
+        $this->get($previewRoute)->assertOk();
+        $this->assertCount(1, $sources);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'pswdo_iif_workspace_saved']);
+        Http::fake(['http://localhost:8082/cache/files/iif-unchanged.docx' => Http::response($binary)]);
+
+        $fileQuery = parse_url($preview->viewData('editorConfig')['document']['url'], PHP_URL_QUERY);
+        $file = $this->get(route('onlyoffice.drafts.file', ['pswdo-initial-interview', $this->enrollment->id]).'?'.$fileQuery)
+            ->assertOk();
+        $this->assertSame($binary, $file->streamedContent());
+        $this->get(route('onlyoffice.drafts.file', ['pswdo-initial-interview', $this->enrollment->id + 1]).'?'.$fileQuery)->assertForbidden();
 
         // ONLYOFFICE callback with valid JWT saves the edited .docx.
         $onlyOffice = app(OnlyOfficeService::class);
         $callbackPayload = [
             'status' => 2,
             'url' => 'http://localhost:8082/cache/files/edited-scoped.docx',
+            'key' => $preview->viewData('editorConfig')['document']['key'],
+            'users' => [(string) $this->pswdo->id],
         ];
+        $unchanged = array_replace($callbackPayload, ['url' => 'http://localhost:8082/cache/files/iif-unchanged.docx']);
+        $callback = route('onlyoffice.drafts.callback', ['pswdo-initial-interview', $this->enrollment->id]);
+        $this->postJson($callback, ['token' => $onlyOffice->signJwt($unchanged)])->assertOk()->assertExactJson(['error' => 0]);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'pswdo_iif_onlyoffice_saved']);
         $callbackPayload['token'] = $onlyOffice->signJwt($callbackPayload);
 
         $this->postJson(route('onlyoffice.drafts.callback', ['pswdo-initial-interview', $this->enrollment->id]), $callbackPayload)
             ->assertOk()
             ->assertExactJson(['error' => 0]);
+        $this->postJson(route('onlyoffice.drafts.callback', ['pswdo-initial-interview', $this->enrollment->id]), $callbackPayload)
+            ->assertOk()->assertExactJson(['error' => 0]);
+        $this->assertSame(1, DB::table('audit_logs')->where('action', 'pswdo_iif_onlyoffice_saved')->count());
 
-        $drafts = app(\App\Services\OnlyOfficeDraftService::class);
+        $drafts = app(OnlyOfficeDraftService::class);
         $this->assertTrue((bool) ($drafts->readMeta('pswdo-initial-interview', $this->enrollment->id)['custom_edited'] ?? false));
 
-        // Regenerate clears stored .docx and redirects back to preview.
-        $this->actingAs($this->pswdo)
-            ->post(route('onlyoffice.drafts.regenerate-docx', ['pswdo-initial-interview', $this->enrollment->id]))
-            ->assertRedirect(route('pswdo.enrollments.initial-interview-draft.preview', $this->enrollment));
-
+        $update = route('pswdo.enrollments.initial-interview-draft.update', $this->enrollment);
+        $this->putJson($update, ['revision' => 1, 'draft' => ['last_name' => 'Stale']])->assertConflict();
+        $this->putJson($update, ['revision' => 2, 'draft' => ['last_name' => 'Latest Interview Name']])->assertOk()->assertJsonPath('revision', 3);
+        $this->get($previewRoute)->assertOk();
+        $this->assertCount(2, $sources);
+        $this->assertStringContainsString('Latest Interview Name', $sources[1]);
+        $this->assertStringNotContainsString('Reyd', $sources[1]);
+        $workspace = route('pswdo.enrollments.workspace', [$this->enrollment, 'document_type' => 'initial_interview_form']);
+        $this->get($workspace)->assertOk()->assertSee('Document updated through OnlyOffice');
+        $this->actingAs(User::factory()->role('lgu')->create())->get($previewRoute)->assertForbidden();
+        $meta = $drafts->readMeta('pswdo-initial-interview', $this->enrollment->id);
+        $this->assertCount(4, $meta['versions']);
+        $this->assertSame($disk, $meta['disk']);
+        Storage::disk($disk)->assertExists($meta['path']);
         Storage::disk('local')->assertMissing($drafts->storagePath('pswdo-initial-interview', $this->enrollment->id));
     }
 
-    public function test_cdr_preview_generates_strict_native_docx_with_headers_footers_and_grouped_tables(): void
+    public function test_cdr_onlyoffice_editor_generates_strict_native_docx_with_headers_footers_and_grouped_tables(): void
     {
+        Http::fake(['http://localhost:8082/healthcheck' => Http::response('true')]);
+        config()->set('filesystems.cdr_disk', 's3');
+        Storage::fake('s3');
         config()->set('onlyoffice.enabled', true);
         config()->set('onlyoffice.document_server_url', 'http://localhost:8082');
         config()->set('onlyoffice.internal_app_url', 'http://host.docker.internal:8000');
@@ -280,8 +367,7 @@ class PswdoEclipOnlyOfficeTest extends TestCase
             'updated_by' => $ib39->id,
         ]);
 
-        $this->actingAs($ib39)
-            ->get(route('ib39.cdr.preview', $cdr))
+        $this->actingAs($ib39)->get(route('ib39.cdr.preview', $cdr))
             ->assertOk()
             ->assertSee('DocsAPI.DocEditor', false)
             ->assertDontSee('Preparing Word document');

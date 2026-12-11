@@ -9,11 +9,12 @@ use LogicException;
 
 class Ib39CdrFinalDocument extends Model
 {
-    protected $hidden = ['storage_path', 'sha256'];
+    protected $hidden = ['storage_disk', 'storage_path', 'sha256'];
 
     protected $fillable = [
         'cdr_processing_id',
         'source_type',
+        'storage_disk',
         'storage_path',
         'original_filename',
         'mime_type',

@@ -51,7 +51,7 @@ class JapicStage3AuthorizationTest extends TestCase
         [$processing, $owner] = $this->processing();
         $processing->forceFill(['status' => JapicCertificationStatus::ForSigning])->save();
         $this->actingAs($owner)->get(route('japic.certifications.draft.edit', $processing))->assertOk()
-            ->assertSee('Save Draft')
+            ->assertSee('Save as Draft')
             ->assertSee('Preview Draft');
         $this->actingAs($owner)->put(route('japic.certifications.draft.update', $processing), [])
             ->assertSessionHasErrors(['control_number', 'revision', 'lock_version']);
@@ -69,7 +69,7 @@ class JapicStage3AuthorizationTest extends TestCase
             'cancelled_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
         $processing->forceFill(['status' => JapicCertificationStatus::Cancelled])->save();
 
-        $this->actingAs($owner)->get(route('japic.certifications.preview', $processing))->assertOk();
+        $this->actingAs($owner)->get(route('japic.certifications.preview', [$processing, 'embedded' => 1]))->assertOk();
         $this->actingAs($owner)->put(route('japic.certifications.draft.update', $processing), [])->assertForbidden();
         $this->actingAs($owner)->post(route('japic.certifications.signing-complete', $processing), [])->assertForbidden();
     }

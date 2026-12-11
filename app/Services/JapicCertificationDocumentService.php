@@ -13,8 +13,10 @@ use App\Models\JapicCertificationProcessing;
 use App\Models\User;
 use App\Support\JapicCertificationDraftSchema;
 use App\Support\JapicCertificationUploadedFile;
+use Closure;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -22,9 +24,12 @@ use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Throwable;
+use ZipArchive;
 
 class JapicCertificationDocumentService
 {
+    public const DRAFT_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
     public function __construct(
         private readonly JapicCertificationDraftSchema $schema,
         private readonly PswdoEnrollmentIntakeService $pswdoIntake,
@@ -45,6 +50,178 @@ class JapicCertificationDocumentService
             'copyFurnished' => JapicCertificationDraftSchema::COPY_FURNISHED,
             'photoDataUri' => $this->photoDataUri($processing, $payload),
         ];
+    }
+
+    /** @return array{JapicCertificationProcessing, JapicCertificationDocumentVersion} */
+    public function prepareWordDraft(JapicCertificationProcessing $processing, User $actor): array
+    {
+        return $this->wordTransaction(function (Closure $store) use ($processing, $actor): array {
+            $locked = JapicCertificationProcessing::query()->lockForUpdate()->findOrFail($processing->id);
+            Gate::forUser($actor)->authorize('previewDraft', $locked);
+            $version = $this->currentWordDraft($locked);
+            if (! $version) {
+                $binary = app(JapicCertificationDocxService::class)->build($this->data($locked));
+                $version = $store($locked, $binary, $actor);
+            }
+            abort_unless(Storage::disk($this->wordDisk($version))->exists($version->storage_path), 503, 'The current certification draft is unavailable.');
+
+            return [$locked, $version];
+        });
+    }
+
+    public function currentWordDraft(JapicCertificationProcessing $processing): ?JapicCertificationDocumentVersion
+    {
+        $processing->loadMissing('draft');
+        if (! $processing->draft) {
+            return null;
+        }
+
+        return $processing->documentVersions()->where('mime_type', self::DRAFT_MIME)
+            ->where(fn ($query) => $query
+                ->where('storage_path', 'like', $this->wordPath($processing, 'local').'/%')
+                ->orWhere('storage_path', 'like', $this->wordPath($processing, 's3').'/%'))
+            ->orderByDesc('version_number')->first();
+    }
+
+    public function wordKey(JapicCertificationProcessing $processing, JapicCertificationDocumentVersion $version): string
+    {
+        $identity = implode(':', [$processing->id, $processing->lock_version, $version->id, $version->sha256]);
+
+        return 'japic-'.hash_hmac('sha256', $identity, (string) config('app.key'));
+    }
+
+    public function wordResponse(JapicCertificationDocumentVersion $version, string $disposition = 'attachment'): StreamedResponse
+    {
+        $disk = Storage::disk($this->wordDisk($version));
+        abort_unless($version->mime_type === self::DRAFT_MIME && $disk->exists($version->storage_path), 404);
+
+        return $disk->response($version->storage_path, $version->original_filename, [
+            'Content-Type' => self::DRAFT_MIME,
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ], $disposition);
+    }
+
+    public function saveWordCallback(int $processingId, array $payload, OnlyOfficeService $onlyOffice): void
+    {
+        $key = $payload['key'] ?? null;
+        $actorId = $payload['users'][0] ?? null;
+        abort_unless(is_string($key) && preg_match('/\Ajapic-[a-f0-9]{64}\z/', $key) && filter_var($actorId, FILTER_VALIDATE_INT) !== false, 403);
+        $actor = User::find($actorId);
+        abort_unless($actor, 403);
+        $receipt = hash('sha256', $key."\n".$payload['url']);
+        $keyHash = hash('sha256', $key);
+
+        $this->wordTransaction(function (Closure $store) use ($processingId, $payload, $onlyOffice, $key, $keyHash, $receipt, $actor): void {
+            $locked = JapicCertificationProcessing::query()->lockForUpdate()->findOrFail($processingId);
+            abort_unless(Gate::forUser($actor)->allows('editDraft', $locked), 403);
+            abort_unless($locked->status === JapicCertificationStatus::Drafting, 409);
+            $events = $locked->histories()->where('event', JapicCertificationEvent::DocumentUpdatedInOnlyOffice->value);
+            if ((clone $events)->where('metadata->receipt', $receipt)->exists()) {
+                return;
+            }
+
+            $current = $this->currentWordDraft($locked);
+            abort_unless($current, 409);
+            $lastSave = (clone $events)->where('document_version_id', $current->id)->latest('id')->first();
+            $sameEditor = (int) data_get($lastSave?->metadata, 'lock_version') === $locked->lock_version
+                && hash_equals((string) data_get($lastSave?->metadata, 'active_key_hash'), $keyHash);
+            abort_unless(hash_equals($this->wordKey($locked, $current), $key) || $sameEditor, 409);
+
+            $binary = $onlyOffice->fetchEditedDocument($payload['url'], allowRedirects: false);
+            if (hash_equals($current->sha256, hash('sha256', $binary))) {
+                return;
+            }
+            $version = $store($locked, $binary, $actor);
+            $locked->increment('lock_version');
+            $locked->histories()->create([
+                'actor_id' => $actor->id,
+                'from_status' => $locked->status,
+                'to_status' => $locked->status,
+                'event' => JapicCertificationEvent::DocumentUpdatedInOnlyOffice,
+                'document_version_id' => $version->id,
+                'metadata' => [
+                    'draft_revision' => $locked->draft->revision, 'receipt' => $receipt, 'lock_version' => $locked->lock_version,
+                    'active_key_hash' => (int) $payload['status'] === 6 ? $keyHash : null,
+                ],
+                'occurred_at' => now(),
+            ]);
+        });
+    }
+
+    private function wordDisk(JapicCertificationDocumentVersion $version): string
+    {
+        return str_starts_with($version->storage_path, "japic/certifications/{$version->processing_id}/draft-versions/local/") ? 'local' : 's3';
+    }
+
+    private function wordPath(JapicCertificationProcessing $processing, string $disk): string
+    {
+        $prefix = $disk === 'local' ? 'local/' : '';
+
+        return "japic/certifications/{$processing->id}/draft-versions/{$prefix}native-v1/{$processing->draft->revision}";
+    }
+
+    private function wordTransaction(Closure $callback): mixed
+    {
+        $uncommitted = null;
+        $diskName = filled(config('filesystems.disks.s3.bucket')) ? 's3' : 'local';
+        $disk = Storage::disk($diskName);
+        try {
+            return DB::transaction(function () use ($callback, $diskName, $disk, &$uncommitted): mixed {
+                return $callback(function (JapicCertificationProcessing $processing, string $binary, User $actor) use ($diskName, $disk, &$uncommitted): JapicCertificationDocumentVersion {
+                    $this->validateWord($binary);
+                    $path = $this->wordPath($processing, $diskName).'/'.Str::uuid().'.docx';
+                    $uncommitted = $path;
+                    if (! $disk->put($path, $binary, ['ContentType' => self::DRAFT_MIME])) {
+                        throw new RuntimeException('The JAPIC Word document could not be stored.');
+                    }
+
+                    return $processing->documentVersions()->create([
+                        'version_number' => ((int) $processing->documentVersions()->max('version_number')) + 1,
+                        'storage_path' => $path, 'original_filename' => 'JAPIC-Certification-Draft.docx',
+                        'mime_type' => self::DRAFT_MIME, 'size_bytes' => strlen($binary), 'sha256' => hash('sha256', $binary),
+                        'uploaded_by' => $actor->id, 'all_signatories_confirmed' => false, 'correct_final_confirmed' => false,
+                        'uploaded_at' => now(),
+                    ]);
+                });
+            });
+        } catch (Throwable $exception) {
+            if ($uncommitted !== null) {
+                try {
+                    $disk->delete($uncommitted);
+                } catch (Throwable) {
+                    logger()->warning('Could not clean up an uncommitted JAPIC Word document.');
+                }
+            }
+
+            throw $exception;
+        }
+    }
+
+    private function validateWord(string $binary): void
+    {
+        if (strlen($binary) > 20 * 1024 * 1024 || ! str_starts_with($binary, "PK\x03\x04")) {
+            throw new RuntimeException('Invalid JAPIC Word document.');
+        }
+        $path = tempnam(sys_get_temp_dir(), 'japic-validate-');
+        if ($path === false) {
+            throw new RuntimeException('Unable to validate the JAPIC Word document.');
+        }
+        try {
+            $zip = new ZipArchive;
+            if (file_put_contents($path, $binary) !== strlen($binary) || $zip->open($path, ZipArchive::CHECKCONS) !== true) {
+                throw new RuntimeException('Invalid JAPIC Word archive.');
+            }
+            try {
+                if ($zip->locateName('[Content_Types].xml') === false || $zip->locateName('word/document.xml') === false) {
+                    throw new RuntimeException('Invalid JAPIC Word document structure.');
+                }
+            } finally {
+                $zip->close();
+            }
+        } finally {
+            unlink($path);
+        }
     }
 
     public function uploadFinal(
@@ -283,14 +460,14 @@ class JapicCertificationDocumentService
             ->whereHas('photo', fn ($query) => $query->where('cdr_processing_id', $cdrId))->first();
         abort_unless($photo, 409, 'The authoritative subject photograph is unavailable.');
 
-        return $this->dataUri($photo->getRawOriginal('storage_path'), $photo->mime_type, 'authoritative subject');
+        return $this->dataUri($photo->getRawOriginal('storage_path'), $photo->mime_type, 'authoritative subject', $photo->storage_disk ?? 'local');
     }
 
-    private function dataUri(mixed $path, mixed $mimeType, string $label): string
+    private function dataUri(mixed $path, mixed $mimeType, string $label, string $disk = 'local'): string
     {
         abort_unless(is_string($path) && is_string($mimeType) && in_array($mimeType, ['image/jpeg', 'image/png'], true), 409, "The {$label} photograph is unavailable.");
-        abort_unless(Storage::disk('local')->exists($path), 404, "The {$label} photograph is unavailable.");
+        abort_unless(Storage::disk($disk)->exists($path), 404, "The {$label} photograph is unavailable.");
 
-        return 'data:'.$mimeType.';base64,'.base64_encode(Storage::disk('local')->get($path));
+        return 'data:'.$mimeType.';base64,'.base64_encode(Storage::disk($disk)->get($path));
     }
 }

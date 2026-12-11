@@ -2,14 +2,16 @@
 
 namespace App\Services;
 
-use App\Models\Ib39CdrProcessing;
 use App\Models\Ib39CdrPhotoVersion;
+use App\Models\Ib39CdrProcessing;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpWord\Element\Cell;
 use PhpOffice\PhpWord\Element\Section;
 use PhpOffice\PhpWord\Element\Table;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
+use PhpOffice\PhpWord\Settings;
 use PhpOffice\PhpWord\Shared\Converter;
 use PhpOffice\PhpWord\SimpleType\Jc;
 use PhpOffice\PhpWord\SimpleType\JcTable;
@@ -57,16 +59,18 @@ class CdrDraftDocxService
             'marginLeft' => Converter::cmToTwip(2.0),
             'marginRight' => Converter::cmToTwip(2.0),
             'headerHeight' => Converter::cmToTwip(0.8),
-            'footerHeight' => Converter::cmToTwip(0.8),
+            'footerHeight' => Converter::pointToTwip(17),
         ]);
 
         $this->addOfficialHeader($section);
         $this->addOfficialFooter($section);
 
-        $reportDate = $this->formatDate($content['report_date'] ?? null) ?: now()->format('d F Y');
-        $cdrReference = $this->cleanText($content['cdr_reference'] ?? '') ?: '39IB/C';
-        $subjectName = $this->cleanText($content['subject_name'] ?? '')
-            ?: (string) ($cdr->surfacedFormerRebel?->display_name ?? '');
+        $reportDate = $this->formatDate($content['report_date'] ?? null);
+        $displayDate = $reportDate === '' ? '' : '('.$reportDate.')';
+        $cdrReference = $this->cleanText($content['cdr_reference'] ?? '');
+        $subjectName = array_key_exists('subject_name', $content)
+            ? $this->cleanText($content['subject_name'])
+            : (string) ($cdr->surfacedFormerRebel?->display_name ?? '');
 
         // Official Headquarters & Title
         $section->addText('H E A D Q U A R T E R S', ['name' => 'Arial', 'size' => 10.5, 'bold' => true], [
@@ -86,7 +90,7 @@ class CdrDraftDocxService
             'alignment' => Jc::CENTER,
             'spaceAfter' => 0,
         ]);
-        $section->addText('('.$reportDate.')', ['name' => 'Arial', 'size' => 10.5], [
+        $section->addText($displayDate, ['name' => 'Arial', 'size' => 10.5], [
             'alignment' => Jc::CENTER,
             'spaceAfter' => Converter::pointToTwip(8),
         ]);
@@ -107,9 +111,9 @@ class CdrDraftDocxService
         ]);
         $refTable->addRow();
         $refTable->addCell(Converter::cmToTwip(8.5))
-            ->addText($cdrReference, $this->fontBold, ['spaceAfter' => 0]);
+            ->addText($cdrReference === '' ? '39IB/C' : $cdrReference, $this->fontBold, ['spaceAfter' => 0]);
         $refTable->addCell(Converter::cmToTwip(8.5))
-            ->addText('('.$reportDate.')', $this->fontBold, ['alignment' => Jc::RIGHT, 'spaceAfter' => 0]);
+            ->addText($displayDate, $this->fontBold, ['alignment' => Jc::RIGHT, 'spaceAfter' => 0]);
 
         // PERSONAL DATA + PHYSICAL DESCRIPTION Table
         $section->addText('PERSONAL DATA', $this->fontSection, [
@@ -117,7 +121,7 @@ class CdrDraftDocxService
             'spaceAfter' => Converter::pointToTwip(3),
         ]);
 
-        $dob = $this->cleanText($content['date_of_birth'] ?? '');
+        $dob = $this->formatDate($content['date_of_birth'] ?? null);
         $pob = $this->cleanText($content['place_of_birth'] ?? '');
         $dobPob = collect([$dob, $pob])->filter(fn ($v) => $v !== '')->join(' / ');
 
@@ -376,25 +380,26 @@ class CdrDraftDocxService
         $this->addLabeledParagraph(
             $section,
             'Significant information/changes, plans and programs: ',
-            ($content['significant_information_status'] ?? null) === 'na' ? 'N/A' : $this->cleanText($content['significant_information'] ?? ''),
+            $this->applicabilityText($content['significant_information_status'] ?? null, $this->cleanText($content['significant_information'] ?? '')),
         );
         $this->addLabeledParagraph(
             $section,
             'Information related to white area: ',
-            ($content['white_area_status'] ?? null) === 'na' ? 'N/A' : ($this->cleanText($content['white_area_information'] ?? '') ?: 'N/A'),
+            $this->applicabilityText($content['white_area_status'] ?? null, $this->cleanText($content['white_area_information'] ?? '')),
         );
         $this->addLabeledParagraph(
             $section,
             'Projected operation of the enemy: ',
-            ($content['projected_enemy_status'] ?? null) === 'na' ? 'N/A' : ($this->cleanText($content['projected_enemy_operations'] ?? '') ?: 'N/A'),
+            $this->applicabilityText($content['projected_enemy_status'] ?? null, $this->cleanText($content['projected_enemy_operations'] ?? '')),
         );
 
         // Chronology (with END footer row)
-        $section->addText('Chronology:', $this->fontBold, [
+        $chronologyStatus = $content['chronology_status'] ?? null;
+        $section->addText('Chronology:'.($chronologyStatus === 'yes' ? ' Yes' : ''), $this->fontBold, [
             'spaceBefore' => Converter::pointToTwip(6),
             'spaceAfter' => Converter::pointToTwip(3),
         ]);
-        if (($content['chronology_status'] ?? null) === 'na') {
+        if ($chronologyStatus === 'na') {
             $section->addText('N/A', $this->fontBold, ['spaceAfter' => Converter::pointToTwip(6)]);
         } else {
             $chronRows = $this->arrayRows($content['chronology'] ?? []);
@@ -434,18 +439,18 @@ class CdrDraftDocxService
         ]);
         $sigTable->addRow();
 
-        $debriefer = $this->cleanText($content['debriefer_name'] ?? '') ?: '____________________________';
-        $approving = $this->cleanText($content['approving_officer_name'] ?? '') ?: '____________________________';
+        $debriefer = $this->cleanText($content['debriefer_name'] ?? '');
+        $approving = $this->cleanText($content['approving_officer_name'] ?? '');
 
         $leftSig = $sigTable->addCell(Converter::cmToTwip(8.5));
-        $leftSig->addText(mb_strtoupper($debriefer), ['name' => 'Arial', 'size' => 10, 'bold' => true, 'underline' => 'single'], [
+        $leftSig->addText($debriefer === '' ? '____________________________' : mb_strtoupper($debriefer), ['name' => 'Arial', 'size' => 10, 'bold' => true, 'underline' => 'single'], [
             'alignment' => Jc::CENTER,
             'spaceAfter' => 0,
         ]);
         $leftSig->addText('Debriefer', $this->fontRegular, ['alignment' => Jc::CENTER, 'spaceAfter' => 0]);
 
         $rightSig = $sigTable->addCell(Converter::cmToTwip(8.5));
-        $rightSig->addText(mb_strtoupper($approving), ['name' => 'Arial', 'size' => 10, 'bold' => true, 'underline' => 'single'], [
+        $rightSig->addText($approving === '' ? '____________________________' : mb_strtoupper($approving), ['name' => 'Arial', 'size' => 10, 'bold' => true, 'underline' => 'single'], [
             'alignment' => Jc::CENTER,
             'spaceAfter' => 0,
         ]);
@@ -459,6 +464,8 @@ class CdrDraftDocxService
             throw new RuntimeException('Unable to allocate temporary file for CDR .docx generation.');
         }
 
+        $wasEscaping = Settings::isOutputEscapingEnabled();
+        Settings::setOutputEscapingEnabled(true);
         try {
             $writer = IOFactory::createWriter($phpWord, 'Word2007');
             $writer->save($tmpFile);
@@ -469,6 +476,7 @@ class CdrDraftDocxService
 
             return $binary;
         } finally {
+            Settings::setOutputEscapingEnabled($wasEscaping);
             @unlink($tmpFile);
             if ($tempPhotoPath !== null) {
                 @unlink($tempPhotoPath);
@@ -482,18 +490,19 @@ class CdrDraftDocxService
         $table = $header->addTable([
             'width' => 100 * 50,
             'unit' => 'pct',
+            'layout' => 'fixed',
             'borderSize' => 0,
             'borderColor' => 'FFFFFF',
             'cellMarginTop' => 20,
-            'cellMarginBottom' => 40,
+            'cellMarginBottom' => 20,
             'cellMarginLeft' => 0,
             'cellMarginRight' => 0,
         ]);
         $borderBottom = ['borderBottomSize' => 12, 'borderBottomColor' => '000000', 'valign' => 'center'];
 
         $table->addRow();
-        $table->addCell(Converter::cmToTwip(2.2), $borderBottom)
-            ->addText('39IB', ['name' => 'Arial', 'size' => 10, 'bold' => true], ['spaceAfter' => 0]);
+        $leftCell = $table->addCell(Converter::cmToTwip(2.2), $borderBottom);
+        $this->addOfficialLogo($leftCell, '10thID.png', 29, Jc::LEFT);
 
         $centerCell = $table->addCell(Converter::cmToTwip(12.6), $borderBottom);
         $centerCell->addText('C O N F I D E N T I A L', [
@@ -511,19 +520,7 @@ class CdrDraftDocxService
         ], ['alignment' => Jc::CENTER, 'spaceAfter' => 0]);
 
         $rightCell = $table->addCell(Converter::cmToTwip(2.2), $borderBottom);
-        $logoPath = public_path('assets/39th/39th.png');
-        if (! is_file($logoPath)) {
-            $logoPath = public_path('assets/uploadLogo/39th.png');
-        }
-        if (is_file($logoPath)) {
-            $rightCell->addImage($logoPath, [
-                'width' => 34,
-                'height' => 34,
-                'alignment' => Jc::RIGHT,
-            ]);
-        } else {
-            $rightCell->addText('39IB', ['name' => 'Arial', 'size' => 9, 'bold' => true], ['alignment' => Jc::RIGHT, 'spaceAfter' => 0]);
-        }
+        $this->addOfficialLogo($rightCell, '39th.png', 36, Jc::RIGHT);
     }
 
     private function addOfficialFooter(Section $section): void
@@ -532,18 +529,19 @@ class CdrDraftDocxService
         $table = $footer->addTable([
             'width' => 100 * 50,
             'unit' => 'pct',
+            'layout' => 'fixed',
             'borderSize' => 0,
             'borderColor' => 'FFFFFF',
-            'cellMarginTop' => 40,
-            'cellMarginBottom' => 20,
+            'cellMarginTop' => 20,
+            'cellMarginBottom' => 0,
             'cellMarginLeft' => 0,
             'cellMarginRight' => 0,
         ]);
         $borderTop = ['borderTopSize' => 12, 'borderTopColor' => '000000', 'valign' => 'center'];
 
         $table->addRow();
-        $table->addCell(Converter::cmToTwip(4.2), $borderTop)
-            ->addText('39th Infantry Battalion', ['name' => 'Arial', 'size' => 7.5, 'bold' => true, 'color' => '595959'], ['spaceAfter' => 0]);
+        $leftCell = $table->addCell(Converter::cmToTwip(4.2), $borderTop);
+        $this->addOfficialLogo($leftCell, 'Footer1.png', 116, Jc::LEFT);
 
         $centerCell = $table->addCell(Converter::cmToTwip(8.6), $borderTop);
         $centerCell->addText('C O N F I D E N T I A L', [
@@ -560,8 +558,20 @@ class CdrDraftDocxService
             'color' => '595959',
         ], ['alignment' => Jc::CENTER, 'spaceAfter' => 0]);
 
-        $table->addCell(Converter::cmToTwip(4.2), $borderTop)
-            ->addText('Honor. Patriotism. Duty', ['name' => 'Arial', 'size' => 7.5, 'bold' => true, 'color' => '548235'], ['alignment' => Jc::RIGHT, 'spaceAfter' => 0]);
+        $rightCell = $table->addCell(Converter::cmToTwip(4.2), $borderTop);
+        $this->addOfficialLogo($rightCell, 'atr.jpg', 78, Jc::RIGHT);
+    }
+
+    private function addOfficialLogo(Cell $cell, string $file, int $widthInPoints, string $alignment): void
+    {
+        $path = public_path('assets/39th/'.$file);
+        if (is_readable($path)) {
+            $cell->addImage($path, [
+                'width' => $widthInPoints,
+                'unit' => 'pt',
+                'alignment' => $alignment,
+            ]);
+        }
     }
 
     private function addPhotoBox(Section $section, ?Ib39CdrPhotoVersion $photoVersion): ?string
@@ -569,13 +579,13 @@ class CdrDraftDocxService
         $tempPhotoPath = null;
         if ($photoVersion !== null
             && in_array($photoVersion->mime_type, ['image/jpeg', 'image/png'], true)
-            && Storage::disk('local')->exists($photoVersion->storage_path)) {
+            && Storage::disk($photoVersion->storage_disk ?? 'local')->exists($photoVersion->storage_path)) {
             $ext = $photoVersion->mime_type === 'image/png' ? '.png' : '.jpg';
             $tmp = tempnam(sys_get_temp_dir(), 'cdr_fr_photo_');
             if ($tmp !== false) {
                 $target = $tmp.$ext;
                 @unlink($tmp);
-                file_put_contents($target, Storage::disk('local')->get($photoVersion->storage_path));
+                file_put_contents($target, Storage::disk($photoVersion->storage_disk ?? 'local')->get($photoVersion->storage_path));
                 $tempPhotoPath = $target;
             }
         }
@@ -746,16 +756,16 @@ class CdrDraftDocxService
     /** @param array<string, mixed> $content */
     private function addCourseSection(Section $section, string $label, array $content, string $statusKey, string $rowsKey): void
     {
-        $isNa = ($content[$statusKey] ?? null) === 'na';
+        $status = $content[$statusKey] ?? null;
         $rows = $this->arrayRows($content[$rowsKey] ?? []);
 
-        if ($isNa) {
+        if ($status === 'na') {
             $this->addLabeledParagraph($section, $label.' ', 'N/A');
 
             return;
         }
 
-        $section->addText($label, $this->fontBold, [
+        $section->addText($label.($status === 'yes' ? ' Yes' : ''), $this->fontBold, [
             'spaceBefore' => Converter::pointToTwip(4),
             'spaceAfter' => Converter::pointToTwip(2),
         ]);
@@ -777,16 +787,16 @@ class CdrDraftDocxService
     /** @param array<string, mixed> $content */
     private function addActivitySection(Section $section, string $label, array $content, string $statusKey, string $rowsKey): void
     {
-        $isNa = ($content[$statusKey] ?? null) === 'na';
+        $status = $content[$statusKey] ?? null;
         $rows = $this->arrayRows($content[$rowsKey] ?? []);
 
-        if ($isNa) {
+        if ($status === 'na') {
             $this->addLabeledParagraph($section, $label.' ', 'N/A');
 
             return;
         }
 
-        $section->addText($label, $this->fontBold, [
+        $section->addText($label.($status === 'yes' ? ' Yes' : ''), $this->fontBold, [
             'spaceBefore' => Converter::pointToTwip(4),
             'spaceAfter' => Converter::pointToTwip(2),
         ]);
@@ -816,10 +826,10 @@ class CdrDraftDocxService
         $this->addHeaderRow($table, ['Name/ Alias', 'FAs', 'Position'], $widths);
 
         if ($rows === []) {
-            foreach (['Platoon Uno', 'Platoon Dos'] as $groupLabel) {
+            for ($group = 0; $group < 2; $group++) {
                 $table->addRow();
                 $table->addCell(array_sum($widths), ['gridSpan' => 3, 'bgColor' => 'F2F2F2'])
-                    ->addText($groupLabel, $this->fontTableBold, ['spaceAfter' => 0]);
+                    ->addText('', $this->fontTableBold, ['spaceAfter' => 0]);
                 for ($i = 0; $i < 4; $i++) {
                     $this->addDataRow($table, ['', '', ''], $widths);
                 }
@@ -830,15 +840,15 @@ class CdrDraftDocxService
 
         $grouped = [];
         foreach ($rows as $row) {
-            $group = $this->cleanText($row['team_platoon'] ?? '') ?: 'General';
+            $group = $this->cleanText($row['team_platoon'] ?? '');
             $grouped[$group][] = $row;
         }
 
         foreach ($grouped as $groupLabel => $groupRows) {
-            if ($groupLabel !== 'General' || count($grouped) > 1) {
+            if ($groupLabel !== '' || count($grouped) > 1) {
                 $table->addRow();
                 $table->addCell(array_sum($widths), ['gridSpan' => 3, 'bgColor' => 'F2F2F2'])
-                    ->addText($groupLabel, $this->fontTableBold, ['spaceAfter' => 0]);
+                    ->addText((string) $groupLabel, $this->fontTableBold, ['spaceAfter' => 0]);
             }
             foreach ($groupRows as $r) {
                 $this->addDataRow($table, [
@@ -884,7 +894,16 @@ class CdrDraftDocxService
 
     private function cleanText(mixed $value): string
     {
-        return is_scalar($value) ? trim((string) $value) : '';
+        return is_scalar($value) ? trim(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x{FFFE}\x{FFFF}]/u', '', (string) $value) ?? '') : '';
+    }
+
+    private function applicabilityText(mixed $status, string $details): string
+    {
+        return match ($status) {
+            'na' => 'N/A',
+            'yes' => $details === '' ? 'Yes' : "Yes\n".$details,
+            default => $details,
+        };
     }
 
     /**
@@ -896,11 +915,11 @@ class CdrDraftDocxService
     {
         if (! class_exists(ZipArchive::class)
             || ! in_array($photoVersion->mime_type, ['image/jpeg', 'image/png'], true)
-            || ! Storage::disk('local')->exists($photoVersion->storage_path)) {
+            || ! Storage::disk($photoVersion->storage_disk ?? 'local')->exists($photoVersion->storage_path)) {
             return null;
         }
 
-        $photoBytes = Storage::disk('local')->get($photoVersion->storage_path);
+        $photoBytes = Storage::disk($photoVersion->storage_disk ?? 'local')->get($photoVersion->storage_path);
         if (! is_string($photoBytes) || $photoBytes === '') {
             return null;
         }

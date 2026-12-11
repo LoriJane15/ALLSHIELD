@@ -19,11 +19,23 @@ class SaveCdrDraftRequest extends FormRequest
         return $this->user()?->can('updateDraft', $this->route('cdr')) ?? false;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $json = $this->input('content_json');
+        if (is_string($json)) {
+            $this->merge(['content' => json_decode($json, true)]);
+        }
+    }
+
     public function rules(): array
     {
+        $editorState = ['nullable', 'integer', 'min:0'];
         $rules = [
             'content' => ['nullable', 'array:'.implode(',', Ib39CdrFormSchema::allowedKeys())],
+            'content_json' => ['sometimes', 'required', 'string', 'json'],
             'save_intent' => ['nullable', Rule::in(['manual'])],
+            'editor_generation' => $editorState,
+            'editor_revision' => $editorState,
             ...collect(self::PROTECTED_FIELDS)->mapWithKeys(fn (string $field) => [$field => ['missing']])->all(),
         ];
 
@@ -53,12 +65,7 @@ class SaveCdrDraftRequest extends FormRequest
 
     public function validatedContent(): array
     {
-        return $this->normalize($this->validated('content', []));
-    }
-
-    public function isManualSave(): bool
-    {
-        return $this->validated('save_intent') === 'manual';
+        return $this->normalize($this->validated('content') ?? []);
     }
 
     public function messages(): array
@@ -79,8 +86,7 @@ class SaveCdrDraftRequest extends FormRequest
             }
 
             if (is_array($value)) {
-                $rows = array_is_list($value) ? $value : [$value];
-                $content[$key] = collect($rows)
+                $content[$key] = collect($value)
                     ->map(fn ($row) => is_array($row)
                         ? collect($row)->map(fn ($cell) => is_string($cell) ? trim($cell) : $cell)->all()
                         : $row)

@@ -24,6 +24,11 @@ enum PswdoEnrollmentDocumentType: string
         return $this === self::EndorsementLetter;
     }
 
+    public function workspaceLabel(): string
+    {
+        return $this === self::EclipEnrollmentForm ? 'ECLIP Enrollment Form' : $this->label();
+    }
+
     /** @return array<int, self> */
     public static function prerequisites(): array
     {

@@ -12,6 +12,7 @@ use App\Services\SurfacedFrProgressTimelineService;
 use App\Support\ProcessingWorkspaceHistory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -117,10 +118,14 @@ class EnrollmentController extends Controller
         $initialInterviewDraft = $pswdoEnrollment->documentDrafts->first(
             fn ($draft): bool => $draft->document_type === PswdoEnrollmentDocumentType::InitialInterviewForm
         );
-        $initialInterviewPayload = array_replace(
-            $this->initialInterviewPayload($pswdoEnrollment),
-            $initialInterviewDraft?->payload ?? [],
-        );
+        $initialInterviewPayload = $initialInterviewDraft?->payload ?? $this->initialInterviewPayload($pswdoEnrollment);
+        if ($activeType === PswdoEnrollmentDocumentType::InitialInterviewForm) {
+            foreach (['as_of_date', 'interview_date', 'submission_date', 'date_encoded', 'birthdate'] as $field) {
+                if (filled($initialInterviewPayload[$field] ?? null)) {
+                    $initialInterviewPayload[$field] = Carbon::parse($initialInterviewPayload[$field])->toDateString();
+                }
+            }
+        }
         $initialInterviewReadOnly = $activeDocument?->document_type === PswdoEnrollmentDocumentType::InitialInterviewForm
             && $activeDocument->isConfirmedFinal();
         $profilingInterviewDraft = $pswdoEnrollment->documentDrafts->first(
@@ -195,7 +200,11 @@ class EnrollmentController extends Controller
             'canEditEndorsementLetterDraft' => $isProcessor && Gate::allows('editDraft', [$pswdoEnrollment, PswdoEnrollmentDocumentType::EndorsementLetter]),
             'endorsementLetterUpdateUrl' => route('pswdo.enrollments.endorsement-letter-draft.update', $pswdoEnrollment),
             'canComment' => Gate::allows('comment', $pswdoEnrollment),
-            'workspaceEvents' => ProcessingWorkspaceHistory::pswdo($pswdoEnrollment),
+            'workspaceEvents' => ProcessingWorkspaceHistory::pswdo($pswdoEnrollment, $isProcessor ? match ($activeType) {
+                PswdoEnrollmentDocumentType::InitialInterviewForm => $initialInterviewDraft,
+                PswdoEnrollmentDocumentType::ProfilingInterviewForm => $profilingInterviewDraft,
+                default => null,
+            } : null),
         ]);
     }
 
@@ -262,13 +271,15 @@ class EnrollmentController extends Controller
         ]);
     }
 
-    public function assistance(PswdoEnrollment $pswdoEnrollment): View
+    public function assistance(PswdoEnrollment $pswdoEnrollment, SurfacedFrDocumentsRecordsService $documents): View
     {
         Gate::authorize('view', $pswdoEnrollment);
 
         return view('japic.certifications.records.assistance', [
             'heading' => 'PSWDO Enrollment',
             'backUrl' => route('pswdo.enrollments.show', $pswdoEnrollment),
+            'feaCompletion' => $documents->feaAssistanceRecord($pswdoEnrollment->surfacedFormerRebel),
+            'feaRecordsUrl' => route('pswdo.enrollments.records.fea', $pswdoEnrollment),
         ]);
     }
 

@@ -56,7 +56,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/pswdo-enrollments/{pswdoEnrollment}/comments', [ProcessingCommentController::class, 'pswdo'])
         ->middleware('throttle:30,1')->name('pswdo.enrollments.comments.store');
     Route::get('/cdr/{cdr}/workspace', [Ib39\CdrController::class, 'workspace'])->name('cdr.workspace');
-    Route::get('/cdr/{cdr}/draft/preview', [Ib39\CdrController::class, 'preview'])->name('cdr.draft.preview');
+    Route::get('/cdr/{cdr}/draft/preview', [Ib39\CdrController::class, 'embeddedPreview'])->name('cdr.draft.preview');
     Route::get('/certifications/{japicCertificationProcessing}/workspace', [Japic\CertificationController::class, 'workspace'])
         ->name('japic.certifications.workspace');
     Route::get('/certifications/{japicCertificationProcessing}/preview', [Japic\CertificationDocumentController::class, 'preview'])
@@ -218,6 +218,8 @@ Route::middleware(['auth', 'role:39th_ib'])->prefix('39th-ib')->name('ib39.')->g
     Route::get('/cdr/{cdr}/preview', [Ib39\CdrController::class, 'preview'])->name('cdr.preview');
     Route::get('/cdr/{cdr}/print', [Ib39\CdrController::class, 'print'])->name('cdr.print');
     Route::get('/cdr/{cdr}/draft/download', [Ib39\CdrController::class, 'downloadDraft'])->name('cdr.download');
+    Route::get('/cdr/{cdr}/history/{revision}/download', [Ib39\CdrController::class, 'downloadRevision'])
+        ->whereNumber('revision')->name('cdr.history.download');
     Route::post('/cdr/{cdr}/final-document', [Ib39\CdrDocumentController::class, 'upload'])->name('cdr.documents.upload');
     Route::get('/cdr/{cdr}/final-document/preview', [Ib39\CdrDocumentController::class, 'preview'])->name('cdr.documents.preview');
     Route::get('/cdr/{cdr}/final-document/download', [Ib39\CdrDocumentController::class, 'download'])->name('cdr.documents.download');

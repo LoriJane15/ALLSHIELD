@@ -10,6 +10,7 @@ class Ib39CdrPhotoVersion extends Model
 {
     protected $fillable = [
         'version_number',
+        'storage_disk',
         'storage_path',
         'original_filename',
         'mime_type',
@@ -19,6 +20,7 @@ class Ib39CdrPhotoVersion extends Model
     ];
 
     protected $hidden = [
+        'storage_disk',
         'storage_path',
     ];
 

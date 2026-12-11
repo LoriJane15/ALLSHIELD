@@ -231,7 +231,7 @@ class Ib39AreasTest extends TestCase
         $this->assertSame(1, $activeResponse->viewData('areas')->total());
     }
 
-    public function test_dashboard_uses_one_latest_history_per_area_for_counts_and_totals(): void
+    public function test_dashboard_classifies_one_latest_history_per_area(): void
     {
         app(RcspAreaHistoryService::class)->record($this->barangay, '2026-09-01', 5);
         app(RcspAreaHistoryService::class)->record($this->barangay, '2026-09-02', 12);
@@ -242,9 +242,10 @@ class Ib39AreasTest extends TestCase
         app(RcspAreaHistoryService::class)->record($second, '2026-09-02', 20);
 
         $response = $this->actingAs($this->ib39)->get(route('ib39.dashboard'))->assertOk();
-        $this->assertSame(32, $response->viewData('stats')['total_frs']);
-        $this->assertSame(1, $response->viewData('statusCounts')['Expansion']);
-        $this->assertSame(1, $response->viewData('statusCounts')['Konsolidado']);
+        $this->assertSame(1, $response->viewData('stats')['konsolidado_barangays']);
+        $geography = $response->viewData('charts')['geography'];
+        $this->assertSame(['Konsolidado' => 1, 'Rekonsilido' => 0, 'Expansion' => 1, 'Recovery' => 0],
+            array_combine($geography['labels'], $geography['counts']));
     }
 
     public function test_forward_migration_backfills_verified_geography_and_preserves_unresolved_rows(): void

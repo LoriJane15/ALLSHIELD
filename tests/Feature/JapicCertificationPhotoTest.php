@@ -52,7 +52,7 @@ class JapicCertificationPhotoTest extends TestCase
             ->assertSee('Current certification photograph')
             ->assertSee('src="'.route('japic.certifications.photos.show', [$processing, $first]).'"', false)
             ->assertDontSee('View Securely');
-        $this->actingAs($japic)->get(route('japic.certifications.preview', $processing))
+        $this->actingAs($japic)->get(route('japic.certifications.print', $processing))
             ->assertOk()
             ->assertSee('Selected certification photograph')
             ->assertSee('data:image/png;base64,', false);

@@ -13,14 +13,16 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class Ib39CdrDocumentService
 {
-    public function __construct(private readonly JapicCertificationIntakeService $japicIntake) {}
+    public function __construct(
+        private readonly JapicCertificationIntakeService $japicIntake,
+        private readonly Ib39CdrDocumentHistory $revisions,
+    ) {}
 
     public function uploadFinal(
         Ib39CdrProcessing $processing,
@@ -59,7 +61,7 @@ class Ib39CdrDocumentService
         return $document->source_type === Ib39CdrDocumentSource::Uploaded
             && str_starts_with($document->storage_path, 'ib39/cdr/')
             && in_array($document->mime_type, ['application/pdf', 'image/jpeg', 'image/png'], true)
-            && Storage::disk('local')->exists($document->storage_path);
+            && Storage::disk($document->storage_disk ?? 'local')->exists($document->storage_path);
     }
 
     public function ensureUploadedFileIsAvailable(Ib39CdrFinalDocument $document): void
@@ -78,12 +80,13 @@ class Ib39CdrDocumentService
         $metadata = Ib39CdrUploadedDocument::inspect($file);
         $path = sprintf('ib39/cdr/%d/final-documents/%s.%s', $processing->id, Str::uuid(), $metadata['extension']);
 
-        if (! Storage::disk('local')->putFileAs(dirname($path), $file, basename($path))) {
+        $disk = $this->revisions->uploadDisk();
+        if (! Storage::disk($disk)->putFileAs(dirname($path), $file, basename($path))) {
             throw new RuntimeException('The final CDR could not be stored.');
         }
 
         try {
-            $document = DB::transaction(function () use ($processing, $actor, $path, $metadata, $ipAddress, $userAgent) {
+            $document = DB::transaction(function () use ($processing, $actor, $path, $disk, $metadata, $ipAddress, $userAgent) {
                 $locked = Ib39CdrProcessing::query()->lockForUpdate()->findOrFail($processing->id);
                 abort_unless($locked->surfacedFormerRebel()->whereDoesntHave('cancellation')->exists(), 403);
 
@@ -92,6 +95,7 @@ class Ib39CdrDocumentService
                 $finalizedAt = now();
                 $document = $locked->finalDocuments()->create([
                     'source_type' => Ib39CdrDocumentSource::Uploaded,
+                    ...($this->revisions->enabled() ? ['storage_disk' => $disk] : []),
                     'storage_path' => $path,
                     'original_filename' => $metadata['original_filename'],
                     'mime_type' => $metadata['mime_type'],
@@ -139,13 +143,16 @@ class Ib39CdrDocumentService
                 if (! $isReplacement) {
                     $this->japicIntake->createForCompletedCdr($locked->fresh());
                 }
+                if ($this->revisions->enabled()) {
+                    $this->revisions->recordFinal($locked, $document);
+                }
 
                 return $document;
             }, 5);
 
             return $document;
         } catch (Throwable $exception) {
-            Storage::disk('local')->delete($path);
+            Storage::disk($disk)->delete($path);
 
             throw $exception;
         }
@@ -155,7 +162,7 @@ class Ib39CdrDocumentService
     {
         $this->ensureUploadedFileIsAvailable($document);
 
-        return Storage::disk('local')->response($document->storage_path, $document->original_filename, [
+        return Storage::disk($document->storage_disk ?? 'local')->response($document->storage_path, $document->original_filename, [
             'Content-Type' => $document->mime_type,
             'Content-Disposition' => $disposition.'; filename="'.addcslashes($document->original_filename, '"\\').'"',
             'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',

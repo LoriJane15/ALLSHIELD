@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Ib39CdrStatus;
 use App\Enums\Ib39FeaDocumentStatus;
 use App\Enums\JapicCertificationStatus;
 use App\Enums\PswdoEnrollmentDocumentType;
@@ -10,6 +9,8 @@ use App\Models\Ib39CdrProcessing;
 use App\Models\Ib39FeaDocument;
 use App\Models\JapicCertificationProcessing;
 use App\Models\PswdoEnrollment;
+use App\Services\Ib39CdrDocumentHistory;
+use App\Services\JapicCertificationDocumentService;
 use App\Services\OnlyOfficeDraftService;
 use App\Services\OnlyOfficeService;
 use Illuminate\Http\JsonResponse;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 class OnlyOfficeDraftController extends Controller
@@ -58,10 +60,50 @@ class OnlyOfficeDraftController extends Controller
         $claims = $onlyOffice->verifyScopedFileAccessToken(is_string($token) ? $token : null, $scope, $entityId);
         abort_unless($claims !== null, 403);
 
-        $path = $drafts->storagePath($scope, $entityId);
-        abort_unless(Storage::disk('local')->exists($path), 404);
+        if ($drafts->isInterviewScope($scope)) {
+            return $drafts->interviewWord($scope, $entityId, (string) ($claims['key'] ?? ''));
+        }
 
-        return Storage::disk('local')->response($path, $scope.'-'.$entityId.'.docx', [
+        if ($scope === 'japic-certification') {
+            $documents = app(JapicCertificationDocumentService::class);
+            $processing = JapicCertificationProcessing::query()->findOrFail($entityId);
+            $version = $documents->currentWordDraft($processing);
+            abort_unless($version && ($claims['revision_id'] ?? null) === $version->id
+                && hash_equals($documents->wordKey($processing, $version), (string) ($claims['key'] ?? '')), 409);
+
+            return $documents->wordResponse($version, 'inline');
+        }
+
+        $history = app(Ib39CdrDocumentHistory::class);
+        $disk = Storage::disk('local');
+        $path = $drafts->storagePath($scope, $entityId);
+        if ($scope === 'ib39-cdr' && isset($claims['revision_id'])) {
+            abort_unless($history->enabled(), 404);
+            $cdr = Ib39CdrProcessing::query()->findOrFail($entityId);
+            abort_unless(is_string($claims['key'] ?? null) && hash_equals($history->documentKey($cdr), $claims['key']), 409);
+            $revision = $cdr->documentRevisions()->where('state', 'draft')->findOrFail($claims['revision_id']);
+            abort_unless($history->isDraftAvailable($revision), 404);
+
+            return $history->download($revision, 'inline');
+        }
+        if ($scope === 'ib39-cdr' && $history->enabled()) {
+            $cdr = Ib39CdrProcessing::query()->findOrFail($entityId);
+            abort_unless(is_string($claims['key'] ?? null) && hash_equals($history->documentKey($cdr), $claims['key']), 409);
+            if ($revision = $history->latestDraft($cdr)) {
+                return $history->download($revision, 'inline');
+            }
+            $sourceDisk = Storage::disk($history->uploadDisk());
+            if ($sourceDisk->exists($history->editorSourcePath($cdr))) {
+                $disk = $sourceDisk;
+                $path = $history->editorSourcePath($cdr);
+            }
+        } elseif ($scope === 'ib39-cdr') {
+            abort_unless($drafts->isCurrentLocalCdrKey($entityId, $claims['key'] ?? null), 409);
+        }
+
+        abort_unless($disk->exists($path), 404);
+
+        return $disk->response($path, $scope.'-'.$entityId.'.docx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
             'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',
             'X-Content-Type-Options' => 'nosniff',
@@ -96,32 +138,38 @@ class OnlyOfficeDraftController extends Controller
             }
 
             try {
-                $binary = $onlyOffice->fetchEditedDocument($downloadUrl);
-                $drafts->saveEditedBinary($scope, $entityId, $binary);
-                if ($scope === 'ib39-cdr') {
-                    $cdr = Ib39CdrProcessing::query()->find($entityId);
-                    if ($cdr !== null) {
-                        $actorId = isset($payload['users'][0]) && is_numeric($payload['users'][0])
-                            ? (int) $payload['users'][0]
-                            : null;
-                        $cdr->statusHistories()->create([
-                            'user_id' => $actorId,
-                            'from_status' => $cdr->status,
-                            'to_status' => $cdr->status,
-                            'event' => 'draft_updated',
-                            'remarks' => 'Edited in Word editor',
-                            'delay_reason' => null,
-                            'ip_address' => $request->ip(),
-                            'user_agent' => $request->userAgent() ? mb_substr((string) $request->userAgent(), 0, 1000) : null,
-                        ]);
-                    }
+                $history = app(Ib39CdrDocumentHistory::class);
+                if ($scope === 'ib39-cdr' && $history->enabled()) {
+                    $history->saveOnlyOffice(
+                        Ib39CdrProcessing::query()->findOrFail($entityId),
+                        $onlyOffice,
+                        $payload,
+                        $drafts->storagePath($scope, $entityId),
+                        $request->ip(),
+                        $request->userAgent(),
+                    );
+
+                    return response()->json(['error' => 0]);
                 }
+
+                if ($scope === 'japic-certification') {
+                    app(JapicCertificationDocumentService::class)->saveWordCallback($entityId, $payload, $onlyOffice);
+                } elseif ($drafts->isInterviewScope($scope)) {
+                    $drafts->saveInterviewEdit($scope, $entityId, $payload);
+                } elseif ($scope === 'ib39-cdr') {
+                    $history->saveLegacyOnlyOffice($entityId, $drafts, $onlyOffice, $payload, $request->ip(), $request->userAgent());
+                } else {
+                    $drafts->saveEditedBinary($scope, $entityId, $onlyOffice->fetchEditedDocument($downloadUrl));
+                }
+            } catch (HttpExceptionInterface $exception) {
+                return response()->json(['error' => 1], $exception->getStatusCode());
             } catch (Throwable $exception) {
                 Log::warning('ONLYOFFICE scoped draft callback save failed.', [
                     'scope' => $scope,
                     'entity_id' => $entityId,
                     'status' => $status,
-                    'message' => $exception->getMessage(),
+                    'message' => $drafts->isInterviewScope($scope) || in_array($scope, ['ib39-cdr', 'japic-certification'], true)
+                        ? 'The document callback could not be saved.' : $exception->getMessage(),
                 ]);
 
                 return response()->json(['error' => 1], 500);
@@ -132,6 +180,7 @@ class OnlyOfficeDraftController extends Controller
     }
 
     public function downloadDocx(
+        Request $request,
         string $scope,
         int $entityId,
         OnlyOfficeDraftService $drafts,
@@ -139,10 +188,47 @@ class OnlyOfficeDraftController extends Controller
         abort_unless($drafts->isValidScope($scope), 404);
         $this->authorizeView($scope, $entityId);
 
-        $path = $drafts->storagePath($scope, $entityId);
-        abort_unless(Storage::disk('local')->exists($path), 404);
+        if ($drafts->isInterviewScope($scope)) {
+            $version = $scope === OnlyOfficeDraftService::PROFILING_INTERVIEW_SCOPE && $request->filled('version')
+                ? $request->integer('version') : null;
 
-        return Storage::disk('local')->download($path, $scope.'-'.$entityId.'.docx', [
+            return $drafts->interviewWord($scope, $entityId, version: $version);
+        }
+
+        if ($scope === 'japic-certification') {
+            $service = app(JapicCertificationDocumentService::class);
+            $processing = JapicCertificationProcessing::query()->findOrFail($entityId);
+            if ($request->has('version')) {
+                Gate::authorize('view', $processing);
+                $version = $processing->documentVersions()->where('mime_type', JapicCertificationDocumentService::DRAFT_MIME)
+                    ->findOrFail($request->integer('version'));
+            } else {
+                $version = $service->currentWordDraft($processing);
+            }
+            abort_unless($version, 404);
+
+            return $service->wordResponse($version);
+        }
+
+        $history = app(Ib39CdrDocumentHistory::class);
+        $disk = Storage::disk('local');
+        $path = $drafts->storagePath($scope, $entityId);
+        if ($scope === 'ib39-cdr' && $history->enabled()) {
+            $cdr = Ib39CdrProcessing::query()->findOrFail($entityId);
+            Gate::authorize('downloadDraft', $cdr);
+            if ($revision = $history->latestDraft($cdr)) {
+                return $history->download($revision);
+            }
+            $sourceDisk = Storage::disk($history->uploadDisk());
+            if ($sourceDisk->exists($history->editorSourcePath($cdr))) {
+                $disk = $sourceDisk;
+                $path = $history->editorSourcePath($cdr);
+            }
+        }
+
+        abort_unless($disk->exists($path), 404);
+
+        return $disk->download($path, $scope.'-'.$entityId.'.docx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
             'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',
             'Pragma' => 'no-cache',
@@ -157,6 +243,36 @@ class OnlyOfficeDraftController extends Controller
     ): RedirectResponse {
         abort_unless($drafts->isValidScope($scope), 404);
         $previewUrl = $this->authorizeEditAndPreviewUrl($scope, $entityId);
+        if ($scope === 'japic-certification' || $drafts->isInterviewScope($scope)) {
+            return redirect($previewUrl);
+        }
+
+        $history = app(Ib39CdrDocumentHistory::class);
+        if ($scope === 'ib39-cdr') {
+            if (! $history->enabled()) {
+                return redirect()->route('ib39.cdr.edit', $entityId)
+                    ->with('cdr_preview_notice', 'The CDR document could not be regenerated. Your saved draft is unchanged.');
+            }
+            $regenerated = $history->transaction(function (callable $track) use ($history, $request, $entityId): bool {
+                $cdr = Ib39CdrProcessing::query()->lockForUpdate()->findOrFail($entityId);
+                Gate::authorize('updateDraft', $cdr);
+                $current = $history->latestDraft($cdr);
+                if ($request->integer('revision') !== $current?->id) {
+                    return false;
+                }
+                if ($current?->source === 'onlyoffice' || ! $history->isDraftAvailable($current, verifyChecksum: true)) {
+                    $history->saveWorkspace($cdr, $cdr->form()->firstOrFail()->content ?? [], $request->user(), $track);
+                }
+
+                return true;
+            });
+            if (! $regenerated) {
+                return redirect()->route('ib39.cdr.edit', $entityId)
+                    ->with('cdr_preview_notice', 'A newer CDR revision exists. Reload the workspace before regenerating.');
+            }
+
+            return redirect($previewUrl)->with('status', 'Draft .docx was regenerated from the structured form fields.');
+        }
 
         Storage::disk('local')->delete([
             $drafts->storagePath($scope, $entityId),

@@ -54,7 +54,26 @@
             <span>Document History</span><i class="mdi mdi-chevron-down" aria-hidden="true"></i>
         </button>
         <div class="process-side-body collapse" id="{{ $sidebarId }}-history">
-            @if($events->isEmpty())
+            @if(isset($cdrRevisions))
+                @php $revisionDetails = $events->whereNotNull('version')->keyBy('version'); @endphp
+                @forelse($cdrRevisions as $revision)
+                    @php $details = $revisionDetails->get($revision->version_number); @endphp
+                    @if($loop->first)<ol class="process-history-list">@endif
+                    <li class="process-history-item">
+                        <div class="process-history-title">Version {{ $revision->version_number }} · {{ ucfirst($revision->state) }}{{ $revision->id === $currentCdrRevisionId ? ' · Current' : '' }}</div>
+                        <div class="process-history-context">{{ $details['title'] ?? ($revision->state === 'final' ? 'Final CDR Uploaded' : ($loop->first && $revision->source === 'workspace' ? 'Draft Created' : 'Draft Updated')) }} · {{ $revision->source === 'onlyoffice' ? 'OnlyOffice' : 'CDR Workspace' }}</div>
+                        <div class="process-history-meta">{{ $revision->saver?->name ?? 'Account unavailable' }}</div>
+                        <div class="process-history-meta"><time datetime="{{ $revision->created_at->toIso8601String() }}">{{ $revision->created_at->format('F j, Y, g:i A') }}</time></div>
+                        @if($summary = $details['context'] ?? ($revision->source === 'onlyoffice' ? \App\Models\Ib39CdrStatusHistory::ONLYOFFICE_SUMMARY : null))
+                            <div class="process-history-context">{{ $summary }}</div>
+                        @endif
+                        <a href="{{ route('ib39.cdr.history.download', [$historyCdr, $revision->id]) }}" class="small">Download version {{ $revision->version_number }}</a>
+                    </li>
+                    @if($loop->last)</ol>@endif
+                @empty
+                    <p class="text-muted small mb-0">No document revisions have been saved.</p>
+                @endforelse
+            @elseif($events->isEmpty())
                 <p class="text-muted small mb-0">No document activity has been recorded.</p>
             @else
                 <ol class="process-history-list">
@@ -62,8 +81,11 @@
                         <li class="process-history-item">
                             <div class="process-history-title">{{ $event['title'] }}</div>
                             @if($event['context'])<div class="process-history-context">{{ $event['context'] }}</div>@endif
-                            <div class="process-history-meta">{{ $event['actor'] }}@if($event['role']) · {{ $roleLabel($event['role']) }}@endif</div>
-                            <div class="process-history-meta">@if($event['at'])<time datetime="{{ $event['at']->toIso8601String() }}">{{ $event['at']->format('M d, Y · h:i A') }}</time>@else Date unavailable @endif</div>
+                            <div class="process-history-meta">{{ $event['actor'] }}@if($event['source'] ?? null) · {{ $event['source'] === 'onlyoffice' ? 'OnlyOffice' : 'CDR Workspace' }}@elseif($event['role']) · {{ $roleLabel($event['role']) }}@endif</div>
+                            <div class="process-history-meta">@if($event['at'])<time datetime="{{ $event['at']->toIso8601String() }}">{{ $event['at']->format($sidebarId === 'cdr' ? 'F j, Y, g:i A' : 'M d, Y · h:i A') }}</time>@else Date unavailable @endif</div>
+                            @if($event['download_url'] ?? null)
+                                <a href="{{ $event['download_url'] }}" class="small">Download Word version</a>
+                            @endif
                         </li>
                     @endforeach
                 </ol>
