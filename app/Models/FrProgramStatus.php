@@ -7,7 +7,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class FrProgramStatus extends Model
 {
-    protected $fillable = ['former_rebel_id', 'reintegration_status', 'reintegration_date', 'updated_by'];
+    public const NOT_COMPLETED = 'not_completed';
+
+    public const STATUS_LABELS = [
+        'Not-Started' => 'Not-Started',
+        'On-going' => 'On-going',
+        'Completed' => 'Completed',
+        self::NOT_COMPLETED => 'Not Completed',
+    ];
+
+    protected $fillable = [
+        'former_rebel_id', 'reintegration_status', 'reintegration_date', 'non_completion_reason', 'updated_by',
+    ];
 
     protected function casts(): array
     {

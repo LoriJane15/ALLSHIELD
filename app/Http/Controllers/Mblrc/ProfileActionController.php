@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Mblrc;
 use App\Http\Controllers\Controller;
 use App\Models\FormerRebel;
 use App\Models\FrGovernmentAssistance;
+use App\Models\FrProgramStatus;
 use App\Models\FrSkill;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
@@ -25,17 +26,24 @@ class ProfileActionController extends Controller
     public function updateProgramStatus(Request $request, FormerRebel $formerRebel): JsonResponse
     {
         $data = $request->validate([
-            'reintegration_status' => ['required', Rule::in(['Not-Started', 'On-going', 'Completed'])],
+            'reintegration_status' => ['required', Rule::in(array_keys(FrProgramStatus::STATUS_LABELS))],
             'reintegration_date' => ['nullable', 'date'],
+            'non_completion_reason' => [
+                'exclude_unless:reintegration_status,'.FrProgramStatus::NOT_COMPLETED,
+                'bail', 'required', 'string', 'max:2000', 'regex:/[\p{L}\p{N}]/u',
+            ],
+        ], [
+            'non_completion_reason.required' => 'Enter a reason for not completing the three-month reintegration program.',
+            'non_completion_reason.regex' => 'Enter a reason that includes letters or numbers.',
         ]);
+
+        // Omitted reasons leave the last recorded explanation available after a status change.
+        $data['reintegration_date'] ??= now()->toDateString();
+        $data['updated_by'] = $request->user()->name;
 
         $formerRebel->programStatus()->updateOrCreate(
             ['former_rebel_id' => $formerRebel->id],
-            [
-                'reintegration_status' => $data['reintegration_status'],
-                'reintegration_date' => $data['reintegration_date'] ?? now()->toDateString(),
-                'updated_by' => $request->user()->name,
-            ]
+            $data
         );
 
         return response()->json(['success' => true]);

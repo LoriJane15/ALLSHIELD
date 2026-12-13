@@ -10,177 +10,87 @@
     <link rel="stylesheet" href="{{ asset('assets/css/mblrc-dashboard.css') }}">
 @endpush
 
-@php
-    $registeredCount = (int) ($stats['registered'] ?? 0);
-    $activeCount = (int) ($stats['active'] ?? 0);
-    $completedCount = (int) ($stats['completed'] ?? 0);
-    $reintegratedCount = (int) ($stats['reintegrated'] ?? 0);
-    $notStartedCount = (int) ($stats['not_started'] ?? 0);
-    $ongoingCount = (int) ($stats['ongoing'] ?? 0);
-@endphp
-
 @section('content')
-<div class="sa-dashboard-wrapper sa-dashboard-clean sa-dashboard-shield mblrc-dashboard-container">
-    {{-- Executive Page Header --}}
+<div class="sa-dashboard-wrapper sa-dashboard-clean sa-dashboard-shield mblrc-dashboard-container"
+     style="--program-not-started: #64748b; --program-ongoing: var(--sa-amber); --program-completed: #059669; --program-not-completed: #b91c1c;">
     <div class="sa-page-header">
-        <div>
-            <h1 class="sa-hero-title mb-1">Welcome Mindanao Baptist Rural Learning Center</h1>
-            <p class="sa-hero-subtitle">
-                You have <strong>{{ $notStartedCount }}</strong> not-started {{ \Illuminate\Support\Str::plural('program', $notStartedCount) }}.
-            </p>
-        </div>
-
-        <div class="sa-header-chips">
-            <div class="dropdown mblrc-period-dropdown">
-                <button class="mblrc-hero-btn-outline dropdown-toggle"
-                        type="button"
-                        id="dropdownMenuDate2"
-                        data-bs-toggle="dropdown"
-                        aria-expanded="false">
-                    <i class="mdi mdi-calendar"></i>
-                    <span>Today ({{ now()->format('d M Y') }})</span>
-                </button>
-                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdownMenuDate2">
-                    <a class="dropdown-item" href="#">January - March</a>
-                    <a class="dropdown-item" href="#">March - June</a>
-                    <a class="dropdown-item" href="#">June - August</a>
-                    <a class="dropdown-item" href="#">August - November</a>
-                </div>
-            </div>
-            <a class="sa-header-btn-primary" href="{{ route('mblrc.fr.index') }}">
-                <i class="mdi mdi-account-group"></i>
-                <span>Former Rebels</span>
-            </a>
-        </div>
+        <h1 class="sa-hero-title mb-1">Welcome Mindanao Baptist Rural Learning Center</h1>
+        <a class="sa-header-btn-primary" href="{{ route('mblrc.fr.index') }}">
+            <i class="mdi mdi-account-group"></i>
+            <span>Former Rebels</span>
+        </a>
     </div>
 
-    {{-- Top 4 Headline KPI Cards --}}
     <div class="sa-stat-grid">
-        <div class="sa-stat-card sa-card-accent-primary">
-            <div>
+        @foreach ([
+            'registered' => ['Registered FRs', 'mdi-account-group', 'var(--sa-primary)'],
+            'ongoing' => ['Ongoing Reintegration', 'mdi-school', 'var(--program-ongoing)'],
+            'completed' => ['Completed 3 Months', 'mdi-check-circle-outline', 'var(--program-completed)'],
+            'not_completed' => ['Not Completed', 'mdi-alert-circle-outline', 'var(--program-not-completed)'],
+        ] as $key => [$label, $icon, $color])
+            <div class="sa-stat-card" data-summary="{{ $key }}" style="border-top: 3px solid {{ $color }};">
                 <div class="sa-stat-header">
-                    <div class="sa-stat-icon-wrap sa-icon-primary">
-                        <i class="mdi mdi-account-group"></i>
+                    <div class="sa-stat-icon-wrap" style="color: {{ $color }};">
+                        <i class="mdi {{ $icon }}" aria-hidden="true"></i>
                     </div>
                 </div>
-                <div class="sa-stat-title">Total Registered Former Rebels</div>
-                <div class="sa-stat-number" style="color: var(--sa-primary);">{{ number_format($registeredCount) }}</div>
-                <div class="sa-stat-hint">As of {{ $asOf['registered'] }}</div>
+                <div class="sa-stat-title">{{ $label }}</div>
+                <div class="sa-stat-number" style="color: {{ $color }};">{{ number_format($stats[$key]) }}</div>
             </div>
-        </div>
-
-        <div class="sa-stat-card sa-card-accent-amber">
-            <div>
-                <div class="sa-stat-header">
-                    <div class="sa-stat-icon-wrap sa-icon-amber">
-                        <i class="mdi mdi-school"></i>
-                    </div>
-                </div>
-                <div class="sa-stat-title">Total Enrolled in Program</div>
-                <div class="sa-stat-number" style="color: var(--sa-amber);">{{ number_format($activeCount) }}</div>
-                <div class="sa-stat-hint">As of {{ $asOf['enrolled'] }}</div>
-            </div>
-        </div>
-
-        <div class="sa-stat-card sa-card-accent-sky">
-            <div>
-                <div class="sa-stat-header">
-                    <div class="sa-stat-icon-wrap sa-icon-sky">
-                        <i class="mdi mdi-trophy-outline"></i>
-                    </div>
-                </div>
-                <div class="sa-stat-title">Total Completed 3-Month Program</div>
-                <div class="sa-stat-number" style="color: var(--sa-sky);">{{ number_format($completedCount) }}</div>
-                <div class="sa-stat-hint">As of {{ $asOf['completed'] }}</div>
-            </div>
-        </div>
-
-        <div class="sa-stat-card sa-card-accent-royal">
-            <div>
-                <div class="sa-stat-header">
-                    <div class="sa-stat-icon-wrap sa-icon-royal">
-                        <i class="mdi mdi-home-outline"></i>
-                    </div>
-                </div>
-                <div class="sa-stat-title">Total Former Rebels Reintegrated</div>
-                <div class="sa-stat-number" style="color: var(--sa-royal);">{{ number_format($reintegratedCount) }}</div>
-                <div class="sa-stat-hint">As of {{ $asOf['reintegrated'] }}</div>
-            </div>
-        </div>
+        @endforeach
     </div>
 
-    {{-- Secondary Program Status Strip --}}
-    <div class="mblrc-strip-grid">
-        <div class="sa-stat-card sa-card-accent-sky mblrc-compact-card">
-            <div class="mblrc-compact-row">
-                <div>
-                    <div class="sa-stat-title">Not-Started Program</div>
-                    <div class="sa-stat-number mb-0" style="color: var(--sa-sky);">{{ number_format($notStartedCount) }}</div>
-                </div>
-                <div class="sa-stat-icon-wrap sa-icon-sky">
-                    <i class="mdi mdi-pause-circle-outline"></i>
-                </div>
+    <section class="sa-card mb-4" aria-labelledby="program-analytics-heading">
+        <div class="sa-card-header">
+            <h2 class="sa-card-title" id="program-analytics-heading">
+                <i class="mdi mdi-chart-timeline-variant" aria-hidden="true"></i>
+                <span>Program Status Analytics</span>
+            </h2>
+        </div>
+        <div class="sa-card-body">
+            <p class="text-muted small mb-2" id="program-chart-description">Current statuses grouped by recorded program month for the last seven months. Earlier statuses are unavailable.</p>
+            <p class="text-muted small mb-2" id="program-chart-message" role="status" hidden></p>
+            <div class="mblrc-chart-wrapper">
+                <canvas id="programChart" role="img" aria-label="Monthly reintegration program status counts" aria-describedby="program-chart-description"></canvas>
             </div>
         </div>
+    </section>
 
-        <div class="sa-stat-card sa-card-accent-amber mblrc-compact-card">
-            <div class="mblrc-compact-row">
-                <div>
-                    <div class="sa-stat-title">On-going Program</div>
-                    <div class="sa-stat-number mb-0" style="color: var(--sa-amber);">{{ number_format($ongoingCount) }}</div>
-                </div>
-                <div class="sa-stat-icon-wrap sa-icon-amber">
-                    <i class="mdi mdi-play-circle-outline"></i>
-                </div>
-            </div>
+    <section class="sa-card mb-4" aria-labelledby="program-attention-heading">
+        <div class="sa-card-header">
+            <h2 class="sa-card-title" id="program-attention-heading">Cases Requiring Attention</h2>
         </div>
-
-        <div class="sa-stat-card sa-card-accent-primary mblrc-compact-card">
-            <div class="mblrc-compact-row">
-                <div>
-                    <div class="sa-stat-title mb-2">Quick Actions</div>
-                    <a href="{{ route('mblrc.fr.index') }}" class="mblrc-quick-btn">
-                        <i class="mdi mdi-eye-outline"></i>
-                        <span>View All</span>
-                    </a>
+        <div class="sa-card-body">
+            @if ($attention->isEmpty())
+                <p class="text-muted mb-0">No cases requiring attention.</p>
+            @else
+                <div class="table-responsive">
+                    <table class="sa-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">FR Reference</th>
+                                <th scope="col">Reintegration Status</th>
+                                <th scope="col">Timing</th>
+                                <th scope="col">Required Attention</th>
+                                <th scope="col"><span class="visually-hidden">Profile</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($attention as $case)
+                                <tr data-attention-case>
+                                    <td>{{ $case['reference'] }}</td>
+                                    <td>{{ $case['status'] }}</td>
+                                    <td>{{ $case['timing'] }}</td>
+                                    <td>{{ $case['message'] }}</td>
+                                    <td><a href="{{ $case['profile_url'] }}" aria-label="View {{ $case['reference'] }}">View</a></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
-                <div class="sa-stat-icon-wrap sa-icon-primary">
-                    <i class="mdi mdi-flash-outline"></i>
-                </div>
-            </div>
+            @endif
         </div>
-    </div>
-
-    {{-- Analytics Charts --}}
-    <div class="mblrc-charts-grid">
-        <div class="sa-card h-100">
-            <div class="sa-card-header">
-                <h2 class="sa-card-title">
-                    <i class="mdi mdi-chart-timeline-variant"></i>
-                    <span>Program Status Analytics</span>
-                </h2>
-            </div>
-            <div class="sa-card-body">
-                <div class="mblrc-chart-wrapper">
-                    <canvas id="programChart"></canvas>
-                </div>
-            </div>
-        </div>
-
-        <div class="sa-card h-100">
-            <div class="sa-card-header">
-                <h2 class="sa-card-title">
-                    <i class="mdi mdi-chart-areaspline"></i>
-                    <span>Overall Statistics</span>
-                </h2>
-            </div>
-            <div class="sa-card-body">
-                <div class="mblrc-chart-wrapper">
-                    <canvas id="overallChart"></canvas>
-                </div>
-            </div>
-        </div>
-    </div>
+    </section>
 
     {{-- Location Map Card --}}
     <div class="sa-card">

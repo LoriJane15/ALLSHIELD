@@ -95,42 +95,97 @@ export function initFormCascade() {
     });
 }
 
-// -- Dashboard: charts + clustered map ----------------------------------
+// -- Dashboard: program chart + clustered map --------------------------
 export function initDashboard() {
     const el = document.getElementById('mblrcData');
-    if (!el) return;
+    if (!el || el.dataset.initialized) return;
+    el.dataset.initialized = 'true';
 
+    const message = document.getElementById('program-chart-message');
     fetch(el.dataset.analytics, { headers: { Accept: 'application/json' } })
-        .then((r) => r.json())
-        .then((d) => {
-            lineChart('programChart', d.labels, [
-                dataset('Not-Started', d.program.not_started, '#64748b'),
-                dataset('On-going', d.program.ongoing, '#d98200'),
-                dataset('Completed', d.program.completed, '#059669'),
-            ]);
-            lineChart('overallChart', d.labels, [
-                dataset('Registered', d.overall.registered, '#002858'),
-                dataset('Reintegrated', d.overall.reintegrated, '#0b4da2'),
-            ]);
+        .then((response) => {
+            if (!response.ok) throw new Error('Program analytics request failed');
+            return response.json();
+        })
+        .then((data) => {
+            drawProgramChart(data);
+            if (data.empty_message) {
+                message.textContent = data.empty_message;
+                message.hidden = false;
+            }
+        })
+        .catch(() => {
+            message.textContent = 'Program status analytics could not be loaded.';
+            message.hidden = false;
         });
 
     initFrMap();
 }
 
-function dataset(label, data, color) {
-    return { label, data, borderColor: color, backgroundColor: color + '22', tension: 0.35, fill: true, pointRadius: 3 };
-}
+function drawProgramChart(data) {
+    const canvas = document.getElementById('programChart');
+    if (!canvas || Chart.getChart(canvas)) return;
 
-function lineChart(id, labels, datasets) {
-    const ctx = document.getElementById(id);
-    if (!ctx) return;
-    new Chart(ctx, {
+    const style = getComputedStyle(canvas);
+    const datasets = [
+        ['not_started', '--program-not-started', '#94a3b8', 'circle'],
+        ['ongoing', '--program-ongoing', '#f59e0b', 'triangle'],
+        ['completed', '--program-completed', '#10b981', 'rectRounded'],
+        ['not_completed', '--program-not-completed', '#ef4444', 'rectRot'],
+    ].map(([status, color, pointColor, pointStyle]) => ({
+        status,
+        label: data.status_labels[status],
+        data: data.program[status],
+        borderColor: style.getPropertyValue(color).trim(),
+        backgroundColor: pointColor,
+        pointStyle,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        pointHitRadius: 5,
+        tension: 0.25,
+    }));
+
+    new Chart(canvas, {
         type: 'line',
-        data: { labels, datasets },
+        data: { labels: data.labels, datasets },
         options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true } } },
-            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true } },
+                tooltip: {
+                    position: 'nearest',
+                    titleFont: { size: 11 },
+                    bodyFont: { size: 11 },
+                    callbacks: {
+                        title(items) {
+                            const { dataset, dataIndex } = items[0];
+                            const month = data.month_names[dataIndex];
+                            return items.length === 1 ? `${dataset.label} — ${month}` : month;
+                        },
+                        label(item) {
+                            const count = item.parsed.y;
+                            const prefix = item.chart.tooltip.dataPoints.length > 1 ? `${item.dataset.label} — ` : '';
+                            const people = `${prefix}${count} ${count === 1 ? 'FR' : 'FRs'}`;
+                            if (item.dataset.status !== 'not_completed' || count === 0) return people;
+
+                            const total = datasets.reduce((sum, series) => sum + series.data[item.dataIndex], 0);
+                            return `${people} (${Math.round(count * 100 / total)}% of this month)`;
+                        },
+                        afterLabel(item) {
+                            if (item.dataset.status !== 'not_completed') return [];
+
+                            // Chart.js draws these strings on canvas as text.
+                            const reasons = data.reasons[item.dataIndex];
+                            return reasons.length ? ['Reasons', ...reasons.map(({ label, count }) => `${label} — ${count}`)] : [];
+                        },
+                    },
+                },
+            },
+            scales: {
+                x: { ticks: { maxRotation: 0, autoSkip: true } },
+                y: { beginAtZero: true, ticks: { precision: 0 } },
+            },
         },
     });
 }
@@ -209,16 +264,7 @@ export function initProfile() {
     const root = document.getElementById('frProfile');
     if (!root) return;
 
-    // Program status
-    root.querySelector('[data-program-form]')?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const f = e.target;
-        const r = await postJson(root.dataset.programStatus, {
-            reintegration_status: f.reintegration_status.value,
-            reintegration_date: f.reintegration_date.value || null,
-        }, 'PUT');
-        if (r.success) location.reload();
-    });
+    initProgramStatus(root);
 
     initLocationMap(root);
     initSkills(root);
@@ -233,6 +279,60 @@ export function initProfile() {
             occupation: f.occupation.value,
         });
         if (r.success) location.reload();
+    });
+}
+
+function initProgramStatus(root) {
+    const form = root.querySelector('[data-program-form]');
+    if (!form) return;
+
+    const { reintegration_status: status, reintegration_date: date, non_completion_reason: reason } = form.elements;
+    const reasonField = form.querySelector('[data-non-completion-reason]');
+    const error = form.querySelector('[data-program-error]');
+    const submit = form.querySelector('button[type="submit"]');
+
+    status.addEventListener('change', () => {
+        const needsReason = status.value === form.dataset.notCompleted;
+        reasonField.hidden = !needsReason;
+        reason.disabled = !needsReason;
+        reason.required = needsReason;
+        reason.setCustomValidity('');
+        error.hidden = true;
+    });
+    reason.addEventListener('input', () => reason.setCustomValidity(''));
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        if (reason.required && !/[\p{L}\p{N}]/u.test(reason.value)) {
+            reason.setCustomValidity('Enter a reason for not completing the three-month reintegration program.');
+            reason.reportValidity();
+            return;
+        }
+
+        submit.disabled = true;
+        error.hidden = true;
+        const fallback = 'The program status could not be updated. Please try again.';
+
+        try {
+            const result = await postJson(root.dataset.programStatus, {
+                reintegration_status: status.value,
+                reintegration_date: date.value || null,
+                ...(reason.required ? { non_completion_reason: reason.value.trim() } : {}),
+            }, 'PUT');
+
+            if (result.success) {
+                location.reload();
+                return;
+            }
+
+            error.textContent = Object.values(result.errors ?? {}).flat()[0] ?? fallback;
+        } catch {
+            error.textContent = fallback;
+        }
+
+        error.hidden = false;
+        submit.disabled = false;
     });
 }
 

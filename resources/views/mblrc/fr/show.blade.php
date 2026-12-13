@@ -4,6 +4,10 @@
 
 @php
     $ps = $fr->programStatus;
+    $programStatus = $ps?->reintegration_status ?? 'Not-Started';
+    $programStatusLabels = \App\Models\FrProgramStatus::STATUS_LABELS;
+    $notCompleted = \App\Models\FrProgramStatus::NOT_COMPLETED;
+    $reasonLabel = 'Reason for Not Completing the Three-Month Reintegration Program';
     $softStatus = match ($fr->status) {
         'Active', 'Completed' => 'approved',
         'Reintegrated' => 'reintegrated',
@@ -293,7 +297,7 @@
                                 <small class="label-text">Reintegration Status</small>
                                 <div class="d-flex align-items-center">
                                     <div class="icon-container accent-royal"><i class="mdi mdi-check-circle-outline"></i></div>
-                                    <div class="form-control-static">{{ $ps?->reintegration_status ?? 'Not-Started' }}</div>
+                                    <div class="form-control-static">{{ $programStatusLabels[$programStatus] ?? $programStatus }}</div>
                                 </div>
                             </div>
                         </div>
@@ -306,15 +310,23 @@
                                 </div>
                             </div>
                         </div>
+                        @if (filled($ps?->non_completion_reason))
+                            <div class="col-12">
+                                <div class="info-card">
+                                    <small class="label-text">{{ $programStatus === $notCompleted ? $reasonLabel : 'Last Recorded Reason for Non-Completion' }}</small>
+                                    <div class="form-control-static text-break" style="white-space: pre-wrap;">{{ $ps->non_completion_reason }}</div>
+                                </div>
+                            </div>
+                        @endif
                     </div>
                     <div class="collapse mt-3" id="editStatusForm">
-                        <form data-program-form class="p-3 rounded-3" style="background: var(--sa-slate-50); border: 1px solid var(--sa-slate-200);">
+                        <form data-program-form data-not-completed="{{ $notCompleted }}" class="p-3 rounded-3" style="background: var(--sa-slate-50); border: 1px solid var(--sa-slate-200);">
                             <div class="row g-3 align-items-end">
                                 <div class="col-md-5">
-                                    <label class="mblrc-label">Reintegration Status</label>
-                                    <select name="reintegration_status" class="mblrc-select">
-                                        @foreach (['Not-Started', 'On-going', 'Completed'] as $s)
-                                            <option value="{{ $s }}" @selected(($ps?->reintegration_status ?? 'Not-Started') === $s)>{{ $s }}</option>
+                                    <label for="reintegration-status" class="mblrc-label">Reintegration Status</label>
+                                    <select id="reintegration-status" name="reintegration_status" class="mblrc-select">
+                                        @foreach ($programStatusLabels as $value => $label)
+                                            <option value="{{ $value }}" @selected($programStatus === $value)>{{ $label }}</option>
                                         @endforeach
                                     </select>
                                 </div>
@@ -323,8 +335,13 @@
                                     <input name="reintegration_date" type="date" value="{{ $ps?->reintegration_date?->toDateString() }}" class="mblrc-input">
                                 </div>
                                 <div class="col-md-2">
-                                    <button class="sa-header-btn-primary w-100 justify-content-center" style="min-height: 41px;">Update</button>
+                                    <button type="submit" class="sa-header-btn-primary w-100 justify-content-center" style="min-height: 41px;">Update</button>
                                 </div>
+                                <div class="col-12" data-non-completion-reason @if ($programStatus !== $notCompleted) hidden @endif>
+                                    <label for="non-completion-reason" class="mblrc-label">{{ $reasonLabel }}</label>
+                                    <textarea id="non-completion-reason" name="non_completion_reason" class="mblrc-input" rows="3" maxlength="2000" @if ($programStatus === $notCompleted) required @else disabled @endif>{{ $programStatus === $notCompleted ? $ps?->non_completion_reason : '' }}</textarea>
+                                </div>
+                                <div class="col-12 text-danger" data-program-error role="alert" hidden></div>
                             </div>
                         </form>
                     </div>
@@ -616,17 +633,6 @@
         });
         return res.json().catch(() => ({}));
     }
-
-    // Program status
-    root.querySelector('[data-program-form]')?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const f = e.target;
-        const r = await postJson(root.dataset.programStatus, {
-            reintegration_status: f.reintegration_status.value,
-            reintegration_date: f.reintegration_date.value || null,
-        }, 'PUT');
-        if (r.success) location.reload();
-    });
 
     initAssistance(root);
     initLocationHistory(root);
