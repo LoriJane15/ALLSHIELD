@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'IMPLAN Monitoring')
-@section('heading', 'Municipality IMPLAN Monitoring')
+@section('title', 'Implementation Plan Monitoring')
+@section('heading', 'Municipality Implementation Plan Monitoring')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/superadmin-dashboard.css') }}">
@@ -12,8 +12,8 @@
     {{-- Executive Page Header --}}
     <div class="sa-page-header no-print">
         <div>
-            <h1 class="sa-hero-title">{{ $municipality->name }} IMPLAN</h1>
-            <p class="sa-hero-subtitle">Read-only LGU originals, agency responses, Action Taken, Remarks, and mode of verification</p>
+            <h1 class="sa-hero-title">{{ $municipality->name }} Implementation Plan</h1>
+            <p class="sa-hero-subtitle">Read-only Local Government Unit originals, agency responses, Action Taken, Remarks, and mode of verification</p>
         </div>
         <div class="sa-header-chips">
             <button type="button" class="sa-btn-clear" onclick="window.print()" data-print-implan>
@@ -41,8 +41,8 @@
                         <i class="mdi mdi-folder-multiple-image"></i>
                     </div>
                     <div>
-                        <h3 class="sa-card-title">IMPLAN Supporting Records</h3>
-                        <p class="sa-card-subtitle">Modes of verification are grouped by their official IMPLAN record</p>
+                        <h3 class="sa-card-title">Implementation Plan Supporting Records</h3>
+                        <p class="sa-card-subtitle">Modes of verification are grouped by their official Implementation Plan record</p>
                     </div>
                 </div>
                 <span class="sa-stat-badge sa-badge-primary">{{ $implans->count() }} {{ Str::plural('record', $implans->count()) }}</span>
@@ -72,7 +72,7 @@
                                     <i class="mdi mdi-clipboard-text-outline"></i>
                                 </div>
                                 <div>
-                                    <div class="sa-stat-title mb-1">IMPLAN</div>
+                                    <div class="sa-stat-title mb-1">Implementation Plan</div>
                                     <h4 class="sa-card-title">{{ filled($implan->issues) ? $implan->issues : 'No issue specified' }}</h4>
                                     @if (filled($implan->program))
                                         <p class="sa-card-subtitle">Program/Project/Activity: {{ $implan->program }}</p>
@@ -106,8 +106,8 @@
                 @empty
                     <div class="sa-empty-state">
                         <div class="sa-empty-icon"><i class="mdi mdi-clipboard-outline"></i></div>
-                        <div class="sa-empty-title">No Submitted IMPLANs</div>
-                        <p class="sa-empty-subtitle">No submitted IMPLANs.</p>
+                        <div class="sa-empty-title">No Submitted Implementation Plans</div>
+                        <p class="sa-empty-subtitle">No submitted Implementation Plans.</p>
                     </div>
                 @endforelse
             </div>

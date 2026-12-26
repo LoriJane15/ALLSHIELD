@@ -24,8 +24,22 @@ class CertificationController extends Controller
         $search = $filters['search'] ?? null;
         $escaped = $search === null ? null : str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
 
-        $records = JapicCertificationProcessing::query()
+        $query = JapicCertificationProcessing::query()
             ->where(fn ($query) => $query->whereNull('assigned_to')->orWhere('assigned_to', $request->user()->id))
+            ->whereHas('surfacedFormerRebel');
+        $year = isset($filters['year']) ? (int) $filters['year'] : null;
+        $yearExpression = match ($query->getModel()->getConnection()->getDriverName()) {
+            'sqlite' => "CAST(strftime('%Y', received_at) AS INTEGER)",
+            'sqlsrv' => 'YEAR(received_at)',
+            default => 'EXTRACT(YEAR FROM received_at)',
+        };
+        $years = (clone $query)->whereNotNull('received_at')->toBase()
+            ->selectRaw($yearExpression.' AS year')->distinct()->orderByDesc('year')->pluck('year')
+            ->map(fn ($value) => (int) $value)->filter(fn (int $value) => $value >= 1000 && $value <= 9998)->values()->all();
+
+        $records = $query
+            ->when($year, fn ($query, int $year) => $query->where('received_at', '>=', $year.'-01-01')
+                ->where('received_at', '<', ($year + 1).'-01-01'))
             ->with([
                 'surfacedFormerRebel.municipality', 'surfacedFormerRebel.barangay',
                 'surfacedFormerRebel.cancellation', 'surfacedFormerRebel.cdrProcessing.finalDocument',
@@ -54,6 +68,8 @@ class CertificationController extends Controller
             'records' => $records,
             'statuses' => JapicCertificationStatus::cases(),
             'filters' => $filters,
+            'years' => $years,
+            'year' => $year,
         ]);
     }
 
@@ -137,10 +153,10 @@ class CertificationController extends Controller
             $record = $japicCertificationProcessing->surfacedFormerRebel;
             if (request()->user()->hasRole('pswdo') && $record->pswdoEnrollment) {
                 $backUrl = route('pswdo.enrollments.show', $record->pswdoEnrollment);
-                $backLabel = 'Back to Surfaced FR Profile';
+                $backLabel = 'Back to Surfaced Former Rebel Profile';
             } elseif (request()->user()->hasRole('39th_ib')) {
                 $backUrl = route('ib39.fr-profiles.show', $record);
-                $backLabel = 'Back to FR Profile';
+                $backLabel = 'Back to Former Rebel Profile';
             }
         }
 

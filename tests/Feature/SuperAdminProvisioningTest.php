@@ -577,7 +577,7 @@ class SuperAdminProvisioningTest extends TestCase
             ->assertSee('Confirm Password')
             ->assertSee('The password must meet the system password rule and match its confirmation.')
             ->assertSee('Confirmation is required when changing the password.')
-            ->assertSee('A valid municipality is required for LGU accounts.')
+            ->assertSee('A valid municipality is required for Local Government Unit accounts.')
             ->assertSee('A valid government agency is required for Government Agency accounts.');
     }
 

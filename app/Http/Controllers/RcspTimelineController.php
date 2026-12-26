@@ -53,6 +53,6 @@ class RcspTimelineController extends Controller
         $timelineService->save($rcspBarangay, $request->user(), $request->validated());
 
         return redirect()->route('lgu.rcsp.timeline.show', $rcspBarangay)
-            ->with('success', 'RCSP implementation timeline saved.');
+            ->with('success', 'Retooled Community Support Program implementation timeline saved.');
     }
 }

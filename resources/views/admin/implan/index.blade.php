@@ -1,5 +1,5 @@
 @extends('layouts.skydash-v')
-@section('title', 'IMPLAN')
+@section('title', 'Implementation Plan')
 @section('heading', 'Implementation Plans')
 
 @php
@@ -19,7 +19,7 @@
         <div class="col-12 grid-margin">
             <div class="card">
                 <div class="card-body">
-                    <h1 class="card-title mb-5" style="font-weight: bold; font-size: 1.5rem; text-align: left;">Bulk File Submission - IMPLAN</h1>
+                    <h1 class="card-title mb-5" style="font-weight: bold; font-size: 1.5rem; text-align: left;">Bulk File Submission - Implementation Plan</h1>
 
                     <ul class="nav nav-pills nav-pills-success" role="tablist" id="pills-tab" style="margin-bottom: 0; border-bottom: 0;">
                         @foreach ($tabMeta as $key => [$label, $badge])
@@ -73,7 +73,7 @@
                                                             <a href="{{ route('admin.implan.show', $im) }}" class="btn btn-primary btn-sm">Open</a>
                                                             @if ($key === 'verification')
                                                                 <form method="POST" action="{{ route('admin.implan.verify', $im) }}"
-                                                                      data-confirm="Mark this IMPLAN as verified?" data-confirm-title="Verify IMPLAN" data-confirm-action="Verify" data-confirm-danger="false">
+                                                                      data-confirm="Mark this Implementation Plan as verified?" data-confirm-title="Verify Implementation Plan" data-confirm-action="Verify" data-confirm-danger="false">
                                                                     @csrf
                                                                     <button class="btn btn-primary btn-sm">Verify</button>
                                                                 </form>
@@ -178,7 +178,7 @@
                                                                             <select class="agency-select form-control">
                                                                                 <option value="">Select Agency</option>
                                                                                 @foreach ($allAgencies as $ag)
-                                                                                    <option value="{{ $ag->id }}">{{ $ag->acronym }}</option>
+                                                                                    <option value="{{ $ag->id }}">{{ $ag->name }}</option>
                                                                                 @endforeach
                                                                             </select>
                                                                         </div>

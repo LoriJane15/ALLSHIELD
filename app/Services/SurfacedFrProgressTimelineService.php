@@ -41,18 +41,18 @@ class SurfacedFrProgressTimelineService
     private function cdrPhase(Ib39SurfacedFormerRebel $record, bool $completed): array
     {
         if ($completed) {
-            return $this->phase('cdr', 'CDR', 'completed', 'Completed', 'Completed CDR with a valid current final document.');
+            return $this->phase('cdr', 'Custodial Debriefing Report', 'completed', 'Completed', 'Completed Custodial Debriefing Report with a valid current final document.');
         }
         if ($record->cancellation) {
-            return $this->cancelledPhase('cdr', 'CDR');
+            return $this->cancelledPhase('cdr', 'Custodial Debriefing Report');
         }
 
         $status = $record->cdrProcessing?->status;
 
         return match ($status) {
-            Ib39CdrStatus::Completed => $this->unavailablePhase('cdr', 'CDR', 'The completed CDR does not have a valid owned current final document.'),
-            Ib39CdrStatus::Ongoing => $this->phase('cdr', 'CDR', 'ongoing', 'Ongoing', 'CDR processing is in progress.'),
-            default => $this->phase('cdr', 'CDR', 'pending', 'Pending', 'CDR processing has not been completed.'),
+            Ib39CdrStatus::Completed => $this->unavailablePhase('cdr', 'Custodial Debriefing Report', 'The completed Custodial Debriefing Report does not have a valid owned current final document.'),
+            Ib39CdrStatus::Ongoing => $this->phase('cdr', 'Custodial Debriefing Report', 'ongoing', 'Ongoing', 'Custodial Debriefing Report processing is in progress.'),
+            default => $this->phase('cdr', 'Custodial Debriefing Report', 'pending', 'Pending', 'Custodial Debriefing Report processing has not been completed.'),
         };
     }
 
@@ -60,24 +60,24 @@ class SurfacedFrProgressTimelineService
     private function japicPhase(Ib39SurfacedFormerRebel $record, bool $cdrCompleted, bool $completed): array
     {
         if ($completed) {
-            return $this->phase('japic', 'JAPIC Certification', 'completed', 'Completed', 'Completed certification with a valid owned final signed document.');
+            return $this->phase('japic', 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification', 'completed', 'Completed', 'Completed certification with a valid owned final signed document.');
         }
         if (! $cdrCompleted) {
-            return $this->lockedPhase('japic', 'JAPIC Certification');
+            return $this->lockedPhase('japic', 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification');
         }
         if ($record->cancellation || $record->japicCertificationProcessing?->status === JapicCertificationStatus::Cancelled) {
-            return $this->cancelledPhase('japic', 'JAPIC Certification');
+            return $this->cancelledPhase('japic', 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification');
         }
 
         $status = $record->japicCertificationProcessing?->status;
 
         return match ($status) {
-            JapicCertificationStatus::Completed => $this->unavailablePhase('japic', 'JAPIC Certification', 'The completed certification does not have a valid owned final signed document.'),
+            JapicCertificationStatus::Completed => $this->unavailablePhase('japic', 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification', 'The completed certification does not have a valid owned final signed document.'),
             JapicCertificationStatus::Drafting,
             JapicCertificationStatus::ForSigning,
-            JapicCertificationStatus::AwaitingFinalUpload => $this->phase('japic', 'JAPIC Certification', 'ongoing', 'Ongoing', "Certification is currently {$status->value}."),
-            JapicCertificationStatus::Pending => $this->phase('japic', 'JAPIC Certification', 'pending', 'Pending', 'Certification processing has not started.'),
-            default => $this->unavailablePhase('japic', 'JAPIC Certification', 'No certification workflow is available for the completed CDR.'),
+            JapicCertificationStatus::AwaitingFinalUpload => $this->phase('japic', 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification', 'ongoing', 'Ongoing', "Certification is currently {$status->value}."),
+            JapicCertificationStatus::Pending => $this->phase('japic', 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification', 'pending', 'Pending', 'Certification processing has not started.'),
+            default => $this->unavailablePhase('japic', 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification', 'No certification workflow is available for the completed Custodial Debriefing Report.'),
         };
     }
 
@@ -85,23 +85,23 @@ class SurfacedFrProgressTimelineService
     private function pswdoPhase(Ib39SurfacedFormerRebel $record, bool $japicCompleted, bool $completed): array
     {
         if ($completed) {
-            return $this->phase('pswdo', 'PSWDO Enrollment', 'completed', 'Completed', 'All four required final signed enrollment documents are available.');
+            return $this->phase('pswdo', 'Provincial Social Welfare and Development Office Enrollment', 'completed', 'Completed', 'All four required final signed enrollment documents are available.');
         }
         if (! $japicCompleted) {
-            return $this->lockedPhase('pswdo', 'PSWDO Enrollment');
+            return $this->lockedPhase('pswdo', 'Provincial Social Welfare and Development Office Enrollment');
         }
         if ($record->cancellation) {
-            return $this->cancelledPhase('pswdo', 'PSWDO Enrollment');
+            return $this->cancelledPhase('pswdo', 'Provincial Social Welfare and Development Office Enrollment');
         }
         if (! $record->pswdoEnrollment) {
-            return $this->phase('pswdo', 'PSWDO Enrollment', 'not-started', 'Not Started', 'No PSWDO enrollment workflow is available yet.');
+            return $this->phase('pswdo', 'Provincial Social Welfare and Development Office Enrollment', 'not-started', 'Not Started', 'No Provincial Social Welfare and Development Office enrollment workflow is available yet.');
         }
 
         $completedCount = $record->pswdoEnrollment->completedDocumentCount();
 
         return $completedCount > 0
-            ? $this->phase('pswdo', 'PSWDO Enrollment', 'ongoing', 'Ongoing', "{$completedCount} of 4 required final signed documents are available.")
-            : $this->phase('pswdo', 'PSWDO Enrollment', 'pending', 'Pending', 'No required final signed enrollment document is available yet.');
+            ? $this->phase('pswdo', 'Provincial Social Welfare and Development Office Enrollment', 'ongoing', 'Ongoing', "{$completedCount} of 4 required final signed documents are available.")
+            : $this->phase('pswdo', 'Provincial Social Welfare and Development Office Enrollment', 'pending', 'Pending', 'No required final signed enrollment document is available yet.');
     }
 
     /** @return array{key: string, label: string, state: string, status: string, description: string, is_current: bool} */
@@ -112,27 +112,27 @@ class SurfacedFrProgressTimelineService
         bool $notApplicable,
     ): array {
         if ($notApplicable) {
-            return $this->phase('fea', 'FEA Processing', 'not-applicable', 'Not Applicable', 'The surfaced FR is recorded as not possessing firearms.');
+            return $this->phase('fea', 'Firearms, Explosives, and Ammunition Processing', 'not-applicable', 'Not Applicable', 'The surfaced Former Rebel is recorded as not possessing firearms.');
         }
         if ($completed) {
-            return $this->phase('fea', 'FEA Processing', 'completed', 'Completed', 'All required FEA documents have the authoritative completed status.');
+            return $this->phase('fea', 'Firearms, Explosives, and Ammunition Processing', 'completed', 'Completed', 'All required Firearms, Explosives, and Ammunition documents have the authoritative completed status.');
         }
         if (! $pswdoCompleted) {
-            return $this->lockedPhase('fea', 'FEA Processing');
+            return $this->lockedPhase('fea', 'Firearms, Explosives, and Ammunition Processing');
         }
         if ($record->cancellation) {
-            return $this->cancelledPhase('fea', 'FEA Processing');
+            return $this->cancelledPhase('fea', 'Firearms, Explosives, and Ammunition Processing');
         }
         if (! $record->feaProcessing) {
-            return $this->unavailablePhase('fea', 'FEA Processing', 'No FEA processing workflow is available for this firearms record.');
+            return $this->unavailablePhase('fea', 'Firearms, Explosives, and Ammunition Processing', 'No Firearms, Explosives, and Ammunition processing workflow is available for this firearms record.');
         }
 
         return match ($record->feaProcessing->overallStatus()) {
-            Ib39FeaOverallStatus::ForCompliance => $this->phase('fea', 'FEA Processing', 'ongoing', 'For Compliance', 'One or more required FEA documents require compliance.'),
-            Ib39FeaOverallStatus::Processing => $this->phase('fea', 'FEA Processing', 'ongoing', 'Ongoing', 'FEA document processing is in progress.'),
+            Ib39FeaOverallStatus::ForCompliance => $this->phase('fea', 'Firearms, Explosives, and Ammunition Processing', 'ongoing', 'For Compliance', 'One or more required Firearms, Explosives, and Ammunition documents require compliance.'),
+            Ib39FeaOverallStatus::Processing => $this->phase('fea', 'Firearms, Explosives, and Ammunition Processing', 'ongoing', 'Ongoing', 'Firearms, Explosives, and Ammunition document processing is in progress.'),
             Ib39FeaOverallStatus::Pending,
-            Ib39FeaOverallStatus::ReadyForProcessing => $this->phase('fea', 'FEA Processing', 'pending', 'Pending', 'Required FEA document processing is not complete.'),
-            default => $this->unavailablePhase('fea', 'FEA Processing', 'The FEA workflow does not have an available completion state.'),
+            Ib39FeaOverallStatus::ReadyForProcessing => $this->phase('fea', 'Firearms, Explosives, and Ammunition Processing', 'pending', 'Pending', 'Required Firearms, Explosives, and Ammunition document processing is not complete.'),
+            default => $this->unavailablePhase('fea', 'Firearms, Explosives, and Ammunition Processing', 'The Firearms, Explosives, and Ammunition workflow does not have an available completion state.'),
         };
     }
 
@@ -151,7 +151,7 @@ class SurfacedFrProgressTimelineService
             'Reintegration',
             'not-started',
             'Not Started',
-            'No authoritative surfaced-FR reintegration workflow is currently available.',
+            'No authoritative surfaced Former Rebel reintegration workflow is currently available.',
         );
     }
 
@@ -223,7 +223,7 @@ class SurfacedFrProgressTimelineService
     /** @return array{key: string, label: string, state: string, status: string, description: string, is_current: bool} */
     private function cancelledPhase(string $key, string $label): array
     {
-        return $this->phase($key, $label, 'cancelled', 'Cancelled', 'Processing stopped because the surfaced FR was cancelled.');
+        return $this->phase($key, $label, 'cancelled', 'Cancelled', 'Processing stopped because the surfaced Former Rebel was cancelled.');
     }
 
     /** @return array{key: string, label: string, state: string, status: string, description: string, is_current: bool} */

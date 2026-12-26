@@ -2,153 +2,179 @@
 
 namespace App\Http\Controllers;
 
-use Carbon\Carbon;
+use App\Support\NotificationPresentation;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\View\View;
+use Illuminate\Support\Str;
+use Throwable;
 
 class NotificationController extends Controller
 {
-    public function index(Request $request): View
+    public function __construct(private readonly NotificationPresentation $presentation) {}
+
+    public function index(Request $request): Response
     {
+        if (! $this->inboxOwnerMatches($request)) {
+            return response('', 409)->header('Cache-Control', 'private, no-store');
+        }
         $user = $request->user();
-        $filter = in_array($request->query('filter'), ['all', 'unread', 'read'], true)
-            ? (string) $request->query('filter')
-            : 'all';
-        $search = trim((string) $request->query('search', ''));
+        $filter = $request->query('filter');
+        $filter = in_array($filter, ['unread', 'read'], true) ? $filter : 'all';
+        $term = $request->query('search');
+        $search = is_string($term) ? Str::substr(trim($term), 0, 150) : '';
+        $inbox = $this->presentation->inbox($request);
+        $failed = $inbox['failed'];
+        $notifications = new LengthAwarePaginator([], 0, 15);
 
-        $counts = ['total' => 0, 'unread' => 0, 'read' => 0];
-        $notifications = new LengthAwarePaginator([], 0, 15, 1, [
-            'path' => $request->url(),
-            'query' => $request->query(),
-        ]);
+        if (! $failed) {
+            try {
+                $query = $this->presentation->ordered($user);
+                if ($filter === 'unread') {
+                    $query->whereNull('read_at');
+                } elseif ($filter === 'read') {
+                    $query->whereNotNull('read_at');
+                }
 
-        try {
-            $counts['total'] = $user->notifications()->count();
-            $counts['unread'] = $user->unreadNotifications()->count();
-            $counts['read'] = max(0, $counts['total'] - $counts['unread']);
-
-            $query = $user->notifications()->latest();
-
-            if ($filter === 'unread') {
-                $query->whereNull('read_at');
-            } elseif ($filter === 'read') {
-                $query->whereNotNull('read_at');
+                if ($search === '') {
+                    $total = $inbox['counts'][$filter === 'all' ? 'total' : $filter];
+                    $notifications = $query->paginate(15, total: $total)->withQueryString();
+                    $notifications->setCollection($this->presentation->items($notifications->getCollection(), $user));
+                } else {
+                    // Search only visible text so a guessed reference cannot reveal a redacted case.
+                    $page = LengthAwarePaginator::resolveCurrentPage();
+                    $first = ($page - 1) * 15;
+                    $matches = [];
+                    $total = 0;
+                    foreach ($query->lazy(100)->chunk(100) as $batch) {
+                        foreach ($this->presentation->items(collect($batch), $user) as $item) {
+                            if (Str::contains($item['title'].' '.$item['message'], $search, ignoreCase: true)) {
+                                if ($total >= $first && $total < $first + 15) {
+                                    $matches[] = $item;
+                                }
+                                $total++;
+                            }
+                        }
+                    }
+                    $notifications = new LengthAwarePaginator($matches, $total, 15, $page, [
+                        'path' => $request->url(),
+                        'query' => $request->query(),
+                    ]);
+                }
+            } catch (Throwable $exception) {
+                report($exception);
+                $failed = true;
             }
-
-            if ($search !== '') {
-                $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
-                $query->where('data', 'like', "%{$escaped}%");
-            }
-
-            $notifications = $query->paginate(15)->withQueryString();
-            $notifications->setCollection(
-                $notifications->getCollection()->map(fn (DatabaseNotification $item): array => $this->present($item))
-            );
-        } catch (\Throwable) {
-            // Fail closed if notifications table is unavailable in an isolated test environment.
         }
 
-        return view('notifications.index', [
+        $view = view('notifications.index', [
             'notifications' => $notifications,
-            'counts' => $counts,
+            'counts' => $inbox['counts'],
             'filter' => $filter,
             'search' => $search,
+            'failed' => $failed,
             'backUrl' => route($user->homeRoute()),
         ]);
+        $fragment = $request->header('X-Notification-History') === '1';
+
+        return response($fragment ? $view->fragment('history') : $view, $fragment && $failed ? 503 : 200)
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function snapshot(Request $request): JsonResponse
+    {
+        if (! $this->inboxOwnerMatches($request)) {
+            return response()->json(['message' => 'Your session has changed.'], 409)
+                ->header('Cache-Control', 'private, no-store');
+        }
+        $inbox = $this->presentation->inbox($request);
+        $payload = $inbox['failed'] ? ['message' => 'Notifications could not be loaded.'] : [
+            'unread' => $inbox['counts']['unread'],
+            'revision' => $inbox['revision'],
+            'menu' => view('layouts.partials.notification-dropdown', [
+                'notificationInbox' => $inbox,
+                'menuOnly' => true,
+            ])->render(),
+        ];
+
+        return response()->json($payload, $inbox['failed'] ? 503 : 200)->header('Cache-Control', 'private, no-store');
     }
 
     public function open(Request $request, string $notification): RedirectResponse
     {
-        $item = $request->user()->notifications()->whereKey($notification)->firstOrFail();
-        $item->markAsRead();
+        $item = $this->owned($request, $notification);
+        $presented = $this->presentation->items(collect([$item]), $request->user())->sole();
+        $this->markOwnedRead($request, $notification);
+        $redirect = redirect()->to($presented['destination'])->with('notification_changed', true);
 
-        $processingId = data_get($item->data, 'processing_id');
-        if ($request->user()->hasRole('japic') && filter_var($processingId, FILTER_VALIDATE_INT) !== false) {
-            return redirect()->route('japic.certifications.show', (int) $processingId);
-        }
-
-        $target = data_get($item->data, 'url');
-
-        return redirect()->to(is_string($target) && str_starts_with($target, '/') ? $target : route($request->user()->homeRoute()));
+        return $presented['restricted'] ? $redirect->with('error', 'The related record is no longer available to your account.') : $redirect;
     }
 
     public function markRead(Request $request, string $notification): RedirectResponse
     {
-        $item = $request->user()->notifications()->whereKey($notification)->firstOrFail();
-        $item->markAsRead();
+        $this->markOwnedRead($request, $notification);
 
-        return back()->with('success', 'Notification marked as read.');
+        return back()->with('success', 'Notification marked as read.')->with('notification_changed', true);
     }
 
     public function markUnread(Request $request, string $notification): RedirectResponse
     {
-        $item = $request->user()->notifications()->whereKey($notification)->firstOrFail();
-        $item->forceFill(['read_at' => null])->save();
+        $this->owned($request, $notification)->markAsUnread();
 
-        return back()->with('success', 'Notification marked as unread.');
+        return back()->with('success', 'Notification marked as unread.')->with('notification_changed', true);
     }
 
     public function markAllRead(Request $request): RedirectResponse
     {
-        $request->user()->unreadNotifications->markAsRead();
+        $now = now();
+        $request->user()->unreadNotifications()->reorder()->update(['read_at' => $now, 'updated_at' => $now]);
 
-        return back()->with('success', 'All notifications marked as read.');
+        return back()->with('success', 'All notifications marked as read.')->with('notification_changed', true);
     }
 
     public function destroy(Request $request, string $notification): RedirectResponse
     {
-        $item = $request->user()->notifications()->whereKey($notification)->firstOrFail();
-        $item->delete();
+        $this->owned($request, $notification)->delete();
 
-        return back()->with('success', 'Notification deleted.');
+        return back()->with('success', 'Notification deleted.')->with('notification_changed', true);
     }
 
     public function clearRead(Request $request): RedirectResponse
     {
-        $request->user()->readNotifications()->delete();
+        $request->user()->readNotifications()->reorder()->delete();
 
-        return back()->with('success', 'Read notifications cleared.');
+        return back()->with('success', 'Read notifications cleared.')->with('notification_changed', true);
     }
 
-    private function present(DatabaseNotification $item): array
+    private function owned(Request $request, string $notification): DatabaseNotification
     {
-        $frRef = data_get($item->data, 'fr_reference');
-        $dueDate = data_get($item->data, 'due_date');
-        $receivedDate = data_get($item->data, 'received_date');
-        $title = data_get($item->data, 'title')
-            ?? data_get($item->data, 'subject')
-            ?? ($frRef ? "{$frRef} — Received for Certification" : 'System Notification');
+        return $this->ownedQuery($request, $notification)->firstOrFail();
+    }
 
-        $message = data_get($item->data, 'message')
-            ?? data_get($item->data, 'body');
-
-        if (! $message && ($dueDate || $receivedDate)) {
-            $parts = [];
-            if ($receivedDate) {
-                $parts[] = 'Received '.Carbon::parse($receivedDate)->format('M d, Y');
-            }
-            if ($dueDate) {
-                $parts[] = 'Due '.Carbon::parse($dueDate)->format('M d, Y');
-            }
-            $message = implode(' · ', $parts);
+    private function markOwnedRead(Request $request, string $notification): void
+    {
+        $query = $this->ownedQuery($request, $notification);
+        $now = now();
+        if ((clone $query)->whereNull('read_at')->update(['read_at' => $now, 'updated_at' => $now]) === 0) {
+            $query->firstOrFail();
         }
+    }
 
-        $category = $frRef ? 'JAPIC Certification' : 'System Alert';
-        $icon = $frRef ? 'mdi-certificate' : 'mdi-bell-outline';
+    private function ownedQuery(Request $request, string $notification): MorphMany
+    {
+        abort_unless(Str::isUuid($notification), 404);
 
-        return [
-            'id' => $item->id,
-            'title' => $title,
-            'message' => $message ?? '',
-            'category' => $category,
-            'icon' => $icon,
-            'is_unread' => is_null($item->read_at),
-            'created_human' => $item->created_at?->diffForHumans() ?? '',
-            'created_exact' => $item->created_at?->format('M d, Y h:i A') ?? '',
-            'open_url' => route('notifications.open', $item->id),
-        ];
+        return $request->user()->notifications()->reorder()->whereKey($notification);
+    }
+
+    private function inboxOwnerMatches(Request $request): bool
+    {
+        $owner = $request->header('X-Notification-Owner');
+
+        return $owner === null || $owner === (string) $request->user()->getKey();
     }
 }

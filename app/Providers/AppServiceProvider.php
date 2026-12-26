@@ -33,6 +33,7 @@ use App\Policies\RcspBarangayPolicy;
 use App\Policies\RcspFormPolicy;
 use App\Services\ChatUnreadService;
 use App\Services\LockedIb39FeaReadiness;
+use App\Support\NotificationPresentation;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
@@ -69,29 +70,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(RcspForm::class, RcspFormPolicy::class);
         View::composer(['layouts.skydash-h', 'layouts.skydash-v'], function ($view): void {
             $user = auth()->user();
-            $notificationUnreadCount = 0;
-            $recentNotifications = collect();
-
-            if ($user) {
-                try {
-                    $notificationUnreadCount = $user->unreadNotifications()->count();
-                    $recentNotifications = $user->notifications()->latest()->take(8)->get();
-                } catch (\Throwable) {
-                    $notificationUnreadCount = 0;
-                    $recentNotifications = collect();
-                }
-            }
-
             $view->with([
                 'chatUnread' => $user
                     ? app(ChatUnreadService::class)->summary($user)
                     : ['total' => 0, 'total_text' => '0', 'conversations' => []],
                 'topbarProfileImage' => $user?->profileImageUrl(),
-                'notificationUnreadCount' => $notificationUnreadCount,
-                'recentNotifications' => $recentNotifications,
-                'notificationDestination' => $user
-                    ? route($user->homeRoute()).($user->hasRole('japic') || $user->hasRole('pswdo') ? '#notifications-heading' : '')
-                    : '#',
+                'notificationInbox' => $user ? app(NotificationPresentation::class)->inbox(request()) : null,
             ]);
         });
         // SkyDash uses Bootstrap — render paginator links with Bootstrap markup.

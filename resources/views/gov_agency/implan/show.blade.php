@@ -1,5 +1,5 @@
 @extends('layouts.skydash-v')
-@section('title', 'IMPLAN')
+@section('title', 'Implementation Plan')
 @section('heading', 'Implementation Plan')
 
 @php
@@ -416,7 +416,7 @@
 <div class="ga-show-wrap">
     <div class="ga-show-hero no-print">
         <div>
-            <div style="font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #d98200;">Government Agency &middot; IMPLAN Detail</div>
+            <div style="font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #d98200;">Government Agency &middot; Implementation Plan Detail</div>
             <h1 class="mb-0 font-weight-bold" style="font-size: 1.35rem; color: #002858;">Implementation Plan</h1>
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -466,7 +466,7 @@
         <div class="ga-show-card-header no-print">
             <h2 class="ga-show-card-title">
                 <i class="mdi mdi-file-document-outline" style="color: #0b4da2;"></i>
-                <span>Official IMPLAN Format</span>
+                <span>Official Implementation Plan Format</span>
             </h2>
             <button type="button" class="ga-btn-navy" onclick="window.print()" data-print-implan>
                 <i class="mdi mdi-printer"></i>
@@ -581,7 +581,7 @@
                             </div>
                             <button class="ga-btn-navy" data-bs-toggle="modal" data-bs-target="#addPhotoModal">
                                 <i class="mdi mdi-cloud-upload-outline"></i>
-                                <span>Add MOV</span>
+                                <span>Add Mode of Verification</span>
                             </button>
                         </div>
                         @if ($visiblePhotos->isNotEmpty())
@@ -598,7 +598,7 @@
                             <div class="text-center py-5 rounded-3" style="background: #f8fafc; border: 1.5px dashed #cbd5e1; color: #64748b;">
                                 <i class="mdi mdi-image-outline d-block mb-2" style="font-size: 2.2rem; color: #94a3b8;"></i>
                                 <div class="font-weight-bold mb-1" style="color: #002858;">No mode of verification available.</div>
-                                <div class="small">Click <strong>Add MOV</strong> above to upload supporting photos.</div>
+                                <div class="small">Click <strong>Add Mode of Verification</strong> above to upload supporting photos.</div>
                             </div>
                         @endif
                     </div>
@@ -661,11 +661,11 @@
                                 @php $ag = $agenciesById[$aid] ?? null; @endphp
                                 @if ($ag && $ag->profile)
                                     <div style="width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid #cbd5e1; background: #fff; display: flex; align-items: center; justify-content: center; padding: 4px;" title="{{ $ag->name }} ({{ $ag->acronym }})">
-                                        <img src="{{ asset('assets/logoAgency/'.$ag->profile) }}" alt="{{ $ag->acronym }}" title="{{ $ag->acronym }}"
+                                        <img src="{{ asset('assets/logoAgency/'.$ag->profile) }}" alt="{{ $ag->name }}"
                                              style="width: 100%; height: 100%; object-fit: contain;" onerror="this.style.display='none'">
                                     </div>
                                 @elseif ($ag)
-                                    <span class="badge" style="background: #eef4fc; color: #002858; border: 1px solid rgba(11, 77, 162, 0.22);">{{ $ag->acronym }}</span>
+                                    <span class="badge" style="background: #eef4fc; color: #002858; border: 1px solid rgba(11, 77, 162, 0.22);">{{ $ag->name }}</span>
                                 @endif
                             @empty
                                 <span class="text-muted">—</span>
@@ -701,7 +701,7 @@
                 <form method="POST" action="{{ route('gov_agency.implan.update', $implan) }}">
                     @csrf @method('PUT')
                     <div class="ga-modal-body">
-                        <p class="text-muted small mb-3">Update only your agency's Action Taken and Remarks. The LGU baseline plan remains read-only.</p>
+                        <p class="text-muted small mb-3">Update only your agency's Action Taken and Remarks. The Local Government Unit baseline plan remains read-only.</p>
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="ga-field-label" for="ga-action-taken">Action Taken</label>

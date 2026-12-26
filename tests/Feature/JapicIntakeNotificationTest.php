@@ -49,6 +49,91 @@ class JapicIntakeNotificationTest extends TestCase
         $this->assertDatabaseCount('notifications', 0);
     }
 
+    public function test_rollback_does_not_deliver_an_intake_notification(): void
+    {
+        [$cdr] = $this->eligibleCdr();
+        User::factory()->role('japic')->create();
+
+        DB::beginTransaction();
+        try {
+            app(JapicCertificationIntakeService::class)->createForCompletedCdr($cdr);
+            $this->assertDatabaseCount('notifications', 0);
+        } finally {
+            DB::rollBack();
+        }
+
+        $this->assertDatabaseCount('notifications', 0);
+        $this->assertDatabaseCount('japic_certification_processings', 0);
+    }
+
+    public function test_notifier_rechecks_assignment_and_source_eligibility(): void
+    {
+        [$cdr] = $this->eligibleCdr();
+        $processing = app(JapicCertificationIntakeService::class)->createForCompletedCdr($cdr);
+        $assignee = User::factory()->role('japic')->create();
+        $other = User::factory()->role('japic')->create();
+        $processing->update(['assigned_to' => $assignee->id]);
+        $notifier = app(JapicCertificationIntakeNotifier::class);
+        $notifier->notify($processing);
+        $this->assertSame(1, $assignee->notifications()->count());
+        $this->assertSame(0, $other->notifications()->count());
+
+        $processing->update(['assigned_to' => $other->id]);
+        $cdr->update(['status' => 'Ongoing']);
+        $notifier->notify($processing);
+        $this->assertDatabaseCount('notifications', 1);
+    }
+
+    public function test_one_recipient_failure_does_not_stop_other_recipients_and_retry_is_safe(): void
+    {
+        $processing = $this->eligibleProcessing();
+        $blocked = User::factory()->role('japic')->create();
+        $recipient = User::factory()->role('japic')->create();
+        DB::unprepared("CREATE TEMP TRIGGER reject_test_recipient BEFORE INSERT ON notifications
+            WHEN NEW.notifiable_id = {$blocked->id}
+            BEGIN SELECT RAISE(FAIL, 'Isolated recipient failure'); END");
+
+        $notifier = app(JapicCertificationIntakeNotifier::class);
+        try {
+            $notifier->notify($processing);
+            $this->assertSame(0, $blocked->notifications()->count());
+            $this->assertSame(1, $recipient->notifications()->count());
+        } finally {
+            DB::unprepared('DROP TRIGGER reject_test_recipient');
+        }
+
+        $notifier->notify($processing);
+        $this->assertSame(1, $blocked->notifications()->count());
+        $this->assertSame(1, $recipient->notifications()->count());
+    }
+
+    public function test_intake_preview_and_open_respect_current_record_access(): void
+    {
+        $recipient = User::factory()->role('japic')->create();
+        $newAssignee = User::factory()->role('japic')->create();
+        $processing = $this->eligibleProcessing();
+        $item = $recipient->notifications()->sole();
+        $intakeId = $processing->surfacedFormerRebel->reference_number;
+
+        $this->actingAs($recipient)->get(route('notifications.index'))
+            ->assertOk()->assertSee('Certification case received')->assertSee($intakeId);
+        $this->post(route('notifications.open', $item))->assertRedirect(route('japic.certifications.show', $processing));
+
+        $processing->update(['assigned_to' => $newAssignee->id]);
+        $this->get(route('notifications.index'))->assertOk()
+            ->assertSee('Notification details unavailable')->assertDontSee($intakeId);
+        $this->getJson(route('notifications.snapshot'))->assertOk()
+            ->assertDontSee($intakeId);
+        $this->get(route('notifications.index', ['search' => $intakeId]), ['X-Notification-History' => '1'])->assertOk()
+            ->assertSee('No notifications match')
+            ->assertDontSee('Notification details unavailable');
+        $this->post(route('notifications.open', $item))->assertRedirect(route('notifications.index'));
+
+        $processing->surfacedFormerRebel->delete();
+        $this->actingAs($newAssignee)->get(route('notifications.index'))->assertOk()
+            ->assertSee('Notification details unavailable')->assertDontSee($intakeId);
+    }
+
     public function test_notifications_migration_accepts_exact_live_schema_rows_and_additional_indexes(): void
     {
         $migration = require database_path('migrations/2026_09_09_000003_ensure_database_notifications_table_exists.php');

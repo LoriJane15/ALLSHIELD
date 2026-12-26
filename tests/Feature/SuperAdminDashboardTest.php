@@ -34,11 +34,11 @@ class SuperAdminDashboardTest extends TestCase
         $response = $this->actingAs($superAdmin)->get(route('super_admin.dashboard'));
 
         $response->assertOk()
-            ->assertSee('Municipal RCSP Progress Report')
+            ->assertSee('Municipal Retooled Community Support Program Progress Report')
             ->assertSee('Cross-Workflow Pending Queue')
             ->assertSee('Role Distribution &amp; Coverage Gaps', false)
             ->assertSee('System Audit Trail')
-            ->assertSee('No active user: DSWD')
+            ->assertSee('No active user: Department of Social Welfare and Development')
             ->assertSee('AUD-00000001')
             ->assertDontSee('Implementation Breakdown')
             ->assertDontSee('Agency Engagement &amp; IMPLAN Fulfillment', false)

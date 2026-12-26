@@ -9,7 +9,7 @@ use Illuminate\Validation\Validator;
 
 class IndexCertificationRequest extends FormRequest
 {
-    private const FILTERS = ['search', 'status', 'timing', 'received_from', 'received_to', 'due_from', 'due_to', 'cancelled'];
+    private const FILTERS = ['search', 'status', 'timing', 'received_from', 'received_to', 'due_from', 'due_to', 'cancelled', 'year'];
 
     public function authorize(): bool
     {
@@ -19,6 +19,7 @@ class IndexCertificationRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'year' => ['nullable', 'integer', 'between:1000,9998'],
             'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::enum(JapicCertificationStatus::class)],
             'timing' => ['nullable', Rule::in(['on_time', 'overdue'])],
@@ -54,8 +55,11 @@ class IndexCertificationRequest extends FormRequest
         $normalized = [];
         foreach (self::FILTERS as $key) {
             $value = $this->query($key);
-            $normalized[$key] = is_string($value) ? (trim($value) ?: null) : $value;
+            $value = is_string($value) ? trim($value) : $value;
+            $normalized[$key] = $value === '' ? null : $value;
         }
+        $year = $this->query('year');
+        $normalized['year'] = is_string($year) && preg_match('/^[1-9][0-9]{3}$/D', $year) && $year !== '9999' ? (int) $year : null;
         $this->merge($normalized);
     }
 }

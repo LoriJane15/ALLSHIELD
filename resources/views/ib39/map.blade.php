@@ -132,7 +132,7 @@
             </div>
             <div>
                 <div class="hero-eyebrow">Geographic Intelligence · 39th Infantry Battalion</div>
-                <h2 class="mb-1">Area Conflict & RCSP Deployment Map</h2>
+                <h2 class="mb-1">Area Conflict & Retooled Community Support Program Deployment Map</h2>
                 <p class="mb-0">Interactive geographic intelligence, conflict monitoring, and barangay status records.</p>
             </div>
         </div>
@@ -143,7 +143,7 @@
             </a>
             <a href="{{ route('ib39.fr-profiles.create') }}" class="hero-btn-primary">
                 <i class="mdi mdi-account-plus"></i>
-                <span>Record Surfaced FR</span>
+                <span>Record Surfaced Former Rebel</span>
             </a>
         </div>
     </header>
@@ -198,7 +198,7 @@
                 <div class="detail-label">Status:</div>
                 <div class="detail-value" id="status-value"></div>
 
-                <div class="detail-label">Number of FR's:</div>
+                <div class="detail-label">Number of Former Rebels:</div>
                 <div class="detail-value" id="fr-count-value"></div>
 
                 <div class="ib39-detail-section">

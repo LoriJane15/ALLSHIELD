@@ -17,9 +17,9 @@ enum Ib39FeaDocumentType: string
             self::Tir => 'Technical Inspection Report',
             self::Cvif => 'Cost Valuation of Inventoried Firearms',
             self::Ptis => 'Property Turn-In Slip',
-            self::Justification => 'Justification on the TIR and CVC/CVIF',
+            self::Justification => 'Justification on the Technical Inspection Report and the Cost Valuation Certificate or Cost Valuation of Inventoried Firearms',
             self::FirearmPhoto => 'Photograph of the firearm',
-            self::FrWithFirearmPhoto => 'Photograph of the FR with the firearm',
+            self::FrWithFirearmPhoto => 'Photograph of the Former Rebel with the firearm',
         };
     }
 

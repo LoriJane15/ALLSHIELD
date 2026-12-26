@@ -9,10 +9,12 @@ use App\Models\ImplementationPhoto;
 use App\Models\Municipality;
 use App\Models\RcspBarangay;
 use App\Services\ImplanWorkbookExporter;
+use App\Services\WorkflowNotificationWriter;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -113,7 +115,7 @@ class ImplanController extends Controller
     public function official(Request $request): View
     {
         $municipality = auth()->user()->municipality;
-        abort_unless($municipality, 404, 'No municipality is assigned to this LGU account.');
+        abort_unless($municipality, 404, 'No municipality is assigned to this Local Government Unit account.');
 
         if ($request->hasAny(['implan', 'agency'])) {
             $data = $request->validate([
@@ -153,7 +155,7 @@ class ImplanController extends Controller
     public function download(Request $request, ImplanWorkbookExporter $exporter): StreamedResponse
     {
         $municipality = auth()->user()->municipality;
-        abort_unless($municipality, 404, 'No municipality is assigned to this LGU account.');
+        abort_unless($municipality, 404, 'No municipality is assigned to this Local Government Unit account.');
 
         $data = $request->validate([
             'agency' => ['required', 'integer', 'exists:gov_agencies,id'],
@@ -196,14 +198,23 @@ class ImplanController extends Controller
         return back()->with('success', 'Implementation details saved.');
     }
 
-    public function submit(Implementation $implan): RedirectResponse
+    public function submit(Implementation $implan, WorkflowNotificationWriter $notifications): RedirectResponse
     {
-        $this->authorizeOwner($implan);
-        abort_if(empty($implan->agencies), 422, 'Select at least one responsible agency before submitting.');
+        DB::transaction(function () use ($implan, $notifications): void {
+            $plan = Implementation::query()->lockForUpdate()->findOrFail($implan->id);
+            $this->authorizeOwner($plan);
+            abort_if(empty($plan->agencies), 422, 'Select at least one responsible agency before submitting.');
 
-        $implan->update(['status' => 'submitted']);
+            $firstSubmission = $plan->status === 'not yet started';
+            $plan->update(['status' => 'submitted']);
+            if ($firstSubmission) {
+                $notifications->afterCommit(WorkflowNotificationWriter::ASSIGNMENT, $plan->id, $plan->id, [
+                    'agency_ids' => $plan->agencies,
+                ], actorId: $plan->lgu_user_id);
+            }
+        });
 
-        return back()->with('success', 'IMPLAN submitted directly to the responsible agencies.');
+        return back()->with('success', 'Implementation Plan submitted directly to the responsible agencies.');
     }
 
     public function destroy(Implementation $implan): RedirectResponse
@@ -319,7 +330,7 @@ class ImplanController extends Controller
     private function municipalityId(): int
     {
         $municipalityId = auth()->user()->municipality_id;
-        abort_unless($municipalityId, 403, 'No municipality is assigned to this LGU account.');
+        abort_unless($municipalityId, 403, 'No municipality is assigned to this Local Government Unit account.');
 
         return (int) $municipalityId;
     }

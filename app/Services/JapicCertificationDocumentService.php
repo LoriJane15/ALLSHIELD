@@ -278,7 +278,7 @@ class JapicCertificationDocumentService
                 }
                 if ($locked->documentVersions()->where('sha256', $metadata['sha256'])->exists()) {
                     throw ValidationException::withMessages([
-                        'document' => 'This final certification has already been uploaded for this FR.',
+                        'document' => 'This final certification has already been uploaded for this Former Rebel.',
                     ]);
                 }
 

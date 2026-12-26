@@ -185,19 +185,19 @@ class Ib39CdrWorkflowTest extends TestCase
             ->get(route('ib39.fr-profiles.index'))
             ->assertOk()
             ->assertDontSee('CDR Status')
-            ->assertSee('CDR Ongoing')
-            ->assertSee('CDR Completed')
+            ->assertSee('Custodial Debriefing Report Ongoing')
+            ->assertSee('Custodial Debriefing Report Completed')
             ->assertSee('Newly Recorded');
 
         $this->actingAs($this->actor)
             ->get(route('ib39.fr-profiles.show', $ongoing))
             ->assertOk()
-            ->assertSeeInOrder(['CDR status', 'Ongoing', 'Overall case status', 'CDR Ongoing']);
+            ->assertSeeInOrder(['Custodial Debriefing Report status', 'Ongoing', 'Overall case status', 'Custodial Debriefing Report Ongoing']);
 
         $this->actingAs($this->actor)
             ->get(route('ib39.fr-profiles.show', $legacy))
             ->assertOk()
-            ->assertSeeInOrder(['CDR status', 'Not Available', 'Overall case status', 'Newly Recorded']);
+            ->assertSeeInOrder(['Custodial Debriefing Report status', 'Not Available', 'Overall case status', 'Newly Recorded']);
 
         $this->assertNotNull($pending->cdrProcessing);
     }

@@ -46,15 +46,6 @@
         flex-shrink: 0;
     }
 
-    .notif-hero-eyebrow {
-        font-size: 0.7rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: #d98200;
-        margin-bottom: 0.15rem;
-    }
-
     .notif-hero-title {
         font-size: 1.35rem;
         font-weight: 800;
@@ -450,16 +441,16 @@
 @endpush
 
 @section('content')
-<div class="notif-center">
+@fragment('history')
+<div class="notif-center" data-notification-history>
     <div class="notif-hero">
         <div class="notif-hero-left">
             <div class="notif-hero-icon">
                 <i class="mdi mdi-bell-outline"></i>
             </div>
             <div>
-                <div class="notif-hero-eyebrow">ALLSHIELD Alerts</div>
-                <h1 class="notif-hero-title">Notifications Center</h1>
-                <p class="notif-hero-sub">Review, filter, and manage all your account alerts and workflow updates.</p>
+                <h1 class="notif-hero-title">Notifications</h1>
+                <p class="notif-hero-sub">Dates and times in Philippine Standard Time (UTC+08:00)</p>
             </div>
         </div>
         <div class="notif-hero-actions">
@@ -468,7 +459,7 @@
                     @csrf
                     <button type="submit" class="notif-btn-navy">
                         <i class="mdi mdi-check-all"></i>
-                        <span>Mark All Read</span>
+                        <span>Mark All as Read</span>
                     </button>
                 </form>
             @endif
@@ -493,7 +484,7 @@
         <div class="notif-kpi-card">
             <div>
                 <div class="notif-kpi-label">Total Notifications</div>
-                <div class="notif-kpi-value">{{ $counts['total'] }}</div>
+                <div class="notif-kpi-value">{{ $failed ? '—' : $counts['total'] }}</div>
             </div>
             <div class="notif-kpi-icon" style="background: #eef4fc; color: #002858;">
                 <i class="mdi mdi-bell-outline"></i>
@@ -502,7 +493,7 @@
         <div class="notif-kpi-card">
             <div>
                 <div class="notif-kpi-label">Unread</div>
-                <div class="notif-kpi-value" style="color: #0b4da2;">{{ $counts['unread'] }}</div>
+                <div class="notif-kpi-value" style="color: #0b4da2;">{{ $failed ? '—' : $counts['unread'] }}</div>
             </div>
             <div class="notif-kpi-icon" style="background: #eff6ff; color: #0b4da2;">
                 <i class="mdi mdi-bell-ring-outline"></i>
@@ -511,7 +502,7 @@
         <div class="notif-kpi-card">
             <div>
                 <div class="notif-kpi-label">Read</div>
-                <div class="notif-kpi-value" style="color: #059669;">{{ $counts['read'] }}</div>
+                <div class="notif-kpi-value" style="color: #059669;">{{ $failed ? '—' : $counts['read'] }}</div>
             </div>
             <div class="notif-kpi-icon" style="background: #ecfdf5; color: #059669;">
                 <i class="mdi mdi-check-circle-outline"></i>
@@ -521,23 +512,23 @@
 
     <section class="notif-panel" aria-label="Notifications list">
         <div class="notif-toolbar">
-            <div class="notif-tabs" role="tablist" aria-label="Filter notifications">
+            <nav class="notif-tabs" aria-label="Filter notifications">
                 <a href="{{ route('notifications.index', array_filter(['filter' => 'all', 'search' => $search])) }}"
-                   class="notif-tab {{ $filter === 'all' ? 'is-active' : '' }}">
+                   class="notif-tab {{ $filter === 'all' ? 'is-active' : '' }}" @if($filter === 'all') aria-current="page" @endif>
                     <span>All</span>
-                    <span class="notif-tab-count">{{ $counts['total'] }}</span>
+                    <span class="notif-tab-count">{{ $failed ? '—' : $counts['total'] }}</span>
                 </a>
                 <a href="{{ route('notifications.index', array_filter(['filter' => 'unread', 'search' => $search])) }}"
-                   class="notif-tab {{ $filter === 'unread' ? 'is-active' : '' }}">
+                   class="notif-tab {{ $filter === 'unread' ? 'is-active' : '' }}" @if($filter === 'unread') aria-current="page" @endif>
                     <span>Unread</span>
-                    <span class="notif-tab-count">{{ $counts['unread'] }}</span>
+                    <span class="notif-tab-count">{{ $failed ? '—' : $counts['unread'] }}</span>
                 </a>
                 <a href="{{ route('notifications.index', array_filter(['filter' => 'read', 'search' => $search])) }}"
-                   class="notif-tab {{ $filter === 'read' ? 'is-active' : '' }}">
+                   class="notif-tab {{ $filter === 'read' ? 'is-active' : '' }}" @if($filter === 'read') aria-current="page" @endif>
                     <span>Read</span>
-                    <span class="notif-tab-count">{{ $counts['read'] }}</span>
+                    <span class="notif-tab-count">{{ $failed ? '—' : $counts['read'] }}</span>
                 </a>
-            </div>
+            </nav>
 
             <form method="GET" action="{{ route('notifications.index') }}" class="notif-search-form">
                 <input type="hidden" name="filter" value="{{ $filter }}">
@@ -547,7 +538,7 @@
                        placeholder="Search notifications..."
                        class="notif-search-input"
                        aria-label="Search notifications">
-                <button type="submit" class="notif-btn-navy" style="padding: 0.46rem 0.85rem;">
+                <button type="submit" class="notif-btn-navy" style="padding: 0.46rem 0.85rem;" aria-label="Search notifications">
                     <i class="mdi mdi-magnify"></i>
                 </button>
                 @if($search !== '')
@@ -559,17 +550,22 @@
         </div>
 
         <div class="notif-list">
+            @if($failed)
+                <p class="notif-empty" role="alert">Notifications could not be loaded. Please try again.</p>
+            @else
             @forelse($notifications as $item)
                 <article class="notif-row {{ $item['is_unread'] ? 'is-unread' : '' }}">
                     <div class="notif-row-main">
-                        <div class="notif-row-icon">
-                            <i class="mdi {{ $item['icon'] }}"></i>
+                        <div class="notif-row-icon notification-icon" data-notification-tone="{{ $item['tone'] }}">
+                            <i class="mdi {{ $item['icon'] }}" aria-hidden="true"></i>
                         </div>
                         <div style="min-width: 0; flex: 1;">
                             <div class="notif-row-title">
                                 <span>{{ $item['title'] }}</span>
                                 @if($item['is_unread'])
                                     <span class="notif-unread-pill">Unread</span>
+                                @else
+                                    <span class="notif-cat-pill">Read</span>
                                 @endif
                                 <span class="notif-cat-pill">{{ $item['category'] }}</span>
                             </div>
@@ -577,19 +573,25 @@
                                 <div class="notif-row-msg">{{ $item['message'] }}</div>
                             @endif
                             <div class="notif-row-meta">
-                                <span><i class="mdi mdi-clock-outline mr-1"></i>{{ $item['created_human'] }}</span>
-                                @if($item['created_exact'] !== '')
-                                    <span>&middot; {{ $item['created_exact'] }}</span>
+                                @if($item['created_iso'])
+                                    <time datetime="{{ $item['created_iso'] }}">{{ $item['created_exact'] }}</time>
+                                @else
+                                    <span>Date and time unavailable</span>
                                 @endif
                             </div>
                         </div>
                     </div>
 
                     <div class="notif-row-actions">
-                        <a href="{{ $item['open_url'] }}" class="notif-act-btn is-primary">
-                            <i class="mdi mdi-open-in-new"></i>
-                            <span>Open</span>
-                        </a>
+                        @if($item['destination'] !== route('notifications.index'))
+                            <form method="POST" action="{{ route('notifications.open', $item['id']) }}" class="m-0">
+                                @csrf
+                                <button type="submit" class="notif-act-btn is-primary">
+                                    <i class="mdi mdi-open-in-new" aria-hidden="true"></i>
+                                    <span>Open</span>
+                                </button>
+                            </form>
+                        @endif
                         @if($item['is_unread'])
                             <form method="POST" action="{{ route('notifications.mark-read', $item['id']) }}" class="m-0">
                                 @csrf
@@ -621,16 +623,19 @@
                     <i class="mdi mdi-bell-outline d-block mb-2" style="font-size: 2.5rem; color: #94a3b8;"></i>
                     <div class="font-weight-bold mb-1" style="font-size: 1rem; color: #002858;">No notifications found</div>
                     <div style="font-size: 0.84rem;">
-                        @if($filter === 'unread')
-                            You're all caught up! There are no unread notifications.
-                        @elseif($search !== '')
+                        @if($search !== '')
                             No notifications match "{{ $search }}".
+                        @elseif($filter === 'unread')
+                            You're all caught up! There are no unread notifications.
+                        @elseif($filter === 'read')
+                            You don't have any read notifications yet.
                         @else
                             You don't have any notifications yet.
                         @endif
                     </div>
                 </div>
             @endforelse
+            @endif
         </div>
 
         @if($notifications->hasPages())
@@ -640,4 +645,5 @@
         @endif
     </section>
 </div>
+@endfragment
 @endsection

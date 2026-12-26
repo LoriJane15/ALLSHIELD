@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'FEA Processing')
-@section('heading', 'FEA Processing')
+@section('title', 'Firearms, Explosives, and Ammunition Processing')
+@section('heading', 'Firearms, Explosives, and Ammunition Processing')
 
 @push('styles')
 <style>
@@ -172,7 +172,9 @@
     .fea-card-title {
         display: flex;
         align-items: center;
+        flex-wrap: wrap;
         gap: 0.65rem;
+        min-width: 0;
     }
     .fea-card-title h3 {
         color: #0f172a;
@@ -181,6 +183,7 @@
         margin: 0;
     }
     .fea-card-badge {
+        white-space: nowrap;
         background: #eef4fc;
         color: #002858;
         font-size: 0.72rem;
@@ -191,7 +194,9 @@
     }
     .fea-filter-box {
         position: relative;
-        min-width: 240px;
+        flex: 0 1 17rem;
+        min-width: 0;
+        max-width: 100%;
     }
     .fea-filter-box i {
         position: absolute;
@@ -234,7 +239,7 @@
         letter-spacing: 0.05em;
         padding: 0.85rem 1rem;
         text-transform: uppercase;
-        white-space: nowrap;
+        white-space: normal;
     }
     .fea-table tbody tr {
         transition: background-color 0.15s ease;
@@ -340,7 +345,7 @@
     }
 
     .fea-actions-col {
-        min-width: 220px;
+        min-width: 10rem;
     }
     .btn-fea-action {
         display: inline-flex;
@@ -388,6 +393,83 @@
         font-size: 0.95rem;
         flex-shrink: 0;
         margin-top: 0.05rem;
+    }
+
+    .fea-mobile-label {
+        display: none;
+    }
+
+    @media (max-width: 767.98px) {
+        .fea-index-container .fea-hero,
+        .fea-card-header,
+        .fea-info-strip {
+            padding: 1rem !important;
+        }
+        .fea-index-container .hero-main {
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+        .fea-index-container .hero-icon-box {
+            width: 38px;
+            height: 38px;
+            flex-basis: 38px;
+        }
+        .fea-hero h2 {
+            font-size: 1.15rem !important;
+        }
+        .fea-filter-box {
+            flex-basis: 100%;
+        }
+        .fea-table,
+        .fea-table tbody,
+        .fea-table tbody tr,
+        .fea-table tbody td {
+            display: block;
+        }
+        .fea-table thead {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+        .fea-table tbody .fea-row {
+            padding: 0.65rem 1rem 1rem;
+        }
+        .fea-table tbody .fea-row + .fea-row {
+            border-top: 1px solid #cbd5e1;
+        }
+        .fea-table tbody .fea-row td {
+            display: grid;
+            grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+            align-items: start;
+            justify-items: start;
+            gap: 0.5rem;
+            padding: 0.35rem 0;
+            border: 0;
+        }
+        .fea-mobile-label {
+            display: block;
+            color: #475569;
+            font-size: 0.75rem;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+        .fea-mobile-label::before {
+            content: attr(data-label);
+        }
+        .fea-row .fea-category-tag,
+        .fea-row .fea-area-cell,
+        .fea-row .fea-date-cell {
+            white-space: normal;
+            overflow-wrap: anywhere;
+            min-width: 0;
+        }
+        .fea-table tbody .fea-row .fea-actions-col {
+            display: block;
+            min-width: 0;
+            padding-top: 0.65rem;
+        }
     }
 
     /* Empty State */
@@ -448,7 +530,7 @@
             <div>
                 <div class="hero-eyebrow">Armament & Munitions Custody · 39th Infantry Battalion</div>
                 <h2>Firearms, Explosives, and Ammunition Processing</h2>
-                <p>Preliminary 39th IB queue for surfaced FR records with a recorded firearms indicator of Yes.</p>
+                <p>Preliminary 39th Infantry Battalion queue for surfaced Former Rebel records with a recorded firearms indicator of Yes.</p>
             </div>
         </div>
         <div class="hero-stats-group">
@@ -473,8 +555,8 @@
     <div class="fea-info-strip">
         <div class="fea-info-left">
             <i class="mdi mdi-information-outline"></i>
-            <div>
-                <strong>Inter-Agency Custody Protocol:</strong> Preliminary FEA document creation remains locked until all four (4) mandatory PSWDO enrollment documents have been finalized.
+            <div id="feaQueueRequirement">
+                {{ $readiness->denialMessage() }}
             </div>
         </div>
         <div>
@@ -485,32 +567,49 @@
     </div>
 
     {{-- Main Queue Card --}}
-    <section class="card fea-card" aria-label="FEA processing queue">
+    <section class="card fea-card" aria-label="Firearms, Explosives, and Ammunition processing queue">
         <div class="fea-card-header">
             <div class="fea-card-title">
                 <i class="mdi mdi-file-document-box text-primary" style="font-size: 1.25rem;"></i>
-                <h3>Surfaced FR FEA Queue</h3>
+                <h3>Former Rebel Processing Queue</h3>
                 <span class="fea-card-badge">{{ $processings->total() }} {{ \Illuminate\Support\Str::plural('Record', $processings->total()) }}</span>
             </div>
-            <div class="fea-filter-box">
-                <i class="mdi mdi-magnify"></i>
-                <input type="text" id="feaQueueSearch" class="fea-filter-input" placeholder="Search reference, area, category..." onkeyup="filterFeaTable(this.value)">
-            </div>
+            <form method="GET" action="{{ route('ib39.fea.index') }}" class="d-flex flex-wrap align-items-end gap-2">
+                <div class="fea-filter-box">
+                    <i class="mdi mdi-magnify" aria-hidden="true"></i>
+                    <input type="search" id="feaQueueSearch" name="search" value="{{ $search }}" maxlength="100"
+                           class="fea-filter-input" placeholder="Search reference, area, category..." aria-label="Search processing queue">
+                </div>
+                <div>
+                    <label for="fea-year" class="mb-1">Year</label>
+                    <select id="fea-year" name="year" class="form-select" title="Recorded processing creation year">
+                        <option value="">All Years</option>
+                        @if ($year !== null && ! in_array($year, $years, true))
+                            <option value="{{ $year }}" selected hidden>{{ $year }}</option>
+                        @endif
+                        @foreach ($years as $availableYear)
+                            <option value="{{ $availableYear }}" @selected($year === $availableYear)>{{ $availableYear }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Filter</button>
+                <a href="{{ route('ib39.fea.index') }}" class="btn btn-light border">Reset Filters</a>
+            </form>
         </div>
 
         <div class="table-responsive">
-            <table class="table fea-table" id="feaTable">
-                <thead>
-                    <tr>
-                        <th style="width: 140px;">FR Reference</th>
-                        <th style="width: 140px;">Category</th>
-                        <th style="width: 130px;">Surfacing Date</th>
-                        <th>Surfacing Area</th>
-                        <th style="width: 140px;">Overall FEA Status</th>
-                        <th style="width: 260px;">Action</th>
+            <table class="table fea-table" id="feaTable" role="table">
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader" style="width: 140px;">Former Rebel Reference</th>
+                        <th scope="col" role="columnheader" style="width: 140px;">Category</th>
+                        <th scope="col" role="columnheader" style="width: 130px;">Surfacing Date</th>
+                        <th scope="col" role="columnheader">Surfacing Area</th>
+                        <th scope="col" role="columnheader" style="width: 140px;">Processing Status</th>
+                        <th scope="col" role="columnheader" style="width: 11rem;">Action</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                 @forelse($processings as $fea)
                     @php
                         $record = $fea->surfacedFormerRebel;
@@ -522,29 +621,34 @@
                         };
                         $isReady = $readinessByProcessing[$fea->id] ?? false;
                     @endphp
-                    <tr class="fea-row">
-                        <td>
+                    <tr class="fea-row" role="row">
+                        <td role="cell">
+                            <span class="fea-mobile-label" data-label="Former Rebel Reference" aria-hidden="true"></span>
                             <span class="fea-reference-badge">
                                 <i class="mdi mdi-pound"></i>
                                 <span class="search-ref">{{ $record->reference_number }}</span>
                             </span>
                         </td>
-                        <td>
+                        <td role="cell">
+                            <span class="fea-mobile-label" data-label="Category" aria-hidden="true"></span>
                             <span class="fea-category-tag search-cat">{{ $record->category->value }}</span>
                         </td>
-                        <td>
+                        <td role="cell">
+                            <span class="fea-mobile-label" data-label="Surfacing Date" aria-hidden="true"></span>
                             <div class="fea-date-cell">
                                 <i class="mdi mdi-calendar"></i>
                                 <span>{{ $record->surfaced_at->format('M d, Y') }}</span>
                             </div>
                         </td>
-                        <td>
+                        <td role="cell">
+                            <span class="fea-mobile-label" data-label="Surfacing Area" aria-hidden="true"></span>
                             <div class="fea-area-cell search-area">
                                 <i class="mdi mdi-map-marker"></i>
                                 <span>{{ $record->barangay?->name ? $record->barangay->name.', ' : '' }}{{ $record->municipality->name }}, {{ $record->province }}</span>
                             </div>
                         </td>
-                        <td>
+                        <td role="cell">
+                            <span class="fea-mobile-label" data-label="Processing Status" aria-hidden="true"></span>
                             <span class="fea-status-pill {{ $statusClass }}">
                                 @if($statusClass === 'completed')
                                     <i class="mdi mdi-check-circle"></i>
@@ -556,27 +660,33 @@
                                 <span>{{ $statusVal }}</span>
                             </span>
                         </td>
-                        <td class="fea-actions-col">
-                            <a class="btn-fea-action" href="{{ route('ib39.fea.show', $fea) }}">
-                                <i class="mdi mdi-file-document-box-outline"></i>
-                                <span>View FEA Record</span>
+                        <td class="fea-actions-col" role="cell">
+                            <a class="btn-fea-action" href="{{ route('ib39.fea.show', $fea) }}"
+                               aria-label="View Firearms, Explosives, and Ammunition Record {{ $record->reference_number }}"
+                               @unless($isReady) aria-describedby="feaQueueRequirement" @endunless>
+                                <i class="mdi mdi-file-document-box-outline" aria-hidden="true"></i>
+                                <span>View record</span>
                             </a>
                             @unless($isReady)
                                 <div class="fea-lock-notice">
                                     <i class="mdi mdi-lock"></i>
-                                    <span>{{ $readiness->denialMessage() }}</span>
+                                    <span>Enrollment documents required</span>
                                 </div>
                             @endunless
                         </td>
                     </tr>
                 @empty
-                    <tr>
-                        <td colspan="6" class="fea-empty-state">
+                    <tr role="row">
+                        <td colspan="6" class="fea-empty-state" role="cell">
                             <div class="empty-icon-circle">
                                 <i class="mdi mdi-shield-check"></i>
                             </div>
-                            <h4>No Surfaced FR Records in FEA Queue</h4>
-                            <p>There are currently no surfaced FR records with a firearms indicator of "Yes" requiring firearms and explosives custody documentation.</p>
+                            @if ($search !== null || $year !== null)
+                                <h4>No records found matching the selected filters.</h4>
+                            @else
+                                <h4>No Surfaced Former Rebel Records in Firearms, Explosives, and Ammunition Queue</h4>
+                                <p>There are currently no surfaced Former Rebel records with a firearms indicator of "Yes" requiring firearms and explosives custody documentation.</p>
+                            @endif
                         </td>
                     </tr>
                 @endforelse
@@ -597,21 +707,3 @@
     </section>
 </div>
 @endsection
-
-@push('scripts')
-<script>
-function filterFeaTable(query) {
-    var filter = (query || '').toLowerCase().trim();
-    var rows = document.querySelectorAll('#feaTable tbody tr.fea-row');
-    
-    rows.forEach(function(row) {
-        var text = row.textContent.toLowerCase();
-        if (!filter || text.indexOf(filter) > -1) {
-            row.style.display = '';
-        } else {
-            row.style.display = 'none';
-        }
-    });
-}
-</script>
-@endpush

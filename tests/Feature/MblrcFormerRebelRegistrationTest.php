@@ -41,6 +41,36 @@ class MblrcFormerRebelRegistrationTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_registry_year_uses_registration_date_and_keeps_undated_profiles_in_all_years(): void
+    {
+        $older = FormerRebel::query()->create($this->validPayload([
+            'classified_id' => 'FR-YEAR-OLDER', 'registered_at' => '2025-12-31', 'status' => 'Active',
+        ]));
+        $newer = FormerRebel::query()->create($this->validPayload([
+            'classified_id' => 'FR-YEAR-NEWER', 'registered_at' => '2026-01-01', 'status' => 'Active',
+        ]));
+        FormerRebel::query()->create($this->validPayload([
+            'classified_id' => 'FR-YEAR-INACTIVE', 'registered_at' => '2026-01-01', 'status' => 'Inactive',
+        ]));
+        $undated = FormerRebel::query()->create($this->validPayload([
+            'classified_id' => 'FR-YEAR-UNDATED', 'registered_at' => null,
+        ]));
+        $older->forceFill(['updated_at' => '2027-01-01'])->save();
+
+        $route = 'mblrc.fr.index';
+        $this->actingAs($this->user)->get(route($route, ['year' => 2026, 'search' => 'FR-YEAR', 'status' => 'Active']))
+            ->assertOk()->assertViewHas('years', [2026, 2025])
+            ->assertViewHas('frs', fn ($page) => $page->getCollection()->modelKeys() === [$newer->id]);
+        $this->get(route($route, ['year' => 2025, 'search' => 'Juan']))->assertOk()
+            ->assertViewHas('frs', fn ($page) => $page->getCollection()->modelKeys() === [$older->id]);
+        foreach ([[], ['year' => ''], ['year' => 'invalid'], ['year' => [2025]], ['year' => 9999]] as $filters) {
+            $this->get(route($route, $filters))->assertOk()->assertViewHas('year', null)
+                ->assertSee($undated->classified_id)->assertViewHas('frs', fn ($page) => $page->total() === 4);
+        }
+        $this->actingAs(User::factory()->role('gov_agency')->create())
+            ->get(route($route, ['year' => 2025]))->assertForbidden();
+    }
+
     public function test_age_is_derived_when_the_birthday_has_occurred_this_year_and_cannot_be_forged(): void
     {
         $this->actingAs($this->user)

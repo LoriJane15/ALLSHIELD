@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'RCSP Barangays')
-@section('heading', 'RCSP Barangay Monitoring')
+@section('title', 'Retooled Community Support Program Barangays')
+@section('heading', 'Retooled Community Support Program Barangay Monitoring')
 
 @php
     $statusStyle = fn ($s) => match ($s) {
@@ -161,9 +161,9 @@
                 <i class="mdi mdi-clipboard-check-outline"></i>
             </div>
             <div>
-                <div style="font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #d98200;">AFP &middot; Read-Only Monitoring</div>
-                <h1 class="mb-0 font-weight-bold" style="font-size: 1.35rem; color: #002858;">RCSP Barangay Monitoring</h1>
-                <p class="text-muted mb-0" style="font-size: 0.83rem;">RCSP evaluation status, phase progress, and timelines across all municipalities and cities.</p>
+                <div style="font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #d98200;">Armed Forces of the Philippines &middot; Read-Only Monitoring</div>
+                <h1 class="mb-0 font-weight-bold" style="font-size: 1.35rem; color: #002858;">Retooled Community Support Program Barangay Monitoring</h1>
+                <p class="text-muted mb-0" style="font-size: 0.83rem;">Retooled Community Support Program evaluation status, phase progress, and timelines across all municipalities and cities.</p>
             </div>
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -247,7 +247,7 @@
                         <tr>
                             <td colspan="7" class="text-center text-muted py-5">
                                 <i class="mdi mdi-folder-outline d-block mb-2" style="font-size: 2.2rem; color: #94a3b8;"></i>
-                                <span class="font-weight-bold">No RCSP barangays.</span>
+                                <span class="font-weight-bold">No Retooled Community Support Program barangays.</span>
                             </td>
                         </tr>
                     @endforelse

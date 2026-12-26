@@ -26,7 +26,20 @@ class SurfacedFormerRebelController extends Controller
         $filters = $request->validatedFilters();
         $search = $filters['search'] ?? null;
 
-        $records = Ib39SurfacedFormerRebel::query()
+        $query = Ib39SurfacedFormerRebel::query();
+        $year = isset($filters['year']) ? (int) $filters['year'] : null;
+        $yearExpression = match ($query->getModel()->getConnection()->getDriverName()) {
+            'sqlite' => "CAST(strftime('%Y', created_at) AS INTEGER)",
+            'sqlsrv' => 'YEAR(created_at)',
+            default => 'EXTRACT(YEAR FROM created_at)',
+        };
+        $years = (clone $query)->whereNotNull('created_at')->toBase()
+            ->selectRaw($yearExpression.' AS year')->distinct()->orderByDesc('year')->pluck('year')
+            ->map(fn ($value) => (int) $value)->filter(fn (int $value) => $value >= 1000 && $value <= 9998)->values()->all();
+
+        $records = $query
+            ->when($year, fn ($query, int $year) => $query->where('created_at', '>=', $year.'-01-01')
+                ->where('created_at', '<', ($year + 1).'-01-01'))
             ->with([
                 'municipality',
                 'barangay',
@@ -61,6 +74,8 @@ class SurfacedFormerRebelController extends Controller
             'categories' => Ib39FrCategory::cases(),
             'municipalities' => Municipality::query()->orderBy('name')->get(['id', 'name']),
             'filters' => $filters,
+            'years' => $years,
+            'year' => $year,
             'hasActiveFilters' => collect($filters)->filter(fn ($value) => $value !== null && $value !== '')->isNotEmpty(),
         ]);
     }
@@ -205,7 +220,7 @@ class SurfacedFormerRebelController extends Controller
 
         return redirect()
             ->route('ib39.fr-profiles.index')
-            ->with('success', "Surfaced FR {$record->reference_number} was recorded successfully.")
+            ->with('success', "Surfaced Former Rebel {$record->reference_number} was recorded successfully.")
             ->with('surfaced_fr_modal', [
                 'id' => $record->id,
                 'reference_number' => $record->reference_number,

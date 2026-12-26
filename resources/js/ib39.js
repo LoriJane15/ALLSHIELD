@@ -26,6 +26,12 @@ export function initIb39Dashboard() {
 
     const charts = JSON.parse(payload.textContent);
     const integerTicks = { precision: 0, maxTicksLimit: 6 };
+    const axisTitles = {
+        cdr: { category: 'Month', count: 'Number of Custodial Debriefing Reports' },
+        fea: { category: 'Processing Status', count: 'Number of Cases' },
+        registrations: { category: 'Month', count: 'Number of Former Rebels' },
+        geography: { category: 'Geographic Classification', count: 'Number of Barangays' },
+    };
 
     for (const canvas of document.querySelectorAll('[data-ib39-chart]')) {
         const key = canvas.dataset.ib39Chart;
@@ -33,22 +39,40 @@ export function initIb39Dashboard() {
         if (!data?.labels?.length || Chart.getChart(canvas)) continue;
 
         const trend = key === 'registrations';
+        const monthlyCdr = key === 'cdr';
+        const vertical = trend || monthlyCdr;
         const geography = key === 'geography';
         const palette = statusColors[key];
         const coloredBars = geography || Boolean(palette);
-        const fill = geography ? data.colors : palette && data.labels.map(label => palette[label]?.fill);
-        const border = geography ? data.colors : palette && data.labels.map(label => palette[label]?.border);
-        const valueScale = { beginAtZero: true, suggestedMax: 1, ticks: integerTicks };
+        const fill = geography ? data.colors : palette && !monthlyCdr && data.labels.map(label => palette[label]?.fill);
+        const border = geography ? data.colors : palette && !monthlyCdr && data.labels.map(label => palette[label]?.border);
+        const valueScale = {
+            title: { display: true, text: axisTitles[key].count },
+            beginAtZero: true,
+            suggestedMax: 1,
+            ticks: integerTicks,
+            ...(monthlyCdr && { stacked: true }),
+        };
         const labelScale = {
+            title: { display: true, text: axisTitles[key].category },
             grid: { display: false },
-            ticks: { autoSkip: trend, maxRotation: 0 },
+            ticks: { autoSkip: vertical, maxRotation: 0 },
+            ...(monthlyCdr && { stacked: true }),
         };
 
         new Chart(canvas, {
             type: trend ? 'line' : 'bar',
             data: {
                 labels: data.labels,
-                datasets: [{
+                datasets: monthlyCdr ? Object.entries(data.series).map(([label, counts]) => ({
+                    label,
+                    data: counts,
+                    backgroundColor: palette[label].fill,
+                    borderColor: palette[label].border,
+                    borderWidth: 1,
+                    borderRadius: 4,
+                    maxBarThickness: 38,
+                })) : [{
                     data: data.counts,
                     backgroundColor: coloredBars ? fill : '#0b4da2',
                     borderColor: coloredBars ? border : '#0b4da2',
@@ -61,22 +85,32 @@ export function initIb39Dashboard() {
                 }],
             },
             options: {
-                indexAxis: trend ? 'x' : 'y',
+                indexAxis: vertical ? 'x' : 'y',
                 responsive: true,
                 maintainAspectRatio: false,
-                interaction: { mode: 'index', axis: trend ? 'x' : 'y', intersect: false },
-                scales: { x: trend ? labelScale : valueScale, y: trend ? valueScale : labelScale },
+                interaction: monthlyCdr
+                    ? { mode: 'nearest', intersect: true }
+                    : { mode: 'index', axis: trend ? 'x' : 'y', intersect: false },
+                scales: { x: vertical ? labelScale : valueScale, y: vertical ? valueScale : labelScale },
                 plugins: {
-                    legend: { display: false },
+                    legend: monthlyCdr
+                        ? { display: true, labels: { boxWidth: 12, boxHeight: 10, padding: 8 } }
+                        : { display: false },
                     tooltip: {
                         displayColors: coloredBars,
                         callbacks: {
-                            label({ dataIndex }) {
+                            ...(monthlyCdr && { title: () => '' }),
+                            label({ dataIndex, dataset, raw }) {
+                                if (monthlyCdr) {
+                                    return `${data.monthLabels[dataIndex]} — ${dataset.label}: ${raw} ${raw === 1 ? 'report' : 'reports'}`;
+                                }
                                 const count = data.counts[dataIndex];
                                 if (geography) {
                                     return [data.ranges[dataIndex], `${count} barangay(s) (${data.percentages[dataIndex]}%)`].filter(Boolean);
                                 }
-                                return trend ? `${count} registration(s)` : `${count} case(s) (${data.percentages[dataIndex]}%)`;
+                                if (trend) return `${count} registration(s)`;
+
+                                return [data.period, `${count} ${count === 1 ? 'Case' : 'Cases'}`];
                             },
                         },
                     },

@@ -41,9 +41,9 @@ class ChatDocumentReferenceTest extends TestCase
             $this->send($context['japic'], $ib39Conversation, ChatDocumentReferenceService::TYPE_FEA, $context['fea_version']),
         ];
         $expectedLabels = [
-            'FR001 CDR',
-            'FR001 JAPIC Certification',
-            'FR001 E-CLIP Enrollment Form',
+            'FR001 Custodial Debriefing Report',
+            'FR001 Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification',
+            'FR001 Enhanced Comprehensive Local Integration Program Enrollment Form',
             'FR001 Technical Inspection Report',
         ];
 
@@ -82,12 +82,12 @@ class ChatDocumentReferenceTest extends TestCase
         $references = app(ChatDocumentReferenceService::class);
 
         $cases = [
-            [$context['japic'], $ib39Conversation, ChatDocumentReferenceService::TYPE_CDR, $context['cdr'], 'FR001 CDR'],
-            [$context['ib39'], $japicConversation, ChatDocumentReferenceService::TYPE_JAPIC, $context['japic_document'], 'FR001 JAPIC Certification'],
+            [$context['japic'], $ib39Conversation, ChatDocumentReferenceService::TYPE_CDR, $context['cdr'], 'FR001 Custodial Debriefing Report'],
+            [$context['ib39'], $japicConversation, ChatDocumentReferenceService::TYPE_JAPIC, $context['japic_document'], 'FR001 Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification'],
         ];
 
         $pswdoLabels = [
-            PswdoEnrollmentDocumentType::EclipEnrollmentForm->value => 'FR001 E-CLIP Enrollment Form',
+            PswdoEnrollmentDocumentType::EclipEnrollmentForm->value => 'FR001 Enhanced Comprehensive Local Integration Program Enrollment Form',
             PswdoEnrollmentDocumentType::InitialInterviewForm->value => 'FR001 Initial Interview Form',
             PswdoEnrollmentDocumentType::ProfilingInterviewForm->value => 'FR001 Profiling Interview Form',
             PswdoEnrollmentDocumentType::EndorsementLetter->value => 'FR001 Endorsement Letter',
@@ -106,9 +106,9 @@ class ChatDocumentReferenceTest extends TestCase
             Ib39FeaDocumentType::Tir->value => 'FR001 Technical Inspection Report',
             Ib39FeaDocumentType::Cvif->value => 'FR001 Cost Valuation of Inventoried Firearms',
             Ib39FeaDocumentType::Ptis->value => 'FR001 Property Turn-In Slip',
-            Ib39FeaDocumentType::Justification->value => 'FR001 Justification on the TIR and CVC/CVIF',
+            Ib39FeaDocumentType::Justification->value => 'FR001 Justification on the Technical Inspection Report and the Cost Valuation Certificate or Cost Valuation of Inventoried Firearms',
             Ib39FeaDocumentType::FirearmPhoto->value => 'FR001 Photograph of the firearm',
-            Ib39FeaDocumentType::FrWithFirearmPhoto->value => 'FR001 Photograph of the FR with the firearm',
+            Ib39FeaDocumentType::FrWithFirearmPhoto->value => 'FR001 Photograph of the Former Rebel with the firearm',
         ];
         foreach ($context['fea_versions'] as $version) {
             $cases[] = [

@@ -12,27 +12,50 @@ use App\Services\Ib39FeaDraftSchema;
 use App\Support\ProcessingWorkspaceHistory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class FeaProcessingController extends Controller
 {
     public function index(IndexFeaProcessingRequest $request, Ib39FeaReadiness $readiness): View
     {
-        $processings = Ib39FeaProcessing::query()
-            ->whereHas('surfacedFormerRebel')
+        $filters = $request->safe()->only(['search', 'year']);
+        $year = isset($filters['year']) ? (int) $filters['year'] : null;
+        $search = $filters['search'] ?? null;
+        $pattern = $search === null ? null : '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], Str::lower($search)).'%';
+        $query = Ib39FeaProcessing::query()->whereHas('surfacedFormerRebel');
+        $yearExpression = match ($query->getModel()->getConnection()->getDriverName()) {
+            'sqlite' => "CAST(strftime('%Y', created_at) AS INTEGER)",
+            'sqlsrv' => 'YEAR(created_at)',
+            default => 'EXTRACT(YEAR FROM created_at)',
+        };
+        $years = (clone $query)->whereNotNull('created_at')->toBase()
+            ->selectRaw($yearExpression.' AS year')->distinct()->orderByDesc('year')->pluck('year')
+            ->map(fn ($value) => (int) $value)->filter(fn (int $value) => $value >= 1000 && $value <= 9998)->values()->all();
+
+        $processings = $query
+            ->when($year, fn ($query, int $year) => $query->where('created_at', '>=', $year.'-01-01')
+                ->where('created_at', '<', ($year + 1).'-01-01'))
+            ->when($pattern, fn ($query) => $query->whereHas('surfacedFormerRebel', fn ($profile) => $profile
+                ->where(fn ($match) => $match
+                    ->whereRaw("LOWER(reference_number) LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("LOWER(category) LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("LOWER(province) LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereHas('barangay', fn ($area) => $area->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$pattern]))
+                    ->orWhereHas('municipality', fn ($area) => $area->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$pattern])))))
             ->with([
                 'surfacedFormerRebel.municipality',
                 'surfacedFormerRebel.barangay',
                 'documents',
             ])
             ->latest('id')
-            ->paginate(20);
+            ->paginate(20)->appends(array_filter($filters, fn ($value) => $value !== null));
 
         $readinessByProcessing = $processings->getCollection()->mapWithKeys(fn (Ib39FeaProcessing $processing): array => [
             $processing->id => $readiness->isReady($processing->surfacedFormerRebel),
         ]);
 
-        return view('ib39.fea.index', compact('processings', 'readinessByProcessing', 'readiness'));
+        return view('ib39.fea.index', compact('processings', 'readinessByProcessing', 'readiness', 'search', 'years', 'year'));
     }
 
     public function show(Ib39FeaProcessing $fea, Ib39FeaReadiness $readiness, Ib39FeaDraftSchema $schema): View|RedirectResponse
@@ -101,16 +124,16 @@ class FeaProcessingController extends Controller
         $workspaceEvents = ProcessingWorkspaceHistory::fea($fea);
         $canComment = Gate::allows('comment', $fea);
         $backUrl = route('ib39.fea.index');
-        $backLabel = 'Back to FEA Processing';
+        $backLabel = 'Back to Firearms, Explosives, and Ammunition Processing';
         if ($readOnlyViewer) {
             $fea->loadMissing('surfacedFormerRebel.pswdoEnrollment', 'surfacedFormerRebel.japicCertificationProcessing');
             $record = $fea->surfacedFormerRebel;
             if (request()->user()->hasRole('japic') && $record->japicCertificationProcessing) {
                 $backUrl = route('japic.certifications.records.fea', $record->japicCertificationProcessing);
-                $backLabel = 'Back to FEA Documents';
+                $backLabel = 'Back to Firearms, Explosives, and Ammunition Documents';
             } elseif (request()->user()->hasRole('pswdo') && $record->pswdoEnrollment) {
                 $backUrl = route('pswdo.enrollments.records.fea', $record->pswdoEnrollment);
-                $backLabel = 'Back to FEA Documents';
+                $backLabel = 'Back to Firearms, Explosives, and Ammunition Documents';
             } else {
                 $backUrl = $this->externalProfileUrl($fea);
                 $backLabel = 'Back to Profile';

@@ -93,7 +93,7 @@ class PswdoEligibilityTest extends TestCase
 
         $this->actingAs($pswdo)->get(route('cdr.workspace', $cdr))
             ->assertOk()
-            ->assertSee('Final CDR')
+            ->assertSee('Final Custodial Debriefing Report')
             ->assertSee('src="'.route('cdr.documents.preview', ['cdr' => $cdr, 'file' => 1]).'#toolbar=0&amp;navpanes=0"', false)
             ->assertDontSee('CDR Document Preview')
             ->assertSee('Comments &amp; Remarks', false)

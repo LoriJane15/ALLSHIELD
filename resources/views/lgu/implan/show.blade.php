@@ -1,5 +1,5 @@
 @extends('layouts.skydash-v')
-@section('title', 'IMPLAN')
+@section('title', 'Implementation Plan')
 @section('heading', 'Implementation Plan')
 
 @php
@@ -64,7 +64,7 @@
             <div class="justify-content-end d-flex gap-2">
                 @if ($canManage && $implan->status === 'not yet started')
                     <form method="POST" action="{{ route('lgu.implan.submit', $implan) }}"
-                          data-confirm="Submit this IMPLAN directly to its responsible agencies?" data-confirm-title="Submit IMPLAN" data-confirm-action="Submit" data-confirm-danger="false">
+                          data-confirm="Submit this Implementation Plan directly to its responsible agencies?" data-confirm-title="Submit Implementation Plan" data-confirm-action="Submit" data-confirm-danger="false">
                         @csrf
                         <button class="btn btn-sm btn-success"><i class="mdi mdi-send"></i> Submit to Responsible Agencies</button>
                     </form>
@@ -88,7 +88,7 @@
                 </div>
             </div>
             <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#agencyImplanResponsesModal" @disabled($assignedAgencyIds->isEmpty())>
-                View Agency IMPLANs
+                View Agency Implementation Plans
             </button>
         </div>
     </div>
@@ -161,7 +161,7 @@
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
             <div class="modal-content">
                 <div class="modal-header bg-primary text-white">
-                    <h4 class="modal-title" id="agencyImplanResponsesTitle">Agency IMPLAN Responses</h4>
+                    <h4 class="modal-title" id="agencyImplanResponsesTitle">Agency Implementation Plan Responses</h4>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">

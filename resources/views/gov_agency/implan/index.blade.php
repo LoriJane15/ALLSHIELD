@@ -1,5 +1,5 @@
 @extends('layouts.skydash-v')
-@section('title', 'IMPLAN List')
+@section('title', 'Implementation Plan List')
 @section('heading', 'Implementation Plans')
 
 @php
@@ -282,7 +282,7 @@
                 <i class="mdi mdi-file-document-box-multiple-outline"></i>
             </div>
             <div>
-                <div class="ga-eyebrow">Government Agency &middot; {{ $agency?->acronym }}</div>
+                <div class="ga-eyebrow">Government Agency &middot; {{ $agency?->name }}</div>
                 <h1 class="ga-title">Implementation Plan</h1>
                 <p class="ga-sub">View and manage assigned implementation plans — accept, reject, and track their status.</p>
             </div>
@@ -303,8 +303,8 @@
                     <i class="mdi mdi-monitor"></i>
                 </div>
                 <div>
-                    <h4 class="font-weight-bold mb-1" style="font-size: 0.96rem; color: #002858;">Municipality IMPLAN Monitoring</h4>
-                    <p class="mb-0 text-muted" style="font-size: 0.82rem;">View submitted municipality IMPLANs involving your agency.</p>
+                    <h4 class="font-weight-bold mb-1" style="font-size: 0.96rem; color: #002858;">Municipality Implementation Plan Monitoring</h4>
+                    <p class="mb-0 text-muted" style="font-size: 0.82rem;">View submitted municipality Implementation Plans involving your agency.</p>
                 </div>
             </div>
             <a href="{{ route('gov_agency.implan.monitoring') }}" class="ga-btn-soft" data-open-monitoring>
@@ -337,7 +337,7 @@
                 <div class="implementation-item">
                     <div class="item-content">
                         <div class="agency-info">
-                            <img src="{{ $agencyLogo }}" class="agency-icon" alt="{{ $agency?->acronym }}"
+                            <img src="{{ $agencyLogo }}" class="agency-icon" alt="{{ $agency?->name }}"
                                  onerror="this.onerror=null;this.src='{{ asset('assets/img/kc-logo.svg') }}'">
                             <div class="program-details">
                                 <h4>{{ $row->issues ?: 'No issue specified' }}</h4>
@@ -373,7 +373,7 @@
                     <div class="d-flex justify-content-between align-items-start mb-3">
                         <div>
                             <h3 class="mb-1 font-weight-bold" style="color: #002858; font-size: 1.2rem;">New List of Implan</h3>
-                            <p class="text-muted small mb-0">Review assigned IMPLANs awaiting your agency response.</p>
+                            <p class="text-muted small mb-0">Review assigned Implementation Plans awaiting your agency response.</p>
                         </div>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
@@ -383,7 +383,7 @@
                             <div class="implementation-item">
                                 <div class="item-content">
                                     <div class="agency-info">
-                                        <img src="{{ $agencyLogo }}" class="agency-icon" alt="{{ $agency?->acronym }}"
+                                        <img src="{{ $agencyLogo }}" class="agency-icon" alt="{{ $agency?->name }}"
                                              onerror="this.onerror=null;this.src='{{ asset('assets/img/kc-logo.svg') }}'">
                                         <div class="program-details">
                                             <h4>{{ $row->issues ?: 'No program specified' }}</h4>

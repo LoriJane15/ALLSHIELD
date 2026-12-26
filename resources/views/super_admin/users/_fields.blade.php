@@ -82,7 +82,7 @@
                 <option value="{{ $m->id }}" @selected((string) old('municipality_id') === (string) $m->id)>{{ $m->name }}</option>
             @endforeach
         </select>
-        <p class="mt-1 text-muted small mb-0">A valid municipality is required for LGU accounts.</p>
+        <p class="mt-1 text-muted small mb-0">A valid municipality is required for Local Government Unit accounts.</p>
         @error('municipality_id') <p class="mt-1 text-danger small mb-0">{{ $message }}</p> @enderror
     </div>
 

@@ -27,7 +27,7 @@
     <div class="sa-page-header">
         <div>
             <h1 class="sa-hero-title">Good Day, {{ $userFullname }}</h1>
-            <p class="sa-hero-subtitle">Executive summary of RCSP implementation, document verifications, and reintegration coverage</p>
+            <p class="sa-hero-subtitle">Executive summary of Retooled Community Support Program implementation, document verifications, and reintegration coverage</p>
         </div>
         <div class="sa-header-chips">
             <a href="{{ route('super_admin.users.index') }}" class="sa-header-chip">
@@ -48,76 +48,65 @@
     </div>
 
     {{-- Top Executive Report KPIs (4 Core Pillars) --}}
-    <div class="sa-stat-grid">
+    <div class="sa-stat-grid" data-allshield-summary-grid>
         {{-- Report 1: RCSP Barangay Progress --}}
-        <div class="sa-stat-card sa-card-accent-primary">
-            <div>
-                <div class="sa-stat-header">
-                    <div class="sa-stat-icon-wrap sa-icon-primary">
-                        <i class="mdi mdi-home-map-marker"></i>
-                    </div>
-                    <span class="sa-stat-badge sa-badge-primary">{{ $completedPercent }}% completed</span>
+        <div class="sa-stat-card" data-allshield-summary="blue">
+            <div class="sa-stat-header" data-summary-header>
+                <div class="sa-stat-icon-wrap" data-summary-icon aria-hidden="true">
+                    <i class="mdi mdi-home-map-marker"></i>
                 </div>
-                <div class="sa-stat-title">RCSP Barangays</div>
-                <div class="sa-stat-number" style="color: var(--sa-primary);">{{ $totalRcsp }}</div>
-                <div class="sa-stat-hint">{{ $rcsp['ongoing'] }} ongoing &middot; {{ $rcsp['not_started'] }} pending</div>
+                <span class="sa-stat-badge" data-summary-badge="green">{{ $completedPercent }}% completed</span>
             </div>
+            <div class="sa-stat-title" data-summary-label>Retooled Community Support Program Barangays</div>
+            <div class="sa-stat-number" data-summary-value>{{ $totalRcsp }}</div>
+            <div class="sa-stat-hint" data-summary-note>{{ $rcsp['ongoing'] }} ongoing &middot; {{ $rcsp['not_started'] }} pending</div>
             <div class="sa-stat-progress-bar">
-                <div class="sa-stat-progress-fill sa-fill-primary" style="width: {{ $completedPercent }}%;"></div>
+                <div class="sa-stat-progress-fill" data-summary-progress="green" style="width: {{ $completedPercent }}%;"></div>
             </div>
         </div>
 
         {{-- Report 2: Document Verification Status --}}
-        <div class="sa-stat-card sa-card-accent-amber">
-            <div>
-                <div class="sa-stat-header">
-                    <div class="sa-stat-icon-wrap sa-icon-amber">
-                        <i class="mdi mdi-file-check-outline"></i>
-                    </div>
-                    <span class="sa-stat-badge sa-badge-amber">{{ $formPending }} pending</span>
+        <div class="sa-stat-card" data-allshield-summary="blue">
+            <div class="sa-stat-header" data-summary-header>
+                <div class="sa-stat-icon-wrap" data-summary-icon aria-hidden="true">
+                    <i class="mdi mdi-file-check-outline"></i>
                 </div>
-                <div class="sa-stat-title">RCSP Submissions</div>
-                <div class="sa-stat-number" style="color: var(--sa-amber);">{{ $formTotal }}</div>
-                <div class="sa-stat-hint">{{ $formApproved }} approved &middot; {{ $formDisapproved }} returned</div>
+                <span class="sa-stat-badge" data-summary-badge="amber">{{ $formPending }} pending</span>
             </div>
+            <div class="sa-stat-title" data-summary-label>Retooled Community Support Program Submissions</div>
+            <div class="sa-stat-number" data-summary-value>{{ $formTotal }}</div>
+            <div class="sa-stat-hint" data-summary-note>{{ $formApproved }} approved &middot; {{ $formDisapproved }} returned</div>
             <div class="sa-stat-progress-bar">
-                <div class="sa-stat-progress-fill sa-fill-amber" style="width: {{ $approvalRate }}%;"></div>
+                <div class="sa-stat-progress-fill" data-summary-progress="green" style="width: {{ $approvalRate }}%;"></div>
             </div>
         </div>
 
         {{-- Report 3: Former Rebels & IMPLAN Coverage --}}
-        <div class="sa-stat-card sa-card-accent-royal">
-            <div>
-                <div class="sa-stat-header">
-                    <div class="sa-stat-icon-wrap sa-icon-royal">
-                        <i class="mdi mdi-account-group-outline"></i>
-                    </div>
-                    <span class="sa-stat-badge sa-badge-royal">{{ $implanStats['plans'] ?? 0 }} IMPLANs</span>
+        <div class="sa-stat-card" data-allshield-summary="blue">
+            <div class="sa-stat-header" data-summary-header>
+                <div class="sa-stat-icon-wrap" data-summary-icon aria-hidden="true">
+                    <i class="mdi mdi-account-group-outline"></i>
                 </div>
-                <div class="sa-stat-title">Former Rebels Registry</div>
-                <div class="sa-stat-number" style="color: var(--sa-royal);">{{ $formerRebelsCount ?? 0 }}</div>
-                <div class="sa-stat-hint">{{ $surfacedFrsCount ?? 0 }} surfaced &middot; {{ $implanStats['for_verification'] ?? 0 }} IMPLANs pending</div>
+                <span class="sa-stat-badge" data-summary-badge="blue">{{ $implanStats['plans'] ?? 0 }} Implementation Plans</span>
             </div>
-            <div class="sa-stat-progress-bar">
-                <div class="sa-stat-progress-fill sa-fill-royal" style="width: {{ ($formerRebelsCount ?? 0) > 0 ? 100 : 0 }}%;"></div>
-            </div>
+            <div class="sa-stat-title" data-summary-label>Former Rebels Registry</div>
+            <div class="sa-stat-number" data-summary-value>{{ $formerRebelsCount ?? 0 }}</div>
+            <div class="sa-stat-hint" data-summary-note>{{ $surfacedFrsCount ?? 0 }} surfaced &middot; {{ $implanStats['for_verification'] ?? 0 }} Implementation Plans pending</div>
         </div>
 
         {{-- Report 4: System Governance & Coverage --}}
-        <div class="sa-stat-card sa-card-accent-sky">
-            <div>
-                <div class="sa-stat-header">
-                    <div class="sa-stat-icon-wrap sa-icon-sky">
-                        <i class="mdi mdi-shield-account-outline"></i>
-                    </div>
-                    <span class="sa-stat-badge sa-badge-sky">{{ $activeUsersPercent }}% active</span>
+        <div class="sa-stat-card" data-allshield-summary="blue">
+            <div class="sa-stat-header" data-summary-header>
+                <div class="sa-stat-icon-wrap" data-summary-icon aria-hidden="true">
+                    <i class="mdi mdi-shield-account-outline"></i>
                 </div>
-                <div class="sa-stat-title">System Accounts</div>
-                <div class="sa-stat-number" style="color: var(--sa-sky);">{{ $systemUsersCount ?? 0 }}</div>
-                <div class="sa-stat-hint">{{ $govAgenciesCount ?? 0 }} agencies &middot; {{ $totalMunicipalitiesCount ?? 0 }} LGUs</div>
+                <span class="sa-stat-badge" data-summary-badge="green">{{ $activeUsersPercent }}% active</span>
             </div>
+            <div class="sa-stat-title" data-summary-label>System Accounts</div>
+            <div class="sa-stat-number" data-summary-value>{{ $systemUsersCount ?? 0 }}</div>
+            <div class="sa-stat-hint" data-summary-note>{{ $govAgenciesCount ?? 0 }} agencies &middot; {{ $totalMunicipalitiesCount ?? 0 }} Local Government Units</div>
             <div class="sa-stat-progress-bar">
-                <div class="sa-stat-progress-fill sa-fill-sky" style="width: {{ $activeUsersPercent }}%;"></div>
+                <div class="sa-stat-progress-fill" data-summary-progress="green" style="width: {{ $activeUsersPercent }}%;"></div>
             </div>
         </div>
     </div>
@@ -132,7 +121,7 @@
                         <i class="mdi mdi-chart-bar"></i>
                     </div>
                     <div>
-                        <h3 class="sa-card-title">Municipal RCSP Progress Report</h3>
+                        <h3 class="sa-card-title">Municipal Retooled Community Support Program Progress Report</h3>
                         <p class="sa-card-subtitle">Completion status across {{ $totalMunicipalitiesCount ?? $rcspByMunicipality->count() }} covered municipalities</p>
                     </div>
                 </div>
@@ -152,7 +141,7 @@
                                 <i class="mdi mdi-chart-bar"></i>
                             </div>
                             <div class="sa-empty-title">No Municipal Data Yet</div>
-                            <p class="sa-empty-subtitle">Municipal progress will appear here once RCSP barangays are enrolled.</p>
+                            <p class="sa-empty-subtitle">Municipal progress will appear here once Retooled Community Support Program barangays are enrolled.</p>
                         </div>
                     @endif
                 </div>
@@ -251,14 +240,14 @@
                         @if (! $hasCoverageGaps)
                             <span class="sa-gap-chip is-ok">
                                 <i class="mdi mdi-check-circle-outline"></i>
-                                All Davao del Sur LGUs &amp; agencies have active accounts
+                                All Davao del Sur Local Government Units &amp; agencies have active accounts
                             </span>
                         @else
                             @foreach ($missingLguMunicipalities as $lguName)
-                                <span class="sa-gap-chip">No active LGU: {{ $lguName }}</span>
+                                <span class="sa-gap-chip">No active Local Government Unit: {{ $lguName }}</span>
                             @endforeach
                             @foreach ($agenciesWithoutActiveUsers->take(4) as $agency)
-                                <span class="sa-gap-chip">No active user: {{ $agency->acronym ?: $agency->name }}</span>
+                                <span class="sa-gap-chip">No active user: {{ $agency->name }}</span>
                             @endforeach
                             @if ($agenciesWithoutActiveUsers->count() > 4)
                                 <span class="sa-gap-chip">+{{ $agenciesWithoutActiveUsers->count() - 4 }} more agencies</span>
@@ -399,6 +388,7 @@
                 },
                 scales: {
                     x: {
+                        title: { display: true, text: 'Municipality', color: '#475569', font: { size: 11 } },
                         stacked: true,
                         grid: { display: false, drawBorder: false },
                         ticks: {
@@ -407,6 +397,7 @@
                         }
                     },
                     y: {
+                        title: { display: true, text: 'Number of Barangays', color: '#475569', font: { size: 11 } },
                         stacked: true,
                         beginAtZero: true,
                         border: { display: false, dash: [4, 4] },

@@ -1,7 +1,7 @@
 @extends('layouts.skydash-v')
 
-@section('title', 'FEA Draft')
-@section('heading', 'FEA Draft')
+@section('title', 'Firearms, Explosives, and Ammunition Draft')
+@section('heading', 'Firearms, Explosives, and Ammunition Draft')
 
 @push('styles')
 <style>
@@ -65,7 +65,7 @@
         </div>
         <div>
             <a class="btn btn-outline-secondary rounded-pill font-weight-bold px-3" href="{{ route('ib39.fea.show', $fea) }}">
-                <i class="mdi mdi-arrow-left mr-1"></i> Back to FEA Record
+                <i class="mdi mdi-arrow-left mr-1"></i> Back to Firearms, Explosives, and Ammunition Record
             </a>
         </div>
     </div>

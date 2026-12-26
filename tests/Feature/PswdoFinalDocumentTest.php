@@ -14,6 +14,7 @@ use App\Services\Ib39SurfacedFormerRebelService;
 use App\Services\OnlyOfficeDraftService;
 use App\Services\OnlyOfficeService;
 use App\Services\PswdoEnrollmentIntakeService;
+use App\Services\WorkflowNotificationWriter;
 use App\Support\OfficialDocumentPdf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -44,6 +45,42 @@ class PswdoFinalDocumentTest extends TestCase
         $this->enrollment = $this->eligibleEnrollment();
     }
 
+    public function test_firearms_readiness_notification_requires_the_last_committed_eligible_document(): void
+    {
+        $recipient = User::factory()->role('39th_ib')->create();
+        $inactive = User::factory()->role('39th_ib')->create(['is_active' => false]);
+        $record = $this->enrollment->surfacedFormerRebel;
+        $processing = $record->feaProcessing;
+        foreach (PswdoEnrollmentDocumentType::prerequisites() as $position => $type) {
+            $this->upload($type, 'readiness-'.$position)->assertSessionHasNoErrors();
+        }
+        $this->assertSame(0, $recipient->notifications()->count());
+
+        DB::beginTransaction();
+        try {
+            $this->upload(PswdoEnrollmentDocumentType::EndorsementLetter, 'readiness-rolled-back')->assertSessionHasNoErrors();
+            $this->assertSame(0, $recipient->notifications()->count());
+        } finally {
+            DB::rollBack();
+        }
+        $this->assertFalse($this->enrollment->fresh()->isCompleted());
+        $this->upload(PswdoEnrollmentDocumentType::EndorsementLetter, 'readiness-success')->assertSessionHasNoErrors();
+        $this->upload(PswdoEnrollmentDocumentType::EndorsementLetter, 'readiness-duplicate')->assertSessionHasErrors('document');
+        $item = $recipient->notifications()->sole();
+        $this->assertSame(WorkflowNotificationWriter::FIREARMS, $item->type);
+        $this->assertSame('action', $item->data['severity']);
+        $this->assertSame(0, $inactive->notifications()->count());
+        $this->actingAs($recipient)->get(route('notifications.index'))->assertOk()
+            ->assertSee('Firearms, Explosives, and Ammunition Processing Available')
+            ->assertSee('The required enrollment documents have been completed.');
+        $this->getJson(route('notifications.snapshot'))->assertJsonPath('unread', 1);
+        $this->post(route('notifications.open', $item))->assertRedirect(route('ib39.fea.show', $processing));
+
+        $record->delete();
+        $this->getJson(route('notifications.snapshot'))->assertOk()->assertDontSee($record->reference_number);
+        $this->post(route('notifications.open', $item))->assertRedirect(route('notifications.index'));
+    }
+
     public function test_endorsement_is_locked_and_four_distinct_finals_derive_completion(): void
     {
         $this->upload(PswdoEnrollmentDocumentType::EndorsementLetter, 'early')->assertSessionHasErrors('document');
@@ -68,7 +105,7 @@ class PswdoFinalDocumentTest extends TestCase
             ->assertSee('Final File Uploaded')
             ->assertSee('Endorsement Letter')
             ->assertSee($this->pswdo->name)
-            ->assertSee('PSWDO')
+            ->assertSee('Provincial Social Welfare and Development Office')
             ->assertSee('datetime=', false);
         $this->actingAs($this->pswdo)->get(route('pswdo.dashboard'))->assertOk()->assertSee('Completed');
         $this->actingAs($this->pswdo)->get(route('pswdo.enrollments.index'))->assertOk()->assertSee('4 / 4 completed');
@@ -137,7 +174,7 @@ class PswdoFinalDocumentTest extends TestCase
             ->assertOk()
             ->assertSee($document->original_filename)
             ->assertSee('is not stored on this local server')
-            ->assertSee('Showing the saved ECLIP Enrollment Form instead');
+            ->assertSee('Showing the saved Enhanced Comprehensive Local Integration Program Enrollment Form instead');
 
         $this->enrollment->documentDrafts()->delete();
 
@@ -160,7 +197,7 @@ class PswdoFinalDocumentTest extends TestCase
 
         $this->actingAs($this->pswdo)->get(route('pswdo.enrollments.workspace', [$this->enrollment, $document]))
             ->assertOk()
-            ->assertSee('Uploaded Final ECLIP Enrollment Form')
+            ->assertSee('Uploaded Final Enhanced Comprehensive Local Integration Program Enrollment Form')
             ->assertSee('View Uploaded File')
             ->assertSee('Completed / Read-only')
             ->assertSee('Preview Draft')
@@ -173,7 +210,7 @@ class PswdoFinalDocumentTest extends TestCase
             ->assertSee('Enrollment Created')
             ->assertSee('Final File Uploaded')
             ->assertSee($this->pswdo->name)
-            ->assertSee('PSWDO')
+            ->assertSee('Provincial Social Welfare and Development Office')
             ->assertSee('datetime=', false)
             ->assertDontSee('<iframe title="ECLIP Enrollment Form"', false);
         $this->actingAs($this->pswdo)->putJson(route('pswdo.enrollments.eclip-draft.update', $this->enrollment), [
@@ -189,7 +226,7 @@ class PswdoFinalDocumentTest extends TestCase
             'document_type' => PswdoEnrollmentDocumentType::EclipEnrollmentForm->value,
         ]);
         $blankWorkspace = $this->actingAs($this->pswdo)->get($workspaceUrl)->assertOk()
-            ->assertSee('Upload Final ECLIP Enrollment Form')
+            ->assertSee('Upload Final Enhanced Comprehensive Local Integration Program Enrollment Form')
             ->assertDontSee('E-CLIP')
             ->assertSee('All changes saved')
             ->assertSee('Preview Draft')
@@ -281,7 +318,7 @@ class PswdoFinalDocumentTest extends TestCase
         ]);
         $this->actingAs($this->pswdo)->get($otherTypeUrl)->assertOk()
             ->assertSee('Upload Final Initial Interview Form')
-            ->assertSee('ECLIP Enrollment Form')
+            ->assertSee('Enhanced Comprehensive Local Integration Program Enrollment Form')
             ->assertSee('Initial Interview Form drafting area', false)
             ->assertSee('id="pswdoIifDraftForm"', false)
             ->assertDontSee('id="pswdoEclipDraftForm"', false);
@@ -454,7 +491,7 @@ class PswdoFinalDocumentTest extends TestCase
         $this->assertSame('Updated reasons after interview', PswdoEnrollmentDocumentDraft::query()
             ->where('document_type', PswdoEnrollmentDocumentType::InitialInterviewForm)->sole()->payload['reasons_leaving']);
         $this->get($workspaceUrl)->assertOk()->assertSee('Latest Version')->assertDontSee('Saved Interviewer')
-            ->assertSee('Draft updated through PSWDO Workspace')->assertSee('Updated: Interview information, History in the Armed Movement');
+            ->assertSee('Draft updated through Provincial Social Welfare and Development Office Workspace')->assertSee('Updated: Interview information, History in the Armed Movement');
 
         $this->upload(PswdoEnrollmentDocumentType::InitialInterviewForm, 'initial-interview-final')->assertSessionHasNoErrors();
         $this->actingAs($this->pswdo)->get($workspaceUrl)->assertOk()

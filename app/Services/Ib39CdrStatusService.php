@@ -49,7 +49,7 @@ class Ib39CdrStatusService
                 }
 
                 throw ValidationException::withMessages([
-                    'cdr' => 'A completed CDR cannot be started or changed through draft processing.',
+                    'cdr' => 'A completed Custodial Debriefing Report cannot be started or changed through draft processing.',
                 ]);
             }
 

@@ -37,7 +37,7 @@ class Ib39FeaTemporaryLockTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const MESSAGE = 'FEA processing is unavailable until the required PSWDO enrollment forms are completed.';
+    private const MESSAGE = 'Firearms, Explosives, and Ammunition processing is unavailable until the required Provincial Social Welfare and Development Office enrollment forms are completed.';
 
     private User $actor;
 
@@ -83,7 +83,7 @@ class Ib39FeaTemporaryLockTest extends TestCase
         $document = $processing->documents()->where('document_type', Ib39FeaDocumentType::Tir)->firstOrFail();
         $this->actingAs($this->actor)->get(route('ib39.fea.show', $processing))
             ->assertOk()
-            ->assertSee('Final FEA documents and photos can be uploaded after PSWDO enrollment is completed.')
+            ->assertSee('Final Firearms, Explosives, and Ammunition documents and photos can be uploaded after Provincial Social Welfare and Development Office enrollment is completed.')
             ->assertDontSee('type="file"', false);
         $this->actingAs($this->actor)->post(route('ib39.fea.documents.final-versions.store', [$processing, $document]), [
             'file' => $this->pdf(),
@@ -152,7 +152,7 @@ class Ib39FeaTemporaryLockTest extends TestCase
             ->assertRedirect(route('ib39.fea.documents.draft.edit', [$processing, $tir]));
         $this->actingAs($this->actor)->get(route('ib39.fea.show', $processing))
             ->assertOk()->assertSee('Draft Created')->assertSee('Draft Updated')->assertSee('Revision 2')
-            ->assertSee($this->actor->name)->assertSee('39th IB')->assertSee('datetime=', false);
+            ->assertSee($this->actor->name)->assertSee('39th Infantry Battalion')->assertSee('datetime=', false);
     }
 
     public function test_final_uploads_complete_the_six_required_documents_after_pswdo_completion(): void

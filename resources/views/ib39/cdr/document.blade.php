@@ -30,7 +30,7 @@
 </head>
 <body>
     <nav class="uploaded-toolbar" aria-label="Uploaded final CDR actions">
-        <a href="{{ $backUrl }}">&larr; Back to CDR Workspace</a>
+        <a href="{{ $backUrl }}">&larr; Back to Custodial Debriefing Report Workspace</a>
         <strong>Actual Uploaded Final CDR</strong>
         <div class="uploaded-toolbar-actions">
             @if($canPrintUploaded)
@@ -546,7 +546,7 @@ table.cdr-table td.cell-end {
 
 @unless(($embedded ?? false) || ($pdfMode ?? false))
 <nav class="toolbar">
-    <div><a href="{{ $backUrl ?? route('ib39.cdr.show', $cdr) }}">&larr; Back to CDR Workspace</a></div>
+    <div><a href="{{ $backUrl ?? route('ib39.cdr.show', $cdr) }}">&larr; Back to Custodial Debriefing Report Workspace</a></div>
     <div style="font-size: 13px; font-weight: bold; color: #cbd5e1;">
         Official Custodial Debriefing Report
     </div>

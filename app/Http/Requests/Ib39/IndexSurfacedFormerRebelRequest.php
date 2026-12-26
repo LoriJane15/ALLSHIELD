@@ -17,6 +17,7 @@ class IndexSurfacedFormerRebelRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'year' => ['nullable', 'integer', 'between:1000,9998'],
             'search' => ['nullable', 'string', 'max:100'],
             'category' => ['nullable', Rule::enum(Ib39FrCategory::class)],
             'municipality_id' => ['nullable', 'integer', 'exists:municipalities,id'],
@@ -44,7 +45,9 @@ class IndexSurfacedFormerRebelRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $year = $this->query('year');
         $this->merge([
+            'year' => is_string($year) && preg_match('/^[1-9][0-9]{3}$/D', $year) && $year !== '9999' ? (int) $year : null,
             'search' => $this->trimmed('search'),
             'category' => $this->trimmed('category'),
             'municipality_id' => $this->trimmed('municipality_id'),

@@ -25,6 +25,6 @@ class SurfacedFormerRebelCancellationController extends Controller
 
         return redirect()
             ->route('ib39.fr-profiles.show', $ib39SurfacedFormerRebel)
-            ->with('success', "Surfaced FR {$ib39SurfacedFormerRebel->reference_number} was cancelled.");
+            ->with('success', "Surfaced Former Rebel {$ib39SurfacedFormerRebel->reference_number} was cancelled.");
     }
 }

@@ -23,7 +23,7 @@ class Ib39FeaDraftUploadTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const MESSAGE = 'FEA processing is unavailable until the required PSWDO enrollment forms are completed.';
+    private const MESSAGE = 'Firearms, Explosives, and Ammunition processing is unavailable until the required Provincial Social Welfare and Development Office enrollment forms are completed.';
 
     private User $actor;
 

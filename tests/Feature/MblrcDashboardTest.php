@@ -6,6 +6,8 @@ use App\Models\FormerRebel;
 use App\Models\FrProgramStatus;
 use App\Models\Municipality;
 use App\Models\User;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -31,12 +33,16 @@ class MblrcDashboardTest extends TestCase
 
         $page = $this->get(route('mblrc.dashboard'))->assertOk()
             ->assertViewHas('stats', ['registered' => 5, 'ongoing' => 1, 'completed' => 1, 'not_completed' => 1])
-            ->assertSeeInOrder(['Registered FRs', 'Ongoing Reintegration', 'Completed 3 Months', 'Not Completed',
-                'Program Status Analytics', 'Cases Requiring Attention', 'Former Rebels Location Map'])
-            ->assertSee('Current statuses grouped by recorded program month')
+            ->assertViewHas('reportingYears', [2027])
+            ->assertSeeInOrder(['Former Rebels', 'Reporting Year', 'Registered Former Rebels', 'Ongoing Reintegration',
+                'Completed 3 Months', 'Not Completed', 'Program Status Analytics', 'Former Rebels Location Map', 'Cases Requiring Attention'])
+            ->assertSee('MBRLC — Mindanao Baptist Rural Learning Center Dashboard')
+            ->assertDontSee('Municipal Balik-Loob Reintegration Center')
+            ->assertSee('Latest recorded program statuses by month.')
+            ->assertSee('Latest recorded outcomes')
             ->assertSee('id="programChart"', false)
-            ->assertSee('id="mblrcData" data-analytics=', false)
-            ->assertSee('id="frMap" data-locations=', false)
+            ->assertSee('id="mblrcData" data-analytics="'.route('mblrc.analytics', ['chart_year' => 2027]).'"', false)
+            ->assertSee('id="frMap" data-locations="'.route('mblrc.fr.locations').'"', false)
             ->assertSee('id="mapSearch"', false)
             ->assertSeeInOrder(['All Statuses', 'Not-Started', 'On-going', 'Completed'])
             ->assertDontSee('overallChart')
@@ -45,39 +51,91 @@ class MblrcDashboardTest extends TestCase
 
         $this->assertSame(4, substr_count($page->getContent(), 'data-summary='));
         $this->assertSame(1, substr_count($page->getContent(), 'id="programChart"'));
+        $this->assertSame(5, substr_count($page->getContent(), '>As of 2027</p>'));
+
+        $document = new DOMDocument;
+        $document->loadHTML($page->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($document);
+        $this->assertSame(1, $xpath->query('//form[@method="get"]/label[@for="mblrc-reporting-year"]')->length);
+        $this->assertSame(1, $xpath->query('//select[@id="mblrc-reporting-year" and @name="chart_year"]')->length);
+        $this->assertSame(1, $xpath->query('//a[normalize-space(.)="See More"]')->length);
+        $links = $xpath->query('//header[div/h2[@id="program-analytics-heading"]]/a[normalize-space(.)="See More"]');
+        $this->assertSame(1, $links->length);
+        $this->assertSame(route('mblrc.fr.index'), $links->item(0)->getAttribute('href'));
+        $this->assertFalse($links->item(0)->hasAttribute('target'));
+        $this->assertSame(1, $xpath->query('//section[@aria-labelledby="former-rebels-map-heading"]/following-sibling::*[1][self::section[@aria-labelledby="program-attention-heading"]]')->length);
+        $this->get(route('mblrc.fr.index'))->assertOk();
     }
 
     public function test_current_statuses_are_counted_once_in_their_recorded_month(): void
     {
-        $this->program('FR-OLD', 'Completed', '2026-07-31');
-        $this->program('FR-START', 'Not-Started', '2026-08-01');
-        $this->program('FR-ONGOING', 'On-going', '2026-12-31', 'Retained past reason');
-        $this->program('FR-COMPLETED', 'Completed', '2027-01-01');
-        $updated = $this->program('FR-RECLASSIFIED', 'Completed', '2026-10-01', 'Changed circumstances');
+        $this->program('FR-OLD', 'Completed', '2026-07-31', registeredAt: '2025-12-31');
+        $this->program('FR-START', 'Not-Started', '2026-08-01', registeredAt: '2026-08-01');
+        $this->program('FR-ONGOING', 'On-going', '2026-12-31', 'Retained past reason', '2026-11-12');
+        $this->program('FR-COMPLETED', 'Completed', '2027-01-01', registeredAt: '2026-12-31');
+        $updated = $this->program('FR-RECLASSIFIED', 'Completed', '2026-10-01', 'Changed circumstances', '2026-06-01');
         $updated->update(['reintegration_status' => FrProgramStatus::NOT_COMPLETED, 'reintegration_date' => '2027-02-01']);
-        $this->program('FR-DATE-MISSING', FrProgramStatus::NOT_COMPLETED, null, 'Undated reason');
-        $this->program('FR-FUTURE', 'On-going', '2027-03-01');
+        $this->program('FR-DATE-MISSING', FrProgramStatus::NOT_COMPLETED, null, 'Undated reason', registeredAt: null);
+        $this->program('FR-FUTURE', 'On-going', '2027-03-01', registeredAt: '2027-02-12');
+        $this->program('FR-TOMORROW', 'Completed', '2027-02-13', registeredAt: '2027-02-13');
+        $this->program('FR-PROGRAM-DATE-ONLY', 'Not-Started', '2024-03-31', registeredAt: null);
 
+        $future = array_fill(0, 10, null);
         $this->getJson(route('mblrc.analytics'))->assertOk()->assertExactJson([
-            'labels' => ['Aug 2026', 'Sep 2026', 'Oct 2026', 'Nov 2026', 'Dec 2026', 'Jan 2027', 'Feb 2027'],
-            'month_names' => ['August 2026', 'September 2026', 'October 2026', 'November 2026', 'December 2026', 'January 2027', 'February 2027'],
+            'labels' => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+            'month_names' => ['January 2027', 'February 2027', 'March 2027', 'April 2027', 'May 2027', 'June 2027',
+                'July 2027', 'August 2027', 'September 2027', 'October 2027', 'November 2027', 'December 2027'],
             'program' => [
-                'not_started' => [1, 0, 0, 0, 0, 0, 0],
-                'ongoing' => [0, 0, 0, 0, 1, 0, 0],
-                'completed' => [0, 0, 0, 0, 0, 1, 0],
-                'not_completed' => [0, 0, 0, 0, 0, 0, 1],
+                'not_started' => [0, 0, ...$future],
+                'ongoing' => [0, 0, ...$future],
+                'completed' => [1, 0, ...$future],
+                'not_completed' => [0, 1, ...$future],
             ],
             'status_labels' => ['not_started' => 'Not-Started', 'ongoing' => 'On-going', 'completed' => 'Completed', 'not_completed' => 'Not Completed'],
-            'reasons' => [[], [], [], [], [], [], [['label' => 'Changed circumstances', 'count' => 1]]],
+            'reasons' => [[], [['label' => 'Changed circumstances', 'count' => 1]], ...array_fill(0, 10, [])],
             'empty_message' => null,
         ]);
 
         $this->get(route('mblrc.dashboard'))->assertViewHas('stats', [
-            'registered' => 7, 'ongoing' => 2, 'completed' => 2, 'not_completed' => 2,
-        ]);
+            'registered' => 1, 'ongoing' => 2, 'completed' => 1, 'not_completed' => 1,
+        ])->assertViewHas('reportingYears', [2027, 2026, 2025, 2024]);
 
-        $this->travelTo(now()->addMonth());
-        $this->getJson(route('mblrc.analytics'))->assertJsonPath('labels.0', 'Sep 2026')->assertJsonPath('labels.6', 'Mar 2027');
+        $query = ['chart_year' => 2026];
+        $past = $this->get(route('mblrc.dashboard', $query))->assertOk()
+            ->assertViewHas('stats', ['registered' => 4, 'ongoing' => null, 'completed' => 1, 'not_completed' => 0])
+            ->assertSee('value="2026" selected', false)
+            ->assertSee('Unavailable')
+            ->assertSee('Historical statuses were not retained.')
+            ->assertSee(route('mblrc.analytics', $query), false);
+        $this->assertSame(5, substr_count($past->getContent(), '>As of 2026</p>'));
+        $this->getJson(route('mblrc.analytics', $query))->assertOk()
+            ->assertJsonPath('program.not_started', [...array_fill(0, 7, 0), 1, 0, 0, 0, 0])
+            ->assertJsonPath('program.ongoing', [...array_fill(0, 11, 0), 1])
+            ->assertJsonPath('program.completed', [...array_fill(0, 6, 0), 1, 0, 0, 0, 0, 0])
+            ->assertJsonPath('program.not_completed', array_fill(0, 12, 0));
+
+        foreach (['wrong', '2023', '2028', ['2026']] as $invalid) {
+            $this->get(route('mblrc.dashboard', ['chart_year' => $invalid]))->assertOk()->assertViewHas('reportingYear', 2027);
+            $this->getJson(route('mblrc.analytics', ['chart_year' => $invalid]))->assertOk()
+                ->assertJsonPath('month_names.0', 'January 2027');
+        }
+    }
+
+    public function test_shared_account_displays_use_the_official_institution_name(): void
+    {
+        $label = 'MBRLC — Mindanao Baptist Rural Learning Center';
+        $this->get(route('profile.edit'))->assertOk()
+            ->assertSee($label)
+            ->assertSee('href="'.route('mblrc.dashboard').'"', false)
+            ->assertDontSee('Municipal Balik-Loob Reintegration Center');
+
+        $administrator = User::factory()->role('super_admin')->create();
+        $this->actingAs($administrator)->get(route('super_admin.users.index', ['role' => 'mblrc']))->assertOk()
+            ->assertSee($label)
+            ->assertDontSee('Municipal Balik-Loob Reintegration Center');
+        $this->get(route('chat.index'))->assertOk()
+            ->assertSee('Mindanao Baptist Rural Learning Center')
+            ->assertDontSee('Municipal Balik-Loob Reintegration Center');
     }
 
     public function test_tooltip_payload_groups_saved_reasons_and_limits_detail(): void
@@ -91,9 +149,9 @@ class MblrcDashboardTest extends TestCase
         $this->program('FR-ONGOING', 'On-going', '2027-02-01', 'Retained reason');
 
         $response = $this->getJson(route('mblrc.analytics'))->assertOk()
-            ->assertJsonPath('program.not_completed.6', 11)
-            ->assertJsonPath('program.ongoing.6', 1)
-            ->assertJsonPath('reasons.6', [
+            ->assertJsonPath('program.not_completed.1', 11)
+            ->assertJsonPath('program.ongoing.1', 1)
+            ->assertJsonPath('reasons.1', [
                 ['label' => 'Withdrew', 'count' => 3],
                 ['label' => '<b>Moved</b>', 'count' => 2],
                 ['label' => 'Family responsibilities', 'count' => 2],
@@ -108,21 +166,21 @@ class MblrcDashboardTest extends TestCase
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
     }
 
-    public function test_empty_and_undated_programs_keep_seven_zero_months(): void
+    public function test_empty_and_undated_programs_keep_elapsed_months_at_zero(): void
     {
         $this->formerRebel('FR-REGISTERED');
         $this->getJson(route('mblrc.analytics'))
             ->assertJsonPath('empty_message', 'No reintegration records available for this period.')
-            ->assertJsonCount(7, 'labels')
-            ->assertJsonPath('program.not_completed', array_fill(0, 7, 0));
+            ->assertJsonCount(12, 'labels')
+            ->assertJsonPath('program.not_completed', [0, 0, ...array_fill(0, 10, null)]);
 
         $this->program('FR-UNDATED', 'Not-Started', null);
         $response = $this->getJson(route('mblrc.analytics'))->assertOk()
-            ->assertJsonPath('empty_message', 'No program statuses have a recorded date in these months.')
-            ->assertJsonPath('reasons', array_fill(0, 7, []));
+            ->assertJsonPath('empty_message', 'No program statuses have a recorded date in this reporting period.')
+            ->assertJsonPath('reasons', array_fill(0, 12, []));
 
         foreach ($response->json('program') as $series) {
-            $this->assertSame(array_fill(0, 7, 0), $series);
+            $this->assertSame([0, 0, ...array_fill(0, 10, null)], $series);
         }
     }
 
@@ -137,7 +195,8 @@ class MblrcDashboardTest extends TestCase
         $this->program('FR-TOO-EARLY', 'On-going', '2026-11-27');
         $this->program('FR-HAS-REASON', FrProgramStatus::NOT_COMPLETED, '2027-02-10', 'Confidential reason');
 
-        $page = $this->get(route('mblrc.dashboard'))->assertOk()
+        $page = $this->get(route('mblrc.dashboard', ['chart_year' => 2026]))->assertOk()
+            ->assertViewHas('reportingYear', 2026)
             ->assertSeeInOrder(['FR-EARLIEST-OVERDUE', 'FR-LATEST-OVERDUE', 'FR-DUE-TODAY', 'FR-NEAR', 'FR-MISSING-REASON'])
             ->assertSee('Estimated due Jan 31, 2027')
             ->assertSee('Nearing estimated completion')
@@ -163,7 +222,7 @@ class MblrcDashboardTest extends TestCase
         $marker->programStatus()->create(['reintegration_status' => FrProgramStatus::NOT_COMPLETED, 'non_completion_reason' => 'Private']);
         $this->formerRebel('FR-UNMAPPED', ['latitude' => 6.8]);
 
-        $this->getJson(route('mblrc.fr.locations'))->assertOk()->assertExactJson([[
+        $this->getJson(route('mblrc.fr.locations', ['chart_year' => 2024]))->assertOk()->assertExactJson([[
             'id' => $marker->id, 'name' => 'Map Fixture', 'address' => 'Example Street',
             'lat' => 6.6, 'lng' => 125.3, 'status' => 'Active', 'batch' => '2026', 'occupation' => 'Farmer',
             'url' => route('mblrc.fr.show', $marker),
@@ -186,9 +245,9 @@ class MblrcDashboardTest extends TestCase
         }
     }
 
-    private function program(string $reference, string $status, ?string $date, ?string $reason = null): FrProgramStatus
+    private function program(string $reference, string $status, ?string $date, ?string $reason = null, ?string $registeredAt = '2027-02-12'): FrProgramStatus
     {
-        return $this->formerRebel($reference)->programStatus()->create([
+        return $this->formerRebel($reference, ['registered_at' => $registeredAt])->programStatus()->create([
             'reintegration_status' => $status, 'reintegration_date' => $date, 'non_completion_reason' => $reason,
         ]);
     }
@@ -197,6 +256,7 @@ class MblrcDashboardTest extends TestCase
     {
         return FormerRebel::query()->create($attributes + [
             'classified_id' => $reference, 'firstname' => 'FR', 'lastname' => 'Fixture', 'status' => 'Active',
+            'registered_at' => now()->toDateString(),
         ]);
     }
 }

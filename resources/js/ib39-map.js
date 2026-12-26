@@ -233,7 +233,7 @@ function renderHistory(items) {
                 <div class="history-dot" style="background-color: ${escapeAttr(item.color)};"></div>
                 <div class="history-content">
                     <div class="history-status">${escapeHtml(item.status)}</div>
-                    <div class="history-fr">FR's: ${escapeHtml(item.frs ?? '0')}</div>
+                    <div class="history-fr">Former Rebels: ${escapeHtml(item.frs ?? '0')}</div>
                     <div class="history-timestamp">Effective ${escapeHtml(item.effective_date ?? '')}</div>
                 </div>
             </div>`,
@@ -297,7 +297,7 @@ function popupHtml(p, data = null) {
         cell('Barangay', p.barangay) +
         cell('Municipality', p.municipality) +
         cell('Province', data?.province ?? 'Davao del Sur') +
-        cell("FR's", data ? data.frs : '…') +
+        cell("Former Rebels", data ? data.frs : '…') +
         cell('Status', data ? (data.status ?? 'Not yet assessed') : '…') +
         '</table>'
     );

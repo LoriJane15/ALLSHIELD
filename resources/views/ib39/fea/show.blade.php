@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'FEA Record')
-@section('heading', 'FEA Record')
+@section('title', 'Firearms, Explosives, and Ammunition Record')
+@section('heading', 'Firearms, Explosives, and Ammunition Record')
 
 @push('styles')
 <style>
@@ -485,14 +485,14 @@
     <div class="module-nav-top">
         <div class="d-flex align-items-center gap-2 flex-wrap">
             <span class="badge" style="background:#eef4fc; color:#002858; border: 1px solid rgba(11, 77, 162, 0.2); font-weight:750; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.04em;">
-                <i class="mdi mdi-file-document-box"></i> FEA Workspace
+                <i class="mdi mdi-file-document-box"></i> Firearms, Explosives, and Ammunition Workspace
             </span>
             @unless($readOnlyViewer ?? false)
             <nav aria-label="Breadcrumb">
                 <ol class="module-breadcrumb">
                     <li><a href="{{ route('ib39.dashboard') }}"><i class="mdi mdi-view-dashboard-outline me-1"></i>Dashboard</a></li>
                     <li class="separator"><i class="mdi mdi-chevron-right"></i></li>
-                    <li><a href="{{ route('ib39.fea.index') }}">FEA Processing</a></li>
+                    <li><a href="{{ route('ib39.fea.index') }}">Firearms, Explosives, and Ammunition Processing</a></li>
                     <li class="separator"><i class="mdi mdi-chevron-right"></i></li>
                     <li class="active" aria-current="page">{{ $record->reference_number }}</li>
                 </ol>
@@ -501,7 +501,7 @@
         </div>
         <a href="{{ $backUrl ?? route('ib39.fea.index') }}" class="module-back-link">
             <i class="mdi mdi-arrow-left"></i>
-            <span>{{ $backLabel ?? 'Back to FEA Processing' }}</span>
+            <span>{{ $backLabel ?? 'Back to Firearms, Explosives, and Ammunition Processing' }}</span>
         </a>
     </div>
 
@@ -512,8 +512,8 @@
                 <i class="mdi mdi-shield-account-outline" aria-hidden="true"></i>
             </div>
             <div>
-                <h2>FEA Processing</h2>
-                <p>FR {{ $record->reference_number }} · Preliminary document workspace</p>
+                <h2>Firearms, Explosives, and Ammunition Processing</h2>
+                <p>Former Rebel {{ $record->reference_number }} · Preliminary document workspace</p>
             </div>
         </div>
         <div>
@@ -527,7 +527,7 @@
             <div>
                 <strong>Action Required:</strong>
                 <div>{{ $readiness->denialMessage() }}</div>
-                <div>Final FEA documents and photos can be uploaded after PSWDO enrollment is completed.</div>
+                <div>Final Firearms, Explosives, and Ammunition documents and photos can be uploaded after Provincial Social Welfare and Development Office enrollment is completed.</div>
             </div>
         </div>
     @endif
@@ -555,7 +555,7 @@
                     </span>
                 </div>
                 <div class="card-body">
-                    <div class="doc-nav-list" role="tablist" aria-label="FEA documents">
+                    <div class="doc-nav-list" role="tablist" aria-label="Firearms, Explosives, and Ammunition documents">
                         @foreach($fea->documents as $index => $document)
                             <button type="button"
                                     class="doc-nav-btn {{ $index === 0 ? 'active' : '' }}"
@@ -583,7 +583,7 @@
 
     <div class="process-workspace-grid">
     <main class="process-workspace-main">
-            <section class="card fea-panel" aria-label="Selected FEA document">
+            <section class="card fea-panel" aria-label="Selected Firearms, Explosives, and Ammunition document">
                 <div class="card-body">
                     @foreach($fea->documents as $index => $document)
                         <div class="fea-doc-pane {{ $index === 0 ? '' : 'd-none' }}" id="document-pane-{{ $document->id }}" role="tabpanel" aria-labelledby="document-tab-{{ $document->id }}">

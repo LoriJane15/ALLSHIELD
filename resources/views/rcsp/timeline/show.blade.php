@@ -525,7 +525,7 @@
             </div>
         </div>
         <div class="sa-header-chips">
-            <a href="{{ $backRoute }}" class="sa-btn-clear"><i class="mdi mdi-arrow-left"></i> Back to RCSP Activities</a>
+            <a href="{{ $backRoute }}" class="sa-btn-clear"><i class="mdi mdi-arrow-left"></i> Back to Retooled Community Support Program Activities</a>
         </div>
     </div>
 
@@ -548,7 +548,7 @@
             <div class="gantt-board {{ $timelineData['chart'] ? '' : 'gantt-board-unscheduled' }}" style="--week-count:{{ max(1, $timelineData['chart']['weekCount'] ?? 1) }}" data-week-gantt>
                 @if ($timelineData['chart'])
                     <div class="gantt-axis">
-                        <div class="phase-axis-heading">RCSP phase</div>
+                        <div class="phase-axis-heading">Retooled Community Support Program phase</div>
                         <div class="week-grid" aria-label="Timeline weeks">
                             @foreach ($timelineData['chart']['weeks'] as $week)
                                 <div class="week-heading" data-week-number="{{ $week['number'] }}">
@@ -732,7 +732,7 @@
                 <div class="modal-content">
                     <div class="modal-header timeline-phase-modal-header">
                         <div class="timeline-phase-modal-title">
-                            <h4 class="modal-title mb-0" id="timelinePhaseEditorTitle">{{ $editPhase ? 'Edit Phase '.$editPhase['number'].' – '.$editPhase['name'] : 'Edit RCSP Phase' }}</h4>
+                            <h4 class="modal-title mb-0" id="timelinePhaseEditorTitle">{{ $editPhase ? 'Edit Phase '.$editPhase['number'].' – '.$editPhase['name'] : 'Edit Retooled Community Support Program Phase' }}</h4>
                             <small class="text-white-50" id="timelinePhaseEditorGuidance">@if ($editPhase) Official suggested timeline: {{ $editPhase['suggested_timeline'] }} @endif</small>
                         </div>
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close timeline phase editor"></button>

@@ -30,7 +30,7 @@ class KatuparanExecutiveDashboardTest extends TestCase
             ->assertSee('sa-dashboard-clean sa-dashboard-shield', false)
             ->assertSee('superadmin-dashboard.css', false)
             ->assertSee('katuparan-dashboard.css', false)
-            ->assertSee('RCSP Implementation Progress')
+            ->assertSee('Retooled Community Support Program Implementation Progress')
             ->assertSee('Regional Coverage Map')
             ->assertSee('Municipality Overview')
             ->assertSee('rcspProgressChart', false)

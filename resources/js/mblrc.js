@@ -166,7 +166,7 @@ function drawProgramChart(data) {
                         label(item) {
                             const count = item.parsed.y;
                             const prefix = item.chart.tooltip.dataPoints.length > 1 ? `${item.dataset.label} — ` : '';
-                            const people = `${prefix}${count} ${count === 1 ? 'FR' : 'FRs'}`;
+                            const people = `${prefix}${count} ${count === 1 ? 'Former Rebel' : 'Former Rebels'}`;
                             if (item.dataset.status !== 'not_completed' || count === 0) return people;
 
                             const total = datasets.reduce((sum, series) => sum + series.data[item.dataIndex], 0);
@@ -183,8 +183,15 @@ function drawProgramChart(data) {
                 },
             },
             scales: {
-                x: { ticks: { maxRotation: 0, autoSkip: true } },
-                y: { beginAtZero: true, ticks: { precision: 0 } },
+                x: {
+                    title: { display: true, text: 'Month' },
+                    ticks: { maxRotation: 0, autoSkip: true },
+                },
+                y: {
+                    title: { display: true, text: 'Number of Former Rebels' },
+                    beginAtZero: true,
+                    ticks: { precision: 0 },
+                },
             },
         },
     });

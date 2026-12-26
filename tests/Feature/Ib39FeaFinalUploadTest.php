@@ -102,7 +102,7 @@ class Ib39FeaFinalUploadTest extends TestCase
         }
 
         $this->get($assistanceUrl)->assertOk()
-            ->assertSee('FEA Processing Completed')
+            ->assertSee('Firearms, Explosives, and Ammunition Processing Completed')
             ->assertSee(now()->format('F d, Y'))
             ->assertSee(route('ib39.fr-profiles.records.fea', $this->record), false);
         $this->assertSame(1, $this->record->feaProcessing->histories()->where('to_status', 'Completed')->count());
@@ -190,7 +190,7 @@ class Ib39FeaFinalUploadTest extends TestCase
             ->assertSee('Completed document content is shown read-only.')
             ->assertSee('fieldset disabled aria-label="Completed Technical Inspection Report content"', false)
             ->assertSee('Uploaded Final File')->assertSee('View Uploaded File')
-            ->assertSee($this->actor->name)->assertSee('39th IB')->assertSee('datetime=', false);
+            ->assertSee($this->actor->name)->assertSee('39th Infantry Battalion')->assertSee('datetime=', false);
 
         $this->upload($document, $this->pdf())->assertForbidden();
         $this->actingAs($this->actor)->put(route('ib39.fea.documents.draft.update', [$document->processing, $document]), [

@@ -1,72 +1,198 @@
-/* ==========================================================================
-   SHIELD Executive DILG — LGU Dashboard (ALLSHIELD Crest Palette)
-   ========================================================================== */
-
-.lgu-chart-box {
-    height: 280px;
-    min-height: 260px;
-    position: relative;
-    width: 100%;
+.lgu-reporting-dashboard :is(.sa-page-header > div, .sa-header-chip, .sa-card, .sa-hero-title, .sa-card-title) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
 
-.lgu-activity-list {
+.lgu-reporting-dashboard .lgu-year-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .75rem;
+    margin-bottom: 1.25rem;
+    color: #334155;
+    font-size: .8125rem;
+    font-weight: 700;
+}
+
+.lgu-reporting-dashboard .lgu-year-filter label {
+    margin: 0;
+}
+
+.lgu-reporting-dashboard .lgu-year-filter .form-select {
+    width: auto;
+    min-width: 6rem;
+    border-color: #cbd5e1;
+    border-radius: .5rem;
+}
+
+.lgu-reporting-dashboard .lgu-year-filter .sa-header-btn-primary {
+    padding: .375rem .8rem;
+}
+
+.lgu-reporting-dashboard .lgu-summary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+body.sa-shield-shell .lgu-reporting-dashboard .lgu-summary-grid > [data-allshield-summary] {
+    gap: .3rem;
+    padding: .75rem clamp(.75rem, 1.5vw, 1rem);
+}
+
+body.sa-shield-shell .lgu-reporting-dashboard .lgu-summary-grid .lgu-summary-description[data-summary-note] {
+    grid-row: 5;
+}
+
+.lgu-reporting-dashboard .lgu-unavailable {
+    color: #475569;
+    font-size: .9375rem;
+    font-weight: 600;
+    letter-spacing: normal;
+}
+
+@supports not (grid-template-rows: subgrid) {
+    body.sa-shield-shell .lgu-reporting-dashboard .lgu-summary-grid > [data-allshield-summary] {
+        grid-template-rows: auto minmax(2.5rem, auto) auto auto auto;
+    }
+}
+
+.lgu-reporting-dashboard .lgu-reporting-charts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
+.lgu-reporting-dashboard [data-chart-card="phases"] {
+    grid-column: 1 / -1;
+}
+
+.lgu-reporting-dashboard .lgu-chart-card {
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
+    overflow: visible;
 }
 
-.lgu-activity-row {
+.lgu-reporting-dashboard .lgu-chart-card .sa-card-body {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.72rem 0.9rem;
-    border-radius: 12px;
-    background: #ffffff;
-    border: 1px solid #eef2f6;
-    transition: background-color 0.16s ease, border-color 0.16s ease;
+    flex: 1;
+    flex-direction: column;
 }
 
-.lgu-activity-row:hover {
-    background: var(--sa-slate-50);
-    border-color: #cbd5e1;
-}
-
-.lgu-activity-left {
+.lgu-reporting-dashboard .lgu-chart-header {
     display: flex;
-    align-items: center;
-    gap: 0.72rem;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: .5rem .75rem;
+    border-radius: 15px 15px 0 0;
+}
+
+.lgu-reporting-dashboard .lgu-chart-header > div {
+    flex: 1 1 12rem;
     min-width: 0;
 }
 
-.lgu-activity-icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
-    background: var(--sa-primary-light);
-    color: var(--sa-primary);
-    border: 1px solid rgba(0, 40, 88, 0.14);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+.lgu-reporting-dashboard .lgu-chart-note {
+    margin: .15rem 0 0;
+    color: #475569;
+    font-size: .75rem;
+    line-height: 1.4;
+}
+
+.lgu-reporting-dashboard .lgu-plan-totals {
+    margin: 0 0 .5rem;
+    font-size: .8125rem;
+    overflow-wrap: anywhere;
+}
+
+.lgu-reporting-dashboard .lgu-plan-totals dd {
+    margin: 0;
+}
+
+.lgu-reporting-dashboard .lgu-created-total {
+    color: #1d4ed8;
     font-size: 1rem;
-    flex-shrink: 0;
-}
-
-.lgu-activity-title {
-    font-size: 0.84rem;
     font-weight: 700;
-    color: var(--sa-slate-900);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
 }
 
-.lgu-activity-meta {
-    font-size: 0.72rem;
-    color: var(--sa-slate-500);
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    flex-wrap: wrap;
+.lgu-reporting-dashboard .lgu-chart-action,
+.lgu-reporting-dashboard .lgu-chart-action:hover {
+    margin-inline-start: auto;
+    padding: .3rem .65rem;
+    border: 1px solid #0b4da2;
+    border-radius: .5rem;
+    background: #fff;
+    color: #0b4da2;
+    font-size: .8125rem;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.lgu-reporting-dashboard :is(a, button, select, .table-responsive):focus-visible {
+    outline: 2px solid #0b4da2;
+    outline-offset: 2px;
+}
+
+.lgu-reporting-dashboard .lgu-chart-box {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    height: clamp(18rem, 25vw, 21rem);
+    margin-top: auto;
+}
+
+.lgu-reporting-dashboard .lgu-attention .sa-table {
+    min-width: 42rem;
+}
+
+.lgu-reporting-dashboard .lgu-attention :is(th, td) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.lgu-reporting-dashboard .lgu-attention tbody th {
+    padding: .78rem 1rem;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: .85rem;
+}
+
+.lgu-reporting-dashboard .lgu-attention-status {
+    display: inline-block;
+    padding: .22rem .5rem;
+    border-radius: .5rem;
+    background: #fffbeb;
+    color: #92400e;
+    font-size: .75rem;
+    font-weight: 700;
+}
+
+.lgu-reporting-dashboard .lgu-attention-returned {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+@media (max-width: 1199.98px) {
+    .lgu-reporting-dashboard .lgu-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .lgu-reporting-dashboard .lgu-summary-grid > [data-allshield-summary]:last-child {
+        grid-column: 1 / -1;
+    }
+
+    .lgu-reporting-dashboard .lgu-reporting-charts {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 575.98px) {
+    .lgu-reporting-dashboard .lgu-summary-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lgu-reporting-dashboard :is(.sa-page-header, .sa-card-header, .sa-card-body) {
+        padding-inline: .85rem;
+    }
 }

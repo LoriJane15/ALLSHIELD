@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'Agencies - Bulk IMPLAN Submissions')
-@section('heading', 'Agencies & IMPLAN Submissions')
+@section('title', 'Agencies - Bulk Implementation Plan Submissions')
+@section('heading', 'Agencies & Implementation Plan Submissions')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/superadmin-dashboard.css') }}">
@@ -69,7 +69,7 @@
             </span>
             <a href="{{ route('admin.implan.index') }}" class="sa-header-chip">
                 <i class="mdi mdi-monitor-dashboard"></i>
-                <span>IMPLAN Monitoring</span>
+                <span>Implementation Plan Monitoring</span>
             </a>
             <span class="sa-header-chip">
                 <span class="sa-pulse-dot"></span>
@@ -90,7 +90,7 @@
                 </div>
                 <div class="sa-stat-title">Total Submissions</div>
                 <div class="sa-stat-number" style="color: var(--sa-primary);">{{ number_format($totalCount) }}</div>
-                <div class="sa-stat-hint">Inter-agency IMPLAN entries</div>
+                <div class="sa-stat-hint">Inter-agency Implementation Plan entries</div>
             </div>
             <div class="sa-stat-progress-bar">
                 <div class="sa-stat-progress-fill sa-fill-primary" style="width: {{ $totalCount > 0 ? 100 : 0 }}%;"></div>
@@ -157,7 +157,7 @@
                     <i class="mdi mdi-bank"></i>
                 </div>
                 <div>
-                    <h3 class="sa-card-title">IMPLAN Submissions Registry</h3>
+                    <h3 class="sa-card-title">Implementation Plan Submissions Registry</h3>
                     <p class="sa-card-subtitle">Filter by execution status, target community area, or submission date</p>
                 </div>
             </div>

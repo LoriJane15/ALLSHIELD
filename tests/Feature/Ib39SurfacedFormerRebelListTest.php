@@ -251,12 +251,14 @@ class Ib39SurfacedFormerRebelListTest extends TestCase
             $this->record([
                 'reference_number' => 'FR-PERSIST-'.str_pad((string) $index, 2, '0', STR_PAD_LEFT),
                 'first_name' => 'Persisted',
+                'created_at' => '2026-01-01 00:00:00',
             ]);
         }
 
         $this->actingAs($this->creator)
             ->get(route('ib39.fr-profiles.index', [
                 'search' => 'Persisted',
+                'year' => 2026,
                 'category' => Ib39FrCategory::MilisyaNgBayan->value,
                 'municipality_id' => $this->municipality->id,
                 'possessed_firearms' => '0',
@@ -266,6 +268,7 @@ class Ib39SurfacedFormerRebelListTest extends TestCase
             ]))
             ->assertOk()
             ->assertSee('search=Persisted', false)
+            ->assertSee('year=2026', false)
             ->assertSee('category=Milisya%20ng%20Bayan', false)
             ->assertSee('municipality_id='.$this->municipality->id, false)
             ->assertSee('possessed_firearms=0', false)
@@ -277,19 +280,43 @@ class Ib39SurfacedFormerRebelListTest extends TestCase
             ->assertSee('href="'.route('ib39.fr-profiles.index').'"', false);
     }
 
+    public function test_listing_year_uses_recorded_registration_and_authorized_years(): void
+    {
+        $older = $this->record(['created_at' => '2025-12-31 23:59:59']);
+        $match = $this->record(['created_at' => '2026-01-01 00:00:00', 'surfaced_at' => '2024-06-01', 'first_name' => 'Year match']);
+        $this->record(['created_at' => '2026-01-01 00:00:00', 'first_name' => 'Other name']);
+        $undated = $this->record();
+        DB::table('ib39_surfaced_former_rebels')->where('id', $undated->id)->update(['created_at' => null]);
+        $deleted = $this->record(['created_at' => '2024-01-01 00:00:00']);
+        $deleted->delete();
+        $match->forceFill(['updated_at' => '2027-01-01 00:00:00'])->save();
+
+        $this->actingAs($this->creator)->get(route('ib39.fr-profiles.index', [
+            'year' => 2026, 'search' => 'Year match', 'municipality_id' => $this->municipality->id, 'possessed_firearms' => '0',
+        ]))->assertOk()->assertViewHas('years', [2026, 2025])->assertViewHas('year', 2026)
+            ->assertViewHas('records', fn ($page) => $page->getCollection()->modelKeys() === [$match->id]);
+
+        foreach ([[], ['year' => 'invalid'], ['year' => [2025]], ['year' => 99999]] as $query) {
+            $this->get(route('ib39.fr-profiles.index', $query))->assertOk()->assertViewHas('year', null)
+                ->assertSee($older->reference_number)->assertSee($undated->reference_number)->assertDontSee($deleted->reference_number);
+        }
+        $this->get(route('ib39.fr-profiles.index', ['year' => 2025]))->assertOk()
+            ->assertViewHas('records', fn ($page) => $page->getCollection()->modelKeys() === [$older->id]);
+    }
+
     public function test_empty_database_and_empty_filtered_results_have_distinct_states(): void
     {
         $this->actingAs($this->creator)
             ->get(route('ib39.fr-profiles.index'))
             ->assertOk()
-            ->assertSee('No surfaced FR profiles recorded');
+            ->assertSee('No surfaced Former Rebel profiles recorded');
 
         $this->record();
 
         $this->actingAs($this->creator)
             ->get(route('ib39.fr-profiles.index', ['search' => 'NoMatchExpected']))
             ->assertOk()
-            ->assertSee('No matching FR profiles found');
+            ->assertSee('No matching Former Rebel profiles found');
     }
 
     public function test_viewing_list_does_not_create_records_workflows_statuses_or_audits(): void
@@ -316,8 +343,8 @@ class Ib39SurfacedFormerRebelListTest extends TestCase
         $this->actingAs($this->creator)
             ->get(route('ib39.fr-profiles.index'))
             ->assertOk()
-            ->assertSee('FR Profiles')
-            ->assertSee('Record Surfaced FR')
+            ->assertSee('Former Rebel Profiles')
+            ->assertSee('Record Surfaced Former Rebel')
             ->assertDontSee('Forwarded')
             ->assertDontSee('Forwarding organization');
 

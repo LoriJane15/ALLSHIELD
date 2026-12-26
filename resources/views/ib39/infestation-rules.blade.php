@@ -127,7 +127,7 @@
                 </span>
                 <div>
                     <div class="font-weight-bold text-dark" style="font-size: 0.95rem;">Classification Thresholds</div>
-                    <div class="text-muted" style="font-size: 0.78rem;">Order rules from highest FR threshold down to cleared recovery areas.</div>
+                    <div class="text-muted" style="font-size: 0.78rem;">Order rules from highest Former Rebel threshold down to cleared recovery areas.</div>
                 </div>
             </div>
         </div>
@@ -145,7 +145,7 @@
                     <table class="table table-hover align-middle ib39-rules-table" id="rulesTable">
                         <thead>
                             <tr>
-                                <th style="width:9rem">FRs &ge;</th>
+                                <th style="width:9rem">Former Rebels &ge;</th>
                                 <th>Status</th>
                                 <th style="width:14rem">Colour</th>
                                 <th>Legend label</th>

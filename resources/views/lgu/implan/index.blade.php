@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'IMPLAN')
-@section('heading', 'DILG — LGU')
+@section('title', 'Implementation Plan')
+@section('heading', 'Department of the Interior and Local Government — Local Government Unit')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/superadmin-dashboard.css') }}">
@@ -45,7 +45,7 @@
             </span>
             <a href="{{ route('lgu.implan.official') }}" class="lgu-impl-btn-official">
                 <i class="mdi mdi-table-large"></i>
-                <span>Official Municipality IMPLAN</span>
+                <span>Official Municipality Implementation Plan</span>
             </a>
             <button type="button"
                     class="sa-header-btn-primary"
@@ -173,7 +173,7 @@
                                     </span>
                                     <span class="lgu-impl-meta-tag">
                                         <i class="mdi mdi-file-check"></i>
-                                        <span>{{ (int) ($im->documentation_submitted_count ?? 0) }} of {{ (int) ($im->responsible_agency_count ?? count($im->agencies ?? [])) }} responsible agencies submitted MOV</span>
+                                        <span>{{ (int) ($im->documentation_submitted_count ?? 0) }} of {{ (int) ($im->responsible_agency_count ?? count($im->agencies ?? [])) }} responsible agencies submitted Mode of Verification</span>
                                     </span>
                                     <span class="lgu-impl-meta-tag">
                                         <i class="mdi mdi-map-marker-radius"></i>
@@ -281,7 +281,7 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <div class="lgu-impl-field-head">
-                                <span class="lgu-impl-field-label">Target Area (RCSP Barangays)</span>
+                                <span class="lgu-impl-field-label">Target Area (Retooled Community Support Program Barangays)</span>
                                 <span class="lgu-impl-field-count">{{ count($targetAreas) }} Enrolled</span>
                             </div>
                             <div class="lgu-impl-selector-box">
@@ -291,7 +291,7 @@
                                         <span>{{ $area['name'] }}</span>
                                     </label>
                                 @empty
-                                    <p class="text-muted small mb-0 p-2">No enrolled RCSP barangays found.</p>
+                                    <p class="text-muted small mb-0 p-2">No enrolled Retooled Community Support Program barangays found.</p>
                                 @endforelse
                             </div>
                         </div>

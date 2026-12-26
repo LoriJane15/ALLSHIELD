@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'Municipality IMPLAN Monitoring')
-@section('heading', 'Municipality IMPLAN Monitoring')
+@section('title', 'Municipality Implementation Plan Monitoring')
+@section('heading', 'Municipality Implementation Plan Monitoring')
 
 @push('styles')
     <style>
@@ -46,9 +46,9 @@
          style="background: linear-gradient(135deg, #ffffff 0%, #f8fafc 55%, #fff8eb 100%); border: 1.5px solid #cbd5e1; border-left: 4px solid #002858; border-radius: 16px; padding: 1.25rem 1.5rem; box-shadow: 0 2px 10px rgba(0, 40, 88, 0.05);">
         <div>
             <div style="font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #d98200;">Read-Only Municipality Monitoring</div>
-            <h3 class="font-weight-bold mb-1" style="color: #002858; font-size: 1.3rem;">{{ $municipality->name }} Official IMPLAN</h3>
+            <h3 class="font-weight-bold mb-1" style="color: #002858; font-size: 1.3rem;">{{ $municipality->name }} Official Implementation Plan</h3>
             <p class="text-muted mb-0 small" data-monitoring-total="{{ $implans->count() }}">
-                Total IMPLANs: {{ $implans->count() }} &middot; Read-only municipality monitoring
+                Total Implementation Plans: {{ $implans->count() }} &middot; Read-only municipality monitoring
             </p>
         </div>
         <div class="d-flex gap-2 flex-wrap">

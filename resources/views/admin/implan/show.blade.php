@@ -1,5 +1,5 @@
 @extends('layouts.skydash-v')
-@section('title', 'IMPLAN')
+@section('title', 'Implementation Plan')
 @section('heading', 'Implementation Plan')
 
 @php
@@ -16,7 +16,7 @@
         <div class="col-8 col-xl-8 mb-3 mb-xl-0">
             <h3 class="font-weight-bold">Implementation Plan</h3>
             <h6 class="mb-0" style="color: rgba(156, 156, 156, 1); font-weight: 300;">
-                <span style="color: #280274; font-weight: bold;">RCSP implementation details</span> — information and mode of verification.
+                <span style="color: #280274; font-weight: bold;">Retooled Community Support Program implementation details</span> — information and mode of verification.
             </h6>
         </div>
         <div class="col-4 col-xl-4">
@@ -24,7 +24,7 @@
                 <span class="{{ $statusBadge }}">{{ $implan->status }}</span>
                 @if ($implan->status === 'for verification')
                     <form method="POST" action="{{ route('admin.implan.verify', $implan) }}"
-                          data-confirm="Mark this plan as verified?" data-confirm-title="Verify IMPLAN" data-confirm-action="Verify" data-confirm-danger="false">
+                          data-confirm="Mark this plan as verified?" data-confirm-title="Verify Implementation Plan" data-confirm-action="Verify" data-confirm-danger="false">
                         @csrf
                         <button class="btn btn-sm btn-success"><i class="mdi mdi-check-decagram"></i> Verify</button>
                     </form>
@@ -45,7 +45,7 @@
             <div class="card">
                 <div class="card-body p-3">
                     <div class="mb-3">
-                        <p class="text-muted mb-0" style="font-size: 0.85rem;">IMPLAN #{{ $implan->id }}</p>
+                        <p class="text-muted mb-0" style="font-size: 0.85rem;">Implementation Plan #{{ $implan->id }}</p>
                     </div>
 
                     <div class="card mb-3" style="background-color: #ffebe6; border: none; border-radius: 12px;">
@@ -79,14 +79,14 @@
                             @php $tag = $tagByAgency[$agency->id] ?? null; @endphp
                             <div class="d-inline-flex flex-column align-items-center me-3 mb-2 text-center">
                                 @if ($agency->profile)
-                                    <img src="{{ asset('assets/logoAgency/'.$agency->profile) }}" alt="{{ $agency->acronym }}"
+                                    <img src="{{ asset('assets/logoAgency/'.$agency->profile) }}" alt="{{ $agency->name }}"
                                          style="width: 50px; height: 50px; border-radius: 50%; object-fit: contain; background:#f4f5f7;">
                                 @else
                                     <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-light" style="width:50px;height:50px;">
                                         <i class="mdi mdi-office-building text-muted"></i>
                                     </span>
                                 @endif
-                                <small class="fw-medium mt-1">{{ $agency->acronym }}</small>
+                                <small class="fw-medium mt-1">{{ $agency->name }}</small>
                                 @if ($tag)
                                     <span class="badge {{ $tag->status === 'Accepted' ? 'badge-success' : ($tag->status === 'Rejected' ? 'badge-danger' : 'badge-secondary') }}">{{ $tag->status }}</span>
                                 @endif

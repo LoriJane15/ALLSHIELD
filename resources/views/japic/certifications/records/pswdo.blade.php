@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'PSWDO Enrollment Documents')
-@section('heading', $heading ?? 'JAPIC Certification')
+@section('title', 'Provincial Social Welfare and Development Office Enrollment Documents')
+@section('heading', $heading ?? 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/mblrc-dashboard.css') }}">
@@ -55,7 +55,7 @@
     <div class="module-nav-top mb-3">
         <a href="{{ $backUrl }}" class="module-back-link">
             <i class="mdi mdi-arrow-left"></i>
-            <span>Back to surfaced FR profile</span>
+            <span>Back to surfaced Former Rebel profile</span>
         </a>
     </div>
 
@@ -68,9 +68,9 @@
                 </div>
                 <div>
                     <div class="mblrc-hero-eyebrow">
-                        PSWDO Program &middot; Social Welfare Intake Records
+                        Provincial Social Welfare and Development Office Program &middot; Social Welfare Intake Records
                     </div>
-                    <h1 class="mblrc-hero-title">PSWDO Enrollment Documents</h1>
+                    <h1 class="mblrc-hero-title">Provincial Social Welfare and Development Office Enrollment Documents</h1>
                     <p class="mblrc-hero-sub">Authoritative enrollment dossiers, social case studies, and municipal endorsements.</p>
                 </div>
             </div>
@@ -127,7 +127,7 @@
                         <i class="mdi mdi-file-outline" style="font-size: 2rem; color: #94a3b8;"></i>
                     </div>
                     <span class="font-weight-bold d-block mb-1" style="font-size: 1rem; color: #002858;">No documents available</span>
-                    <small class="text-muted">No official PSWDO enrollment files have been uploaded for this case profile.</small>
+                    <small class="text-muted">No official Provincial Social Welfare and Development Office enrollment files have been uploaded for this case profile.</small>
                 </div>
             @endforelse
         </div>

@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'Record Surfaced FR')
-@section('heading', 'Record Surfaced FR')
+@section('title', 'Record Surfaced Former Rebel')
+@section('heading', 'Record Surfaced Former Rebel')
 
 @push('styles')
 <style>
@@ -394,10 +394,10 @@
                 <h1>Record Surfaced Former Rebel</h1>
             </div>
         </div>
-        <div class="hero-ref-badge" aria-label="FR reference number">
+        <div class="hero-ref-badge" aria-label="Former Rebel reference number">
             <i class="mdi mdi-shield-check" aria-hidden="true"></i>
             <div>
-                <span class="d-block" style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #475569;">FR Reference Number</span>
+                <span class="d-block" style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #475569;">Former Rebel Reference Number</span>
                 <strong class="d-block font-monospace" style="font-size: 1.05rem; color: #002858;">{{ $nextReferenceNumber }}</strong>
             </div>
         </div>
@@ -409,7 +409,7 @@
         <div class="surfaced-card-body">
             @if ($errors->any())
                 <div class="alert alert-danger" role="alert">
-                    <strong>Review the highlighted fields.</strong> The surfaced FR record was not saved.
+                    <strong>Review the highlighted fields.</strong> The surfaced Former Rebel record was not saved.
                 </div>
             @endif
 
@@ -441,7 +441,7 @@
                 </div>
                 <div class="row">
                     <div class="col-md-6 form-group">
-                        <label for="category">FR category <span class="required-mark">*</span></label>
+                        <label for="category">Former Rebel category <span class="required-mark">*</span></label>
                         <select id="category" name="category" class="form-control @error('category') is-invalid @enderror" required data-category>
                             <option value="">Select a category</option>
                             @foreach ($categories as $category)
@@ -538,7 +538,7 @@
                 <a href="{{ route('ib39.fr-profiles.index') }}" class="btn-cancel-custom">Cancel</a>
                 <button type="submit" class="btn-submit-custom" data-submit-button>
                     <i class="mdi mdi-content-save-outline"></i>
-                    <span>Record Surfaced FR</span>
+                    <span>Record Surfaced Former Rebel</span>
                 </button>
             </div>
         </div>

@@ -72,6 +72,8 @@
                 font-size: 0.875rem;
                 font-weight: 800;
                 line-height: 1.3;
+                overflow-wrap: anywhere;
+                text-wrap: balance;
             }
             .surfaced-fr-progress-status {
                 margin-top: 0.25rem;
@@ -177,7 +179,7 @@
     <div class="profile-card-header">
         <h2 id="surfaced-fr-progress-heading">
             <i class="mdi mdi-checkbox-marked-circle-outline" style="color: #002858;" aria-hidden="true"></i>
-            <span>Surfaced FR Progress</span>
+            <span>Surfaced Former Rebel Progress</span>
         </h2>
     </div>
     <div class="profile-card-body">

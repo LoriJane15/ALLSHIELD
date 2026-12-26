@@ -38,7 +38,7 @@
                         @endphp
                         @if ($assignedAgency)
                             <div class="mb-2" data-responsible-agency="{{ $agencyId }}">
-                                <strong>{{ $assignedAgency->acronym }}</strong>
+                                <strong>{{ $assignedAgency->name }}</strong>
                                 @if ($assignedResponse)
                                     <span class="badge {{ $assignedResponse->response_status === 'accepted' ? 'badge-success' : ($assignedResponse->response_status === 'rejected' ? 'badge-danger' : 'badge-secondary') }}">
                                         {{ ucfirst($assignedResponse->response_status) }}

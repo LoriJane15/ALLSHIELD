@@ -62,7 +62,7 @@ class StoreSurfacedFormerRebelRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'other_category_specification.required_if' => 'Specify the FR category when Other is selected.',
+            'other_category_specification.required_if' => 'Specify the Former Rebel category when Other is selected.',
             'province.in' => 'The province must be Davao del Sur.',
             'barangay_id.exists' => 'The selected barangay does not belong to the selected municipality or city.',
             'surfaced_at.before_or_equal' => 'The date of surfacing cannot be in the future.',

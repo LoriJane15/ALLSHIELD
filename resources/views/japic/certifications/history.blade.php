@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
 @section('title', 'Certification Draft History')
-@section('heading', 'JAPIC Certification')
+@section('heading', 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/mblrc-dashboard.css') }}">

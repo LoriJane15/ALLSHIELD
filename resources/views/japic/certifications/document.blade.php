@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<title>{{ isset($uploadedVersion) ? 'Uploaded JAPIC Certification' : 'JAPIC Certification Draft' }}</title>
+<title>{{ isset($uploadedVersion) ? 'Uploaded Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification' : 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification Draft' }}</title>
 <style>
     @page{size:A4 portrait;margin:0}
     * { box-sizing: border-box; }
@@ -249,7 +249,7 @@
 <body>
 @if(isset($uploadedVersion))
 <div class="toolbar"><a href="{{ $backUrl }}">Back</a><button type="button" onclick="document.querySelector('.uploaded-document').contentWindow.print()">Print</button><a href="{{ $downloadUrl }}">Download</a></div>
-<iframe class="uploaded-document" src="{{ $previewFileUrl }}#toolbar=0&amp;navpanes=0" title="Actual uploaded JAPIC certification"></iframe>
+<iframe class="uploaded-document" src="{{ $previewFileUrl }}#toolbar=0&amp;navpanes=0" title="Actual uploaded Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification"></iframe>
 @else
 @php
     $certificate = $payload['certificate'];
@@ -259,7 +259,7 @@
     $surrenderedOn = filled($narrative['surrendered_on'] ?? null) ? \Carbon\Carbon::parse($narrative['surrendered_on'])->format('d F Y') : '________________';
 @endphp
 @unless($printMode || ($embedded ?? false))
-<div class="toolbar"><a href="{{ route('japic.certifications.workspace', $processing) }}">Back to JAPIC Certification</a><button type="button" onclick="window.print()">Print</button><a href="{{ route('japic.certifications.preview', ['japicCertificationProcessing' => $processing, 'download' => 1]) }}">Download</a></div>
+<div class="toolbar"><a href="{{ route('japic.certifications.workspace', $processing) }}">Back to Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification</a><button type="button" onclick="window.print()">Print</button><a href="{{ route('japic.certifications.preview', ['japicCertificationProcessing' => $processing, 'download' => 1]) }}">Download</a></div>
 @endunless
 <main class="sheet">
     <header>

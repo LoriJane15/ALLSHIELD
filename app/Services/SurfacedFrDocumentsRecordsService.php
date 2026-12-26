@@ -23,25 +23,25 @@ class SurfacedFrDocumentsRecordsService
 
         return [
             'cdr' => [
-                'label' => 'CDR',
+                'label' => 'Custodial Debriefing Report',
                 'status' => $record->cdr_status,
             ],
             'japic' => [
-                'label' => 'JAPIC Certification',
+                'label' => 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification',
                 'status' => $certification?->status->value ?? 'Not Available',
             ],
             'pswdo' => [
-                'label' => 'PSWDO Enrollment Documents',
+                'label' => 'Provincial Social Welfare and Development Office Enrollment Documents',
                 'status' => $enrollment?->isCompleted() ? 'Completed' : ($enrollment ? 'Pending' : 'Not Available'),
             ],
             'fea' => [
-                'label' => 'FEA Processing Documents',
+                'label' => 'Firearms, Explosives, and Ammunition Processing Documents',
                 'status' => $feaStatus?->value ?? ($record->possessed_firearms ? 'Not Available' : 'Not Applicable'),
             ],
             'assistance' => [
                 'label' => 'Assistance Records',
                 'status' => $feaStatus === Ib39FeaOverallStatus::Completed || $fea?->latestCompletion()->exists()
-                    ? 'FEA Completion Recorded'
+                    ? 'Firearms, Explosives, and Ammunition Completion Recorded'
                     : 'Not Available',
             ],
         ];

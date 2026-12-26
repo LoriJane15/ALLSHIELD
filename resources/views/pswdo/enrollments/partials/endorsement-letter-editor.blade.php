@@ -9,8 +9,8 @@
     $beneficiaryFields = [
         'name' => ['Name of FR/s and/or FVE/s', 255],
         'address' => ['Address', 500],
-        'fr_group_type' => ['Group type — FR', 100],
-        'fve_group_type' => ['Group type — FVE', 100],
+        'fr_group_type' => ['Group type — Former Rebel', 100],
+        'fve_group_type' => ['Group type — Former Violent Extremist', 100],
         'assistance_type' => ['Type of Assistance', 255],
         'amount' => ['Amount', 100],
         'pending_cases' => ['With Pending Cases (If yes, please specify the venue, docket no., case title)', 1000],
@@ -20,8 +20,8 @@
         'livelihood_assistance' => 'Livelihood Assistance',
         'firearms_remuneration' => 'Firearms Remuneration',
         'reintegration_assistance' => 'Reintegration Assistance',
-        'fr' => 'FR',
-        'fve' => 'FVE',
+        'fr' => 'Former Rebel',
+        'fve' => 'Former Violent Extremist',
     ];
 @endphp
 
@@ -76,8 +76,8 @@
                         <th>No.</th>
                         <th>Name of FR/s and/or FVE/s</th>
                         <th>Address</th>
-                        <th>Group type — FR</th>
-                        <th>Group type — FVE</th>
+                        <th>Group type — Former Rebel</th>
+                        <th>Group type — Former Violent Extremist</th>
                         <th>Type of Assistance</th>
                         <th>Amount</th>
                         <th>With Pending Cases <em>(If yes, please specify the venue, docket no., case title)</em></th>

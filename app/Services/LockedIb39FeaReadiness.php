@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
 
 class LockedIb39FeaReadiness implements Ib39FeaReadiness
 {
-    private const DENIAL_MESSAGE = 'FEA processing is unavailable until the required PSWDO enrollment forms are completed.';
+    private const DENIAL_MESSAGE = 'Firearms, Explosives, and Ammunition processing is unavailable until the required Provincial Social Welfare and Development Office enrollment forms are completed.';
 
     private const WORKSPACE_READINESS_CACHE = 'fea_workspace_readiness';
 

@@ -1,5 +1,5 @@
 @extends('layouts.skydash-v')
-@section('title', 'Register FR')
+@section('title', 'Register Former Rebel')
 @section('heading', 'Register Former Rebel')
 
 @push('styles')

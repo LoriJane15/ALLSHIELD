@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'RCSP Forms - Bulk Submission & Review')
-@section('heading', 'RCSP Forms & Review')
+@section('title', 'Retooled Community Support Program Forms - Bulk Submission & Review')
+@section('heading', 'Retooled Community Support Program Forms & Review')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/superadmin-dashboard.css') }}">
@@ -63,8 +63,8 @@
     {{-- Executive Page Header --}}
     <div class="sa-page-header">
         <div>
-            <h1 class="sa-hero-title">RCSP Bulk Submission &amp; Review</h1>
-            <p class="sa-hero-subtitle">Review RCSP evaluation data, supporting evidence, and monitoring progress for barangays across Davao del Sur</p>
+            <h1 class="sa-hero-title">Retooled Community Support Program Bulk Submission &amp; Review</h1>
+            <p class="sa-hero-subtitle">Review Retooled Community Support Program evaluation data, supporting evidence, and monitoring progress for barangays across Davao del Sur</p>
         </div>
         <div class="sa-header-chips">
             <span class="sa-header-chip">
@@ -91,7 +91,7 @@
                 </div>
                 <div class="sa-stat-title">Total Submissions</div>
                 <div class="sa-stat-number" style="color: var(--sa-primary);">{{ number_format($totalCount) }}</div>
-                <div class="sa-stat-hint">RCSP barangay evaluation files</div>
+                <div class="sa-stat-hint">Retooled Community Support Program barangay evaluation files</div>
             </div>
             <div class="sa-stat-progress-bar">
                 <div class="sa-stat-progress-fill sa-fill-primary" style="width: {{ $totalCount > 0 ? 100 : 0 }}%;"></div>
@@ -125,7 +125,7 @@
                 </div>
                 <div class="sa-stat-title">Returned Forms</div>
                 <div class="sa-stat-number" style="color: var(--sa-sky);">{{ number_format($returnedCount) }}</div>
-                <div class="sa-stat-hint">Flagged for LGU compliance</div>
+                <div class="sa-stat-hint">Flagged for Local Government Unit compliance</div>
             </div>
             <div class="sa-stat-progress-bar">
                 <div class="sa-stat-progress-fill sa-fill-sky" style="width: {{ $returnedPct }}%;"></div>
@@ -158,7 +158,7 @@
                     <i class="mdi mdi-clipboard-text-outline"></i>
                 </div>
                 <div>
-                    <h3 class="sa-card-title">RCSP Evaluation Registry</h3>
+                    <h3 class="sa-card-title">Retooled Community Support Program Evaluation Registry</h3>
                     <p class="sa-card-subtitle">Filter by review stage, city/municipality, or submission date</p>
                 </div>
             </div>
@@ -259,7 +259,7 @@
                                                         <i class="mdi mdi-file-document-outline"></i>
                                                     </div>
                                                     <div>
-                                                        <div class="rcsp-form-title">RCSP Evaluation Form</div>
+                                                        <div class="rcsp-form-title">Retooled Community Support Program Evaluation Form</div>
                                                         <div class="rcsp-form-meta">
                                                             <i class="mdi mdi-calendar-outline"></i>
                                                             <span>{{ $generatedDate }}</span>

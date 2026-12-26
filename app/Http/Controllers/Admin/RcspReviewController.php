@@ -62,7 +62,7 @@ class RcspReviewController extends Controller
 
         $phaseNumber = $request->integer('phase', $rcspBarangay->current_phase);
         $currentPhase = $phases->firstWhere('number', $phaseNumber) ?? $phases->first();
-        abort_unless($currentPhase, 422, 'No phase catalog is available for this RCSP barangay.');
+        abort_unless($currentPhase, 422, 'No phase catalog is available for this Retooled Community Support Program barangay.');
 
         $activities = RcspActivity::forBarangayPhase($rcspBarangay, $currentPhase)
             ->orderBy('catalog_order')->orderBy('id')->get();

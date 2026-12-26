@@ -121,65 +121,6 @@
         margin-bottom: 1.25rem;
     }
 
-    .afp-kpi-card {
-        background: #ffffff;
-        border: 1.5px solid #cbd5e1;
-        border-radius: 14px;
-        padding: 1.1rem 1.3rem;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        position: relative;
-        overflow: hidden;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-    }
-
-    .afp-kpi-card::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 3.5px;
-    }
-
-    .afp-kpi-card.accent-emerald::before { background: linear-gradient(90deg, #059669, #10b981); }
-    .afp-kpi-card.accent-navy::before { background: linear-gradient(90deg, #002858, #0b4da2); }
-    .afp-kpi-card.accent-gold::before { background: linear-gradient(90deg, #d98200, #f59e0b); }
-
-    .afp-kpi-label {
-        font-size: 0.72rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: #64748b;
-        margin-bottom: 0.25rem;
-    }
-
-    .afp-kpi-value {
-        font-size: 1.85rem;
-        font-weight: 800;
-        line-height: 1.1;
-        color: #002858;
-    }
-
-    .afp-kpi-sub {
-        font-size: 0.76rem;
-        color: #64748b;
-        margin-top: 0.2rem;
-    }
-
-    .afp-kpi-icon {
-        width: 44px;
-        height: 44px;
-        border-radius: 11px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.3rem;
-        flex-shrink: 0;
-    }
-
     .afp-panel {
         background: #ffffff;
         border: 1.5px solid #cbd5e1;
@@ -353,8 +294,8 @@
             </div>
             <div>
                 <div class="afp-eyebrow">Armed Forces of the Philippines</div>
-                <h1 class="afp-hero-title">AFP Operational Dashboard</h1>
-                <p class="afp-hero-sub">Provincial RCSP barangay recognition overview and former rebel reintegration mapping.</p>
+                <h1 class="afp-hero-title">Armed Forces of the Philippines Operational Dashboard</h1>
+                <p class="afp-hero-sub">Provincial Retooled Community Support Program barangay recognition overview and former rebel reintegration mapping.</p>
             </div>
         </div>
         <div class="afp-hero-actions">
@@ -364,44 +305,44 @@
             </span>
             <a href="{{ route('afp.rcsp.index') }}" class="afp-btn-navy">
                 <i class="mdi mdi-clipboard-check-outline"></i>
-                <span>RCSP Monitoring</span>
+                <span>Retooled Community Support Program Monitoring</span>
             </a>
         </div>
     </div>
 
     {{-- 3 KPI Summary Cards --}}
-    <div class="afp-kpi-grid">
-        <div class="afp-kpi-card accent-emerald">
-            <div>
-                <div class="afp-kpi-label">Recognized RCSP Barangays</div>
-                <div class="afp-kpi-value" style="color: #059669;">{{ number_format($totalRecognized) }}</div>
-                <div class="afp-kpi-sub">Completed RCSP evaluations province-wide</div>
+    <div class="afp-kpi-grid" data-allshield-summary-grid>
+        <div class="afp-kpi-card" data-allshield-summary="green">
+            <div data-summary-header>
+                <div class="afp-kpi-icon" data-summary-icon aria-hidden="true">
+                    <i class="mdi mdi-check-decagram"></i>
+                </div>
             </div>
-            <div class="afp-kpi-icon" style="background: #ecfdf5; color: #059669;">
-                <i class="mdi mdi-check-decagram"></i>
-            </div>
+            <div class="afp-kpi-label" data-summary-label>Recognized Retooled Community Support Program Barangays</div>
+            <div class="afp-kpi-value" data-summary-value>{{ number_format($totalRecognized) }}</div>
+            <div class="afp-kpi-sub" data-summary-note>Completed Retooled Community Support Program evaluations province-wide</div>
         </div>
 
-        <div class="afp-kpi-card accent-navy">
-            <div>
-                <div class="afp-kpi-label">Monitored RCSP Barangays</div>
-                <div class="afp-kpi-value">{{ number_format($totalMonitored) }}</div>
-                <div class="afp-kpi-sub">Across {{ $municipalities->count() }} municipalities &amp; cities</div>
+        <div class="afp-kpi-card" data-allshield-summary="blue">
+            <div data-summary-header>
+                <div class="afp-kpi-icon" data-summary-icon aria-hidden="true">
+                    <i class="mdi mdi-map-marker-multiple"></i>
+                </div>
             </div>
-            <div class="afp-kpi-icon" style="background: #eef4fc; color: #002858;">
-                <i class="mdi mdi-map-marker-multiple"></i>
-            </div>
+            <div class="afp-kpi-label" data-summary-label>Monitored Retooled Community Support Program Barangays</div>
+            <div class="afp-kpi-value" data-summary-value>{{ number_format($totalMonitored) }}</div>
+            <div class="afp-kpi-sub" data-summary-note>Across {{ $municipalities->count() }} municipalities &amp; cities</div>
         </div>
 
-        <div class="afp-kpi-card accent-gold">
-            <div>
-                <div class="afp-kpi-label">Mapped FR Locations</div>
-                <div class="afp-kpi-value" style="color: #d98200;">{{ number_format($mappedCount) }}</div>
-                <div class="afp-kpi-sub">Geolocated reintegration records</div>
+        <div class="afp-kpi-card" data-allshield-summary="blue">
+            <div data-summary-header>
+                <div class="afp-kpi-icon" data-summary-icon aria-hidden="true">
+                    <i class="mdi mdi-map-marker-radius"></i>
+                </div>
             </div>
-            <div class="afp-kpi-icon" style="background: #fffbeb; color: #d98200;">
-                <i class="mdi mdi-map-marker-radius"></i>
-            </div>
+            <div class="afp-kpi-label" data-summary-label>Mapped Former Rebel Locations</div>
+            <div class="afp-kpi-value" data-summary-value>{{ number_format($mappedCount) }}</div>
+            <div class="afp-kpi-sub" data-summary-note>Geolocated reintegration records</div>
         </div>
     </div>
 
@@ -416,7 +357,7 @@
                         <span>Municipalities &amp; Cities</span>
                     </h2>
                     <span class="badge" style="background: #eef4fc; color: #002858; border: 1px solid rgba(11, 77, 162, 0.22); border-radius: 999px; font-weight: 800; font-size: 0.74rem; padding: 0.25rem 0.65rem;">
-                        {{ $municipalities->count() }} LGUs
+                        {{ $municipalities->count() }} Local Government Units
                     </span>
                 </div>
                 <div class="afp-muni-scroll">
@@ -436,7 +377,7 @@
                                     <span class="afp-muni-count">{{ $m['recognized'] }}</span>
                                     <span class="small text-muted font-weight-bold">/ {{ $m['total'] }}</span>
                                 </div>
-                                <div class="afp-muni-label">Recognized RCSP</div>
+                                <div class="afp-muni-label">Recognized Retooled Community Support Program</div>
                                 <div class="progress mt-1" style="height: 4px; background: #e2e8f0; border-radius: 999px;">
                                     <div class="progress-bar" style="width: {{ $pct }}%; background: {{ $pct === 100 ? '#059669' : '#0b4da2' }}; border-radius: 999px;"></div>
                                 </div>

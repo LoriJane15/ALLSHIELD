@@ -261,6 +261,11 @@
         color: #002858;
     }
     .badge-pill-case {
+        max-width: 100%;
+        border-radius: 10px;
+        line-height: 1.3;
+        white-space: normal;
+        overflow-wrap: anywhere;
         background: #e0f2fe;
         border: 1px solid #bae6fd;
         color: #0369a1;
@@ -280,6 +285,8 @@
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
         transition: all 0.18s ease;
         display: block;
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
     .workflow-tile:hover {
         background: #ffffff;
@@ -399,7 +406,7 @@
                 <i class="mdi mdi-account-card-details" aria-hidden="true"></i>
             </div>
             <div>
-                <div class="hero-eyebrow">Surfaced FR Profile</div>
+                <div class="hero-eyebrow">Surfaced Former Rebel Profile</div>
                 <h1>{{ $record->display_name }}</h1>
             </div>
         </div>
@@ -425,7 +432,7 @@
             @foreach([
                 ['First name', $record->first_name],
                 ['Last name', $record->last_name],
-                ['FR category', $record->category->value.($record->other_category_specification ? ' — '.$record->other_category_specification : '')],
+                ['Former Rebel category', $record->category->value.($record->other_category_specification ? ' — '.$record->other_category_specification : '')],
                 ['Date of surfacing', $record->surfaced_at->format('F d, Y')],
                 ['Province', $record->province],
                 ['Municipality', $record->municipality?->name ?? 'Not provided'],
@@ -447,7 +454,7 @@
             </div>
             @if($showStatusTiles)
                 <div class="info-tile">
-                    <dt class="info-tile-label">CDR status</dt>
+                    <dt class="info-tile-label">Custodial Debriefing Report status</dt>
                     <dd class="info-tile-value">
                         <span class="badge-pill-status badge-pill-cdr">{{ $record->cdr_status }}</span>
                     </dd>
@@ -458,8 +465,12 @@
                         @php
                             $feaPhase = collect($progressTimeline)->firstWhere('key', 'fea');
                             $caseStatus = $record->profileCaseStatus(($feaPhase['state'] ?? null) === 'completed');
+                            $caseStatusLabel = \App\Models\Ib39SurfacedFormerRebel::caseStatusLabel($caseStatus);
                         @endphp
-                        <span class="badge-pill-status badge-pill-case">{{ $caseStatus }}</span>
+                        <span class="badge-pill-status badge-pill-case">
+                            <span aria-hidden="true" title="{{ $caseStatusLabel }}">{{ $caseStatus }}</span>
+                            <span class="sr-only">{{ $caseStatusLabel }}</span>
+                        </span>
                     </dd>
                 </div>
             @endif
@@ -478,7 +489,7 @@
 @if($record->cancellation)
     <div class="alert alert-warning" role="status">
         <strong>Cancelled {{ $record->cancellation->cancelled_at->format('F d, Y h:i A') }}</strong>
-        <div>Previous status: {{ $record->cancellation->previous_overall_status }}</div>
+        <div>Previous status: {{ \App\Models\Ib39SurfacedFormerRebel::caseStatusLabel($record->cancellation->previous_overall_status) }}</div>
         <div>Reason: {{ $record->cancellation->reason }}</div>
     </div>
 @endif

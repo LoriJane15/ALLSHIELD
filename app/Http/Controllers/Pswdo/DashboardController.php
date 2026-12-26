@@ -6,7 +6,6 @@ use App\Enums\PswdoEnrollmentDocumentType;
 use App\Http\Controllers\Controller;
 use App\Models\PswdoEnrollment;
 use App\Services\PswdoEligibilityService;
-use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -27,92 +26,75 @@ class DashboardController extends Controller
             ->latest('updated_at')
             ->get();
 
-        $requiredDocuments = count(PswdoEnrollmentDocumentType::cases());
-        $total = $enrollments->count();
-        $completedEnrollments = $enrollments->filter->isCompleted();
-        $completed = $completedEnrollments->count();
-        $requiringCompletion = $total - $completed;
+        $now = now()->toImmutable();
+        $documentTypes = PswdoEnrollmentDocumentType::cases();
+        $requiredDocuments = count($documentTypes);
+        $records = $enrollments->map(fn (PswdoEnrollment $enrollment) => [
+            'received' => $enrollment->created_at,
+            'uploads' => $enrollment->documents->filter->isConfirmedFinal()
+                ->mapWithKeys(fn ($document) => [$document->document_type->value => $document->uploaded_at]),
+        ]);
+        $reportingYears = $records->flatMap(fn (array $record) => [$record['received'], ...$record['uploads']->values()])
+            ->filter(fn ($date) => $date !== null && $date <= $now)
+            ->map(fn ($date) => $date->year)
+            ->push($now->year)->unique()->sortDesc()->values()->all();
+        $requestedYear = $request->query('chart_year');
+        $reportingYear = is_string($requestedYear) && preg_match('/^[0-9]{4}$/D', $requestedYear)
+            && in_array((int) $requestedYear, $reportingYears, true)
+            ? (int) $requestedYear
+            : $now->year;
+        $start = $now->setDate($reportingYear, 1, 1)->startOfDay();
+        $cutoff = $reportingYear === $now->year ? $now : $start->endOfYear();
+        $monthlyCounts = array_merge(array_fill(0, $cutoff->month, 0), array_fill(0, 12 - $cutoff->month, null));
+        $received = $completed = $monthlyCounts;
+        $eligibleAtCutoff = $requiringCompletion = 0;
+        $confirmedByType = array_fill_keys(array_column($documentTypes, 'value'), 0);
 
-        $monthStart = now()->startOfMonth();
-        $monthEnd = now()->endOfMonth();
-
-        $completedAtFor = static function (PswdoEnrollment $enrollment): ?CarbonInterface {
-            $timestamps = $enrollment->documents
-                ->filter->isConfirmedFinal()
-                ->pluck('uploaded_at')
-                ->filter();
-
-            if ($timestamps->isEmpty()) {
-                return $enrollment->updated_at;
+        foreach ($records as $record) {
+            $intake = $record['received'];
+            if ($intake === null || $intake > $cutoff) {
+                continue;
+            }
+            $eligibleAtCutoff++;
+            if ($intake >= $start) {
+                $received[$intake->month - 1]++;
             }
 
-            /** @var CarbonInterface $latest */
-            $latest = $timestamps->sort()->last();
+            $uploads = $record['uploads']->filter(fn ($date) => $date <= $cutoff);
+            foreach ($uploads as $type => $date) {
+                $confirmedByType[$type]++;
+            }
+            if ($uploads->count() < $requiredDocuments) {
+                $requiringCompletion++;
 
-            return $latest;
-        };
+                continue;
+            }
+            $completedAt = $uploads->max();
+            if ($completedAt >= $start) {
+                $completed[$completedAt->month - 1]++;
+            }
+        }
 
-        $completedThisMonth = $completedEnrollments->filter(function (PswdoEnrollment $enrollment) use ($completedAtFor, $monthStart, $monthEnd): bool {
-            $completedAt = $completedAtFor($enrollment);
-
-            return $completedAt !== null && $completedAt->between($monthStart, $monthEnd);
-        })->count();
-
-        $confirmedDocuments = $enrollments->flatMap(
-            fn (PswdoEnrollment $enrollment) => $enrollment->documents->filter->isConfirmedFinal()
-        );
-
-        $documentCompletion = collect(PswdoEnrollmentDocumentType::cases())
-            ->map(function (PswdoEnrollmentDocumentType $type) use ($confirmedDocuments, $total): array {
-                $done = $confirmedDocuments->where('document_type', $type)->count();
-                $pct = $total > 0 ? (int) round(($done / $total) * 100) : 0;
+        $documentCompletion = collect($documentTypes)
+            ->map(function (PswdoEnrollmentDocumentType $type) use ($confirmedByType, $eligibleAtCutoff): array {
+                $done = $confirmedByType[$type->value];
 
                 return [
                     'key' => $type->value,
                     'label' => $type->label(),
                     'completed' => $done,
-                    'expected' => $total,
-                    'percentage' => $pct,
+                    'expected' => $eligibleAtCutoff,
+                    'percentage' => $eligibleAtCutoff > 0 ? (int) round($done / $eligibleAtCutoff * 100) : 0,
                 ];
             })
             ->values();
 
-        // Last 12 calendar months trend: Eligible cases received vs PSWDO enrollments completed
-        $months = collect();
-        $cursor = now()->startOfMonth()->subMonths(11);
-        for ($i = 0; $i < 12; $i++) {
-            $months->push([
-                'key' => $cursor->format('Y-m'),
-                'label' => $cursor->format('M Y'),
-                'received' => 0,
-                'completed' => 0,
-            ]);
-            $cursor = $cursor->copy()->addMonth();
-        }
-        $trendMap = $months->keyBy('key')->all();
-
-        foreach ($enrollments as $enrollment) {
-            if ($enrollment->created_at) {
-                $rKey = $enrollment->created_at->format('Y-m');
-                if (isset($trendMap[$rKey])) {
-                    $trendMap[$rKey]['received']++;
-                }
-            }
-            if ($enrollment->isCompleted()) {
-                $cAt = $completedAtFor($enrollment);
-                if ($cAt) {
-                    $cKey = $cAt->format('Y-m');
-                    if (isset($trendMap[$cKey])) {
-                        $trendMap[$cKey]['completed']++;
-                    }
-                }
-            }
-        }
-
+        $months = collect(range(0, 11))->map(fn (int $offset) => $start->addMonths($offset));
         $monthlyTrend = [
-            'labels' => array_column(array_values($trendMap), 'label'),
-            'received' => array_column(array_values($trendMap), 'received'),
-            'completed' => array_column(array_values($trendMap), 'completed'),
+            'labels' => $months->map->format('M')->all(),
+            'monthLabels' => $months->map->format('F Y')->all(),
+            'received' => $received,
+            'completed' => $completed,
         ];
 
         $attentionCases = $enrollments
@@ -124,39 +106,18 @@ class DashboardController extends Controller
             ->take(8)
             ->values();
 
-        $accountNotifications = collect();
-        try {
-            $accountNotifications = $request->user()->notifications()->latest()->limit(6)->get()->map(function ($item): array {
-                $title = data_get($item->data, 'title')
-                    ?? data_get($item->data, 'subject')
-                    ?? 'PSWDO Notification';
-                $message = data_get($item->data, 'message')
-                    ?? data_get($item->data, 'body')
-                    ?? '';
-
-                return [
-                    'id' => $item->id,
-                    'title' => $title,
-                    'message' => $message,
-                    'is_unread' => is_null($item->read_at),
-                    'created_human' => $item->created_at?->diffForHumans() ?? '',
-                    'open_url' => route('notifications.open', $item->id),
-                ];
-            });
-        } catch (\Throwable) {
-            $accountNotifications = collect();
-        }
-
         return view('pswdo.dashboard', [
-            'total' => $total,
+            'reportingYears' => $reportingYears,
+            'reportingYear' => $reportingYear,
+            'reportingPeriod' => 'As of '.$reportingYear,
+            'received' => array_sum($received),
             'requiringCompletion' => $requiringCompletion,
-            'completedThisMonth' => $completedThisMonth,
-            'completed' => $completed,
+            'completed' => array_sum($completed),
+            'hasEligibleEnrollments' => $enrollments->isNotEmpty(),
             'requiredDocuments' => $requiredDocuments,
             'documentCompletion' => $documentCompletion,
             'monthlyTrend' => $monthlyTrend,
             'attentionCases' => $attentionCases,
-            'accountNotifications' => $accountNotifications,
         ]);
     }
 }

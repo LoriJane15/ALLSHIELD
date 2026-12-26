@@ -1011,7 +1011,7 @@ class OnlyOfficeDraftService
         $callbackUrl = $this->onlyOffice->toInternalUrl(route('onlyoffice.drafts.callback', $routeParameters));
 
         return response()->view('onlyoffice.editor', [
-            'pageTitle' => 'CDR Draft — '.$reference,
+            'pageTitle' => 'Custodial Debriefing Report Draft — '.$reference,
             'cdrPreview' => true,
             'documentServerUrl' => $this->onlyOffice->documentServerUrl(),
             'editorConfig' => $this->onlyOffice->buildEditorConfig(
@@ -1024,7 +1024,7 @@ class OnlyOfficeDraftService
             ),
             'preparing' => false,
             'backUrl' => route('ib39.cdr.edit', $cdr),
-            'backLabel' => 'Back to CDR Workspace',
+            'backLabel' => 'Back to Custodial Debriefing Report Workspace',
             'downloadUrl' => Gate::forUser($user)->allows('downloadDraft', $cdr) ? route('ib39.cdr.download', $cdr) : null,
             'downloadDocxUrl' => route('onlyoffice.drafts.download-docx', $routeParameters),
             'regenerateDocxUrl' => $revision ? route('onlyoffice.drafts.regenerate-docx', [...$routeParameters, 'revision' => $revision->id]) : null,
@@ -1049,7 +1049,7 @@ class OnlyOfficeDraftService
         $token = $this->onlyOffice->createScopedFileAccessToken($scope, $processing->id, $key, revisionId: $version->id);
 
         return response()->view('onlyoffice.editor', [
-            'pageTitle' => 'JAPIC Certification Draft · '.$reference,
+            'pageTitle' => 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification Draft · '.$reference,
             'documentServerUrl' => $this->onlyOffice->documentServerUrl(),
             'editorConfig' => $this->onlyOffice->buildEditorConfig(
                 documentKey: $key,
@@ -1061,7 +1061,7 @@ class OnlyOfficeDraftService
             ),
             'preparing' => false,
             'backUrl' => route('japic.certifications.workspace', $processing),
-            'backLabel' => 'Back to JAPIC Workspace',
+            'backLabel' => 'Back to Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Workspace',
             'downloadUrl' => null,
             'downloadDocxUrl' => route('onlyoffice.drafts.download-docx', $params),
             'regenerateDocxUrl' => null,

@@ -23,7 +23,7 @@
                     </div>
                     <div class="col-sm-6 mb-3">
                         <label class="form-label text-muted">Scope</label>
-                        <p class="mb-0 fw-medium">{{ auth()->user()->municipality?->name ?? auth()->user()->govAgency?->acronym ?? '—' }}</p>
+                        <p class="mb-0 fw-medium">{{ auth()->user()->municipality?->name ?? auth()->user()->govAgency?->name ?? '—' }}</p>
                     </div>
                 </div>
             </div>

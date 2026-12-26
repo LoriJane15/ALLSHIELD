@@ -21,7 +21,7 @@
     <div class="sa-page-header">
         <div>
             <h1 class="sa-hero-title">User Management</h1>
-            <p class="sa-hero-subtitle">Configure system accounts across stakeholder roles, government agencies, and municipal LGUs</p>
+            <p class="sa-hero-subtitle">Configure system accounts across stakeholder roles, government agencies, and municipal Local Government Units</p>
         </div>
         <div class="sa-header-chips">
             <span class="sa-header-chip">
@@ -86,9 +86,9 @@
                     </div>
                     <span class="sa-stat-badge sa-badge-sky">{{ $lguPct }}% of users</span>
                 </div>
-                <div class="sa-stat-title">Municipal LGU Users</div>
+                <div class="sa-stat-title">Municipal Local Government Unit Users</div>
                 <div class="sa-stat-number" style="color: var(--sa-sky);">{{ $lguCount }}</div>
-                <div class="sa-stat-hint">DILG &amp; RCSP coordinators</div>
+                <div class="sa-stat-hint">Department of the Interior and Local Government &amp; Retooled Community Support Program coordinators</div>
             </div>
             <div class="sa-stat-progress-bar">
                 <div class="sa-stat-progress-fill sa-fill-sky" style="width: {{ $lguPct }}%;"></div>
@@ -256,7 +256,7 @@
                                     @elseif ($u->govAgency)
                                         <span class="sa-scope-badge">
                                             <i class="mdi mdi-bank text-warning"></i>
-                                            <span>{{ $u->govAgency->acronym }}</span>
+                                            <span>{{ $u->govAgency->name }}</span>
                                         </span>
                                     @else
                                         <span class="text-muted small">

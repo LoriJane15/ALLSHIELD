@@ -1,5 +1,5 @@
 @extends('layouts.skydash-v')
-@section('title', $readOnly ? 'View CDR' : 'Edit CDR Draft')
+@section('title', $readOnly ? 'View Custodial Debriefing Report' : 'Edit Custodial Debriefing Report Draft')
 @section('heading', $readOnly ? 'Custodial Debriefing Report' : 'Edit Custodial Debriefing Report Draft')
 
 @push('styles')
@@ -1159,17 +1159,17 @@
     <div class="module-nav-top">
         <a href="{{ $backUrl ?? (($viewerPreview ?? false) ? url()->previous() : route('ib39.fr-profiles.show', $cdr->surfacedFormerRebel)) }}" class="module-back-link">
             <i class="mdi mdi-arrow-left"></i>
-            <span>{{ $backLabel ?? (($viewerPreview ?? false) ? 'Back' : 'Back to FR Profile') }}</span>
+            <span>{{ $backLabel ?? (($viewerPreview ?? false) ? 'Back' : 'Back to Former Rebel Profile') }}</span>
         </a>
         @unless($viewerPreview ?? false)
         <ol class="module-breadcrumb" aria-label="Breadcrumb">
             <li><a href="{{ route('ib39.dashboard') }}">Dashboard</a></li>
             <li class="separator"><i class="mdi mdi-chevron-right"></i></li>
-            <li><a href="{{ route('ib39.fr-profiles.index') }}">FR Profiles</a></li>
+            <li><a href="{{ route('ib39.fr-profiles.index') }}">Former Rebel Profiles</a></li>
             <li class="separator"><i class="mdi mdi-chevron-right"></i></li>
             <li><a href="{{ route('ib39.fr-profiles.show', $cdr->surfacedFormerRebel) }}">{{ $cdr->surfacedFormerRebel->reference_number }}</a></li>
             <li class="separator"><i class="mdi mdi-chevron-right"></i></li>
-            <li class="active" aria-current="page">CDR Drafting Workspace</li>
+            <li class="active" aria-current="page">Custodial Debriefing Report Drafting Workspace</li>
         </ol>
         @endunless
     </div>
@@ -1275,46 +1275,46 @@
         <main class="cdr-drafting-main">
 
     @if($viewerPreview ?? false)
-        <section class="cdr-final-actions" aria-label="Official CDR preview">
+        <section class="cdr-final-actions" aria-label="Official Custodial Debriefing Report preview">
             <div>
-                <strong class="d-block text-dark">{{ $uploadedFinalPreviewUrl ? 'Final CDR' : 'CDR Document Preview' }}</strong>
+                <strong class="d-block text-dark">{{ $uploadedFinalPreviewUrl ? 'Final Custodial Debriefing Report' : 'Custodial Debriefing Report Document Preview' }}</strong>
                 @unless($uploadedFinalPreviewUrl)
-                    <small class="text-muted">Official formatted CDR content · read only</small>
+                    <small class="text-muted">Official formatted Custodial Debriefing Report content · read only</small>
                 @endunless
             </div>
         </section>
         @if($uploadedFinalPreviewUrl)
             @if(!$cdr->finalDocument || $cdr->finalDocument->mime_type === 'application/pdf' || $cdr->finalDocument->source_type === \App\Enums\Ib39CdrDocumentSource::Generated)
-                <iframe class="cdr-uploaded-preview" src="{{ $uploadedFinalPreviewUrl }}#toolbar=0&amp;navpanes=0" title="Final CDR" loading="lazy"></iframe>
+                <iframe class="cdr-uploaded-preview" src="{{ $uploadedFinalPreviewUrl }}#toolbar=0&amp;navpanes=0" title="Final Custodial Debriefing Report" loading="lazy"></iframe>
             @else
                 <div class="cdr-uploaded-preview">
-                    <img class="cdr-uploaded-preview-image" src="{{ $uploadedFinalPreviewUrl }}" alt="Final CDR">
+                    <img class="cdr-uploaded-preview-image" src="{{ $uploadedFinalPreviewUrl }}" alt="Final Custodial Debriefing Report">
                 </div>
             @endif
         @else
-            <p class="text-muted">The completed CDR has no saved final document. Please report this record.</p>
+            <p class="text-muted">The completed Custodial Debriefing Report has no saved final document. Please report this record.</p>
         @endif
     @else
 
-    <section class="cdr-final-actions" aria-label="Final CDR document actions">
+    <section class="cdr-final-actions" aria-label="Final Custodial Debriefing Report document actions">
         <div class="cdr-final-actions-info">
             <div class="cdr-final-actions-icon" style="background: {{ $cdr->finalDocument ? '#ecfdf5' : '#eef4fc' }}; color: {{ $cdr->finalDocument ? '#059669' : '#002858' }}; border: 1px solid {{ $cdr->finalDocument ? 'rgba(5, 150, 105, 0.22)' : 'rgba(11, 77, 162, 0.2)' }};">
                 <i class="mdi {{ $cdr->finalDocument ? 'mdi-file-check-outline' : 'mdi-file-upload-outline' }}"></i>
             </div>
             <div>
-                <strong class="d-block text-dark" style="font-size: 0.94rem;">{{ $cdr->finalDocument ? 'Uploaded Final CDR' : 'Upload CDR' }}</strong>
+                <strong class="d-block text-dark" style="font-size: 0.94rem;">{{ $cdr->finalDocument ? 'Uploaded Final Custodial Debriefing Report' : 'Upload Custodial Debriefing Report' }}</strong>
                 <small class="text-muted">
                     @if($cdr->finalDocument)
                         Current file: <strong>{{ $cdr->finalDocument->original_filename }}</strong> · Uploaded files cannot be edited, but you can upload a new file.
                     @else
-                        Upload the final CDR file when it is ready to mark this CDR as Completed.
+                        Upload the final Custodial Debriefing Report file when it is ready to mark this Custodial Debriefing Report as Completed.
                     @endif
                 </small>
             </div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             @if($cdr->finalDocument)
-                <a class="btn btn-primary btn-sm" style="height: 38px; display: inline-flex; align-items: center; border-radius: 9px; padding: 0 0.95rem; font-weight: 700;" href="{{ route('ib39.cdr.documents.preview', $cdr) }}" target="_blank" rel="noopener"><i class="mdi mdi-eye mr-1"></i> {{ $cdr->finalDocument->source_type === \App\Enums\Ib39CdrDocumentSource::Uploaded ? 'View Uploaded CDR' : 'View Completed CDR' }}</a>
+                <a class="btn btn-primary btn-sm" style="height: 38px; display: inline-flex; align-items: center; border-radius: 9px; padding: 0 0.95rem; font-weight: 700;" href="{{ route('ib39.cdr.documents.preview', $cdr) }}" target="_blank" rel="noopener"><i class="mdi mdi-eye mr-1"></i> {{ $cdr->finalDocument->source_type === \App\Enums\Ib39CdrDocumentSource::Uploaded ? 'View Uploaded Custodial Debriefing Report' : 'View Completed Custodial Debriefing Report' }}</a>
             @endif
             @can('uploadFinal', $cdr)
                 <form method="POST" action="{{ route('ib39.cdr.documents.upload', $cdr) }}" enctype="multipart/form-data" class="cdr-final-upload-form">
@@ -1322,17 +1322,17 @@
                     <input class="cdr-final-file-input" type="file" name="document" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
                     <label class="cdr-final-confirm-label">
                         <input type="checkbox" name="confirmed" value="1" required>
-                        <span>{{ $cdr->finalDocument ? 'Confirm new final CDR' : 'Confirm final CDR' }}</span>
+                        <span>{{ $cdr->finalDocument ? 'Confirm new final Custodial Debriefing Report' : 'Confirm final Custodial Debriefing Report' }}</span>
                     </label>
                     <button class="btn cdr-final-upload-btn" type="submit">
-                        <i class="mdi mdi-upload"></i> {{ $cdr->finalDocument ? 'Upload New File' : 'Upload CDR' }}
+                        <i class="mdi mdi-upload"></i> {{ $cdr->finalDocument ? 'Upload New File' : 'Upload Custodial Debriefing Report' }}
                     </button>
                 </form>
             @endcan
         </div>
     </section>
 
-    <section class="cdr-draft-toolbar" aria-label="CDR drafting controls">
+    <section class="cdr-draft-toolbar" aria-label="Custodial Debriefing Report drafting controls">
         @if($readOnly)
             <div class="autosave-status-pill saved">
                 <i class="mdi mdi-lock-outline"></i>
@@ -1346,7 +1346,7 @@
                 </div>
                 @if($cdr->status === \App\Enums\Ib39CdrStatus::Completed)
                     <span class="badge badge-success px-2 py-1" style="font-size: 0.76rem; font-weight: 700; border-radius: 999px;">
-                        <i class="mdi mdi-check-circle-outline mr-1"></i> Completed · Editable by 39th IB
+                        <i class="mdi mdi-check-circle-outline mr-1"></i> Completed · Editable by 39th Infantry Battalion
                     </span>
                 @endif
             </div>
@@ -1418,7 +1418,7 @@
             <input type="hidden" name="editor_revision" value="{{ $documentRevisions->where('state', 'draft')->last()?->id ?? 0 }}">
         @endif
         @endunless
-        @if($readOnly)<fieldset class="cdr-read-only-fields" disabled aria-label="Completed CDR content">@endif
+        @if($readOnly)<fieldset class="cdr-read-only-fields" disabled aria-label="Completed Custodial Debriefing Report content">@endif
 
         @foreach($orderedBlocks as [$kind, $key])
             @if($kind === 'section')
@@ -1498,7 +1498,7 @@
                         <div class="editor-card-header">
                             <legend>
                                 <i class="mdi mdi-camera"></i>
-                                <span>FR Photo</span>
+                                <span>Former Rebel Photo</span>
                             </legend>
                         </div>
                         <div class="editor-card-body">
@@ -1506,14 +1506,14 @@
                             <div class="photo-upload-container">
                                 <div class="photo-preview-box {{ $photoSlot?->currentVersion ? 'has-photo' : '' }}" id="frPhotoBox">
                                     @if($photoSlot?->currentVersion)
-                                        <img class="photo-preview" id="frPhotoImg" alt="Current FR Photo" src="{{ route('ib39.cdr.photos.show', $photoSlot->currentVersion) }}">
+                                        <img class="photo-preview" id="frPhotoImg" alt="Current Former Rebel Photo" src="{{ route('ib39.cdr.photos.show', $photoSlot->currentVersion) }}">
                                         <span class="photo-badge-overlay"><i class="mdi mdi-check"></i> Current Photo</span>
                                     @else
                                         <div class="photo-preview-placeholder" id="frPhotoPlaceholder">
                                             <i class="mdi mdi-account-box"></i>
                                             <span class="font-size-xs font-weight-bold d-block">No photo uploaded</span>
                                         </div>
-                                        <img class="photo-preview d-none" id="frPhotoImg" alt="Selected FR Photo">
+                                        <img class="photo-preview d-none" id="frPhotoImg" alt="Selected Former Rebel Photo">
                                     @endif
                                 </div>
                                 <div class="photo-upload-controls">
@@ -1696,7 +1696,7 @@
 
             <div class="photo-crop-control-row">
                 <span class="photo-crop-control-label">Aspect</span>
-                <button type="button" class="photo-crop-mini-btn is-active" data-crop-aspect="5:6">5:6 CDR ID</button>
+                <button type="button" class="photo-crop-mini-btn is-active" data-crop-aspect="5:6">5:6 Custodial Debriefing Report ID</button>
                 <button type="button" class="photo-crop-mini-btn" data-crop-aspect="1:1">1:1 Square</button>
                 <button type="button" class="photo-crop-mini-btn" data-crop-aspect="3:4">3:4 Portrait</button>
                 <button type="button" class="photo-crop-mini-btn" data-crop-aspect="original">Original</button>
@@ -2417,7 +2417,7 @@ function showPhotoUploadSuccessAlert(message) {
     if (typeof window.swal === 'function') {
         window.swal({
             title: 'Photo Uploaded!',
-            text: message || 'CDR photograph has been successfully uploaded.',
+            text: message || 'Custodial Debriefing Report photograph has been successfully uploaded.',
             icon: 'success',
             button: {
                 text: 'OK',

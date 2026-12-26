@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'FRs for Enrollment')
-@section('heading', 'PSWDO Enrollment')
+@section('title', 'Former Rebels for Enrollment')
+@section('heading', 'Provincial Social Welfare and Development Office Enrollment')
 
 @push('styles')
 <style>
@@ -121,7 +121,7 @@
         letter-spacing: 0.05em;
         border-bottom: 1.5px solid #e2e8f0;
         padding: 0.9rem 1.2rem;
-        white-space: nowrap;
+        white-space: normal;
     }
 
     .pswdo-table-modern tbody td {
@@ -214,9 +214,9 @@
                 <i class="mdi mdi-clipboard-text-outline"></i>
             </div>
             <div>
-                <div class="pswdo-list-eyebrow">PSWDO Enrollment</div>
-                <h1 class="pswdo-list-title">FRs for Enrollment</h1>
-                <p class="pswdo-list-sub">Eligible surfaced FRs with completed CDR and JAPIC certification.</p>
+                <div class="pswdo-list-eyebrow">Provincial Social Welfare and Development Office Enrollment</div>
+                <h1 class="pswdo-list-title">Former Rebels for Enrollment</h1>
+                <p class="pswdo-list-sub">Eligible surfaced Former Rebels with completed Custodial Debriefing Report and Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification.</p>
             </div>
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -233,6 +233,25 @@
     </div>
 
     <section class="pswdo-table-card">
+        <form method="GET" action="{{ route('pswdo.enrollments.index') }}" class="d-flex flex-wrap align-items-end gap-2 p-3">
+            @if (in_array($status, ['pending', 'completed'], true))
+                <input type="hidden" name="status" value="{{ $status }}">
+            @endif
+            <div>
+                <label for="enrollment-year" class="mb-1">Year</label>
+                <select id="enrollment-year" name="year" class="form-select" title="Recorded enrollment intake year">
+                    <option value="">All Years</option>
+                    @if ($year !== null && ! in_array($year, $years, true))
+                        <option value="{{ $year }}" selected hidden>{{ $year }}</option>
+                    @endif
+                    @foreach ($years as $availableYear)
+                        <option value="{{ $availableYear }}" @selected($year === $availableYear)>{{ $availableYear }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a href="{{ route('pswdo.enrollments.index') }}" class="btn btn-light border">Reset Filters</a>
+        </form>
         <div class="table-responsive">
             <table class="table pswdo-table-modern mb-0">
                 <thead>
@@ -301,8 +320,12 @@
                     <tr>
                         <td colspan="6" class="text-center py-5 text-muted">
                             <i class="mdi mdi-folder-outline d-block mb-2" style="font-size: 2.35rem; color: #94a3b8;"></i>
-                            <div class="font-weight-bold mb-1" style="color: #002858;">No Eligible Surfaced FRs</div>
-                            <p class="mb-0 small">No eligible surfaced FRs are available for enrollment.</p>
+                            @if ($year !== null || in_array($status, ['pending', 'completed'], true))
+                                <div class="font-weight-bold mb-1" style="color: #002858;">No records found matching the selected filters.</div>
+                            @else
+                                <div class="font-weight-bold mb-1" style="color: #002858;">No Eligible Surfaced Former Rebels</div>
+                                <p class="mb-0 small">No eligible surfaced Former Rebels are available for enrollment.</p>
+                            @endif
                         </td>
                     </tr>
                 @endforelse

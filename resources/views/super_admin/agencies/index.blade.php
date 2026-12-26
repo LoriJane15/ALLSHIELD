@@ -177,7 +177,7 @@
                                             @if ($a->profile)
                                                 <img src="{{ asset('assets/logoAgency/'.$a->profile) }}"
                                                      onerror="this.style.display='none';this.parentElement.innerHTML='<i class=\'mdi mdi-bank text-muted\'></i>';"
-                                                     alt="{{ $a->acronym }}" class="sa-agency-logo-img">
+                                                     alt="{{ $a->name }}" class="sa-agency-logo-img">
                                             @else
                                                 <i class="mdi mdi-bank text-muted" style="font-size: 1.35rem;"></i>
                                             @endif
@@ -213,7 +213,7 @@
 
                                         @if (! $a->users_count && ! $a->responses_count && ! $a->implementation_taggings_count)
                                             <form method="POST" action="{{ route('super_admin.agencies.destroy', $a) }}"
-                                                  data-confirm="Are you sure you want to delete agency '{{ $a->acronym }}'?"
+                                                  data-confirm="Are you sure you want to delete agency '{{ $a->name }}'?"
                                                   data-confirm-title="Confirm Agency Deletion"
                                                   data-confirm-action="Delete Agency"
                                                   style="display:inline;">

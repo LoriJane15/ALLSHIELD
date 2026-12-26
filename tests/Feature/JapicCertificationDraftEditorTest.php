@@ -233,7 +233,7 @@ class JapicCertificationDraftEditorTest extends TestCase
 
         $html = $response->getContent();
         $upload = strpos($html, 'id="japic-final-upload"');
-        $toolbar = strpos($html, 'aria-label="JAPIC certification drafting controls"');
+        $toolbar = strpos($html, 'aria-label="Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification drafting controls"');
         $draftArea = strpos($html, 'data-japic-draft-area');
         $photo = strpos($html, 'data-japic-photo-section');
         $draftForm = strpos($html, 'id="japicDraftForm"');
@@ -257,7 +257,7 @@ class JapicCertificationDraftEditorTest extends TestCase
         $this->actingAs($japic)->put(route('japic.certifications.draft.update', $processing), $edited)->assertRedirect($workspace);
         $this->actingAs($japic)->get($workspace)->assertOk()
             ->assertSee('Draft Updated')->assertSee('Revision 2')
-            ->assertSee($japic->name)->assertSee('JAPIC')->assertSee('datetime=', false);
+            ->assertSee($japic->name)->assertSee('Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee')->assertSee('datetime=', false);
         $this->actingAs($japic)->get(route('japic.certifications.print', $processing))->assertOk()
             ->assertSee('JOINT AFP-PNP')
             ->assertSee('Edited test location')
@@ -277,7 +277,7 @@ class JapicCertificationDraftEditorTest extends TestCase
 
         $workspace = route('japic.certifications.workspace', $processing);
         $this->actingAs($viewer)->get($workspace)->assertOk()
-            ->assertSee('Official JAPIC certification draft preview')
+            ->assertSee('Official Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification draft preview')
             ->assertSee('embedded=1')
             ->assertSee('Comments &amp; Remarks', false)
             ->assertSee('Document History')
@@ -330,7 +330,7 @@ class JapicCertificationDraftEditorTest extends TestCase
             ->assertSee('Document History')
             ->assertSee('Submitted for Signing')
             ->assertSee($japic->name)
-            ->assertSee('JAPIC')
+            ->assertSee('Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee')
             ->assertSee('datetime=', false)
             ->assertDontSee('Official JAPIC certification draft preview')
             ->assertDontSee('Completed / Read-only');

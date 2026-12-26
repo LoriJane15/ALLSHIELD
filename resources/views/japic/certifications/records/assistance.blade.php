@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
 @section('title', 'Assistance Records')
-@section('heading', $heading ?? 'JAPIC Certification')
+@section('heading', $heading ?? 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/mblrc-dashboard.css') }}">
@@ -25,7 +25,7 @@
     <div class="module-nav-top mb-3">
         <a href="{{ $backUrl }}" class="module-back-link">
             <i class="mdi mdi-arrow-left"></i>
-            <span>Back to surfaced FR profile</span>
+            <span>Back to surfaced Former Rebel profile</span>
         </a>
     </div>
 
@@ -66,10 +66,10 @@
             @if($feaCompletion)
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
                     <div>
-                        <h3 class="h6 mb-1">FEA Processing Completed</h3>
+                        <h3 class="h6 mb-1">Firearms, Explosives, and Ammunition Processing Completed</h3>
                         <p class="text-muted mb-0">{{ $feaCompletion['value'] }}</p>
                     </div>
-                    <a href="{{ $feaRecordsUrl }}" class="btn btn-outline-primary">View FEA Processing Documents</a>
+                    <a href="{{ $feaRecordsUrl }}" class="btn btn-outline-primary">View Firearms, Explosives, and Ammunition Processing Documents</a>
                 </div>
             @else
                 <div class="text-center py-5 text-muted">
@@ -87,7 +87,7 @@
     <div class="record-security-note">
         <i class="mdi mdi-shield-lock-outline" style="font-size: 1.35rem; color: #0b4da2; flex-shrink: 0;"></i>
         <div>
-            <strong>Reintegration Assistance Protocol:</strong> Assistance disbursements are coordinated through DILG/DSWD and require validated JAPIC certification eligibility before formal release.
+            <strong>Reintegration Assistance Protocol:</strong> Assistance disbursements are coordinated through DILG/DSWD and require validated Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification eligibility before formal release.
         </div>
     </div>
 </div>

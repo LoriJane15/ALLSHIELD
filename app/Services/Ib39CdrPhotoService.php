@@ -41,7 +41,7 @@ class Ib39CdrPhotoService
 
         $disk = $this->revisions->uploadDisk();
         if (! Storage::disk($disk)->putFileAs(dirname($path), $file, basename($path))) {
-            throw new RuntimeException('The CDR photograph could not be stored.');
+            throw new RuntimeException('The Custodial Debriefing Report photograph could not be stored.');
         }
 
         try {
@@ -51,7 +51,7 @@ class Ib39CdrPhotoService
                 if ($track !== null && $generation !== null) {
                     abort_if($generation !== (int) $locked->draft_editor_generation
                         || $revisionId !== ($this->revisions->latestDraft($locked)?->id ?? 0),
-                        409, 'A newer CDR revision exists. Reload the workspace before saving.');
+                        409, 'A newer Custodial Debriefing Report revision exists. Reload the workspace before saving.');
                 }
                 $this->statuses->recordDraftSaved($locked, $actor, $ipAddress, $userAgent);
 

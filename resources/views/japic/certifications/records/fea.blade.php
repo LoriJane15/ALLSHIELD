@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'FEA Processing Documents')
-@section('heading', $heading ?? 'JAPIC Certification')
+@section('title', 'Firearms, Explosives, and Ammunition Processing Documents')
+@section('heading', $heading ?? 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/mblrc-dashboard.css') }}">
@@ -49,7 +49,7 @@
     <div class="module-nav-top mb-3">
         <a href="{{ $backUrl }}" class="module-back-link">
             <i class="mdi mdi-arrow-left"></i>
-            <span>Back to surfaced FR profile</span>
+            <span>Back to surfaced Former Rebel profile</span>
         </a>
     </div>
 
@@ -64,7 +64,7 @@
                     <div class="mblrc-hero-eyebrow">
                         Firearms Remuneration &middot; Technical Processing Archive
                     </div>
-                    <h1 class="mblrc-hero-title">FEA Processing Documents</h1>
+                    <h1 class="mblrc-hero-title">Firearms, Explosives, and Ammunition Processing Documents</h1>
                     <p class="mblrc-hero-sub">Official firearms evaluation, technical inspection, and cost valuation documentation.</p>
                 </div>
             </div>
@@ -134,7 +134,7 @@
                         <i class="mdi mdi-file-outline" style="font-size: 2rem; color: #94a3b8;"></i>
                     </div>
                     <span class="font-weight-bold d-block mb-1" style="font-size: 1rem; color: #002858;">No documents available</span>
-                    <small class="text-muted">No FEA technical processing documents have been recorded for this case profile.</small>
+                    <small class="text-muted">No Firearms, Explosives, and Ammunition technical processing documents have been recorded for this case profile.</small>
                 </div>
             @endforelse
         </div>
@@ -144,7 +144,7 @@
     <div class="record-security-note">
         <i class="mdi mdi-shield-lock-outline" style="font-size: 1.35rem; color: #0b4da2; flex-shrink: 0;"></i>
         <div>
-            <strong>Technical Compliance &middot; Read-Only Dossier:</strong> All FEA documentation conforms to inter-agency disarmament standards and is cryptographically validated at rest.
+            <strong>Technical Compliance &middot; Read-Only Dossier:</strong> All Firearms, Explosives, and Ammunition documentation conforms to inter-agency disarmament standards and is cryptographically validated at rest.
         </div>
     </div>
 </div>

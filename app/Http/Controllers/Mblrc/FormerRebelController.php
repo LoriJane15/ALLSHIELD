@@ -19,7 +19,22 @@ class FormerRebelController extends Controller
     /** Monitoring list with search + status filter. */
     public function index(Request $request): View
     {
-        $frs = FormerRebel::query()
+        $yearInput = $request->query('year');
+        $year = is_string($yearInput) && preg_match('/^[1-9][0-9]{3}$/D', $yearInput) && $yearInput !== '9999'
+            ? (int) $yearInput : null;
+        $query = FormerRebel::query();
+        $yearExpression = match ($query->getModel()->getConnection()->getDriverName()) {
+            'sqlite' => "CAST(strftime('%Y', registered_at) AS INTEGER)",
+            'sqlsrv' => 'YEAR(registered_at)',
+            default => 'EXTRACT(YEAR FROM registered_at)',
+        };
+        $years = (clone $query)->whereNotNull('registered_at')->toBase()
+            ->selectRaw($yearExpression.' AS year')->distinct()->orderByDesc('year')->pluck('year')
+            ->map(fn ($value) => (int) $value)->filter(fn (int $value) => $value >= 1000 && $value <= 9998)->values()->all();
+
+        $frs = $query
+            ->when($year, fn ($query, int $year) => $query->where('registered_at', '>=', $year.'-01-01')
+                ->where('registered_at', '<', ($year + 1).'-01-01'))
             ->with(['barangay', 'municipality', 'programStatus'])
             ->when($request->search, function ($q, $search) {
                 $q->where(fn ($w) => $w
@@ -30,11 +45,17 @@ class FormerRebelController extends Controller
             ->when($request->status, fn ($q, $status) => $q->where('status', $status))
             ->orderByDesc('id')
             ->paginate(12)
-            ->withQueryString();
+            ->appends(array_filter([
+                'search' => $request->query('search'),
+                'status' => $request->query('status'),
+                'year' => $year,
+            ], fn ($value) => $value !== null && $value !== ''));
 
         return view('mblrc.fr.index', [
             'frs' => $frs,
             'statuses' => $this->statuses(),
+            'years' => $years,
+            'year' => $year,
         ]);
     }
 

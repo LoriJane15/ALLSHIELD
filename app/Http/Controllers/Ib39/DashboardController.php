@@ -5,33 +5,63 @@ namespace App\Http\Controllers\Ib39;
 use App\Enums\Ib39CdrStatus;
 use App\Enums\Ib39FeaOverallStatus;
 use App\Http\Controllers\Controller;
+use App\Models\ColorHistory;
+use App\Models\Ib39CdrProcessing;
+use App\Models\Ib39CdrStatusHistory;
 use App\Models\Ib39SurfacedFormerRebel;
 use App\Models\MapBarangay;
 use App\Models\PswdoEnrollment;
 use App\Services\PswdoEligibilityService;
 use Carbon\CarbonInterface;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(PswdoEligibilityService $eligibility): View
+    public function index(Request $request, PswdoEligibilityService $eligibility): View
     {
-        $firstMonth = Carbon::now()->startOfMonth()->subMonths(11)->toImmutable();
-        $months = collect(range(0, 11))->map(fn (int $offset) => $firstMonth->addMonths($offset));
-        $monthlyCounts = $months->mapWithKeys(fn (CarbonInterface $month) => [$month->format('Y-m') => 0])->all();
-
+        $now = Carbon::now()->toImmutable();
         $cases = Ib39SurfacedFormerRebel::query()
             ->whereDoesntHave('cancellation')
             ->with([
-                'cdrProcessing:id,ib39_surfaced_former_rebel_id,status,created_at',
+                'cdrProcessing:id,ib39_surfaced_former_rebel_id,status,created_at,started_at,completed_at',
                 'feaProcessing:id,ib39_surfaced_former_rebel_id,created_at,updated_at',
                 'feaProcessing.documents:id,fea_processing_id,is_required,status,compliance_status',
             ])
             ->get(['id', 'reference_number', 'possessed_firearms', 'created_at']);
 
-        $cdrCounts = $this->emptyStatusCounts(Ib39CdrStatus::cases());
+        $areas = MapBarangay::query()
+            ->select(['id', 'barangay_id', 'barangay', 'municipality', 'status', 'updated_at'])
+            ->selectRaw('CASE WHEN geometry IS NULL THEN 1 ELSE 0 END AS missing_boundary')
+            ->with([
+                'barangayRecord.municipality',
+                'colorHistories' => fn ($query) => $query
+                    ->select(['id', 'map_barangay_id', 'status', 'frs', 'effective_date'])
+                    ->whereNotNull('effective_date')
+                    ->orderByDesc('effective_date')
+                    ->orderByDesc('id'),
+            ])
+            ->get();
+
+        $years = $this->reportingYears($cases, $areas, $now->year);
+        $query = $request->query();
+        $year = $query['chart_year'] ?? null;
+        $selectedYear = is_string($year) && preg_match('/^[0-9]{4}$/D', $year) && in_array((int) $year, $years, true)
+            ? (int) $year
+            : $now->year;
+        $isCurrentYear = $selectedYear === $now->year;
+        $periodStart = $now->setDate($selectedYear, 1, 1)->startOfDay();
+        $cutoff = $isCurrentYear ? $now->startOfDay() : $periodStart->setDate($selectedYear, 12, 31);
+        $periodEnd = $cutoff->addDay();
+        $period = 'As of '.$selectedYear;
+        $months = collect(range(0, 11))->map(fn (int $offset) => $periodStart->addMonths($offset));
+        $monthlyCounts = array_fill(1, 12, 0);
+        $registeredFrs = 0;
+
+        $cdrs = collect();
         $feaCounts = $this->emptyStatusCounts([
             Ib39FeaOverallStatus::Pending,
             Ib39FeaOverallStatus::ReadyForProcessing,
@@ -45,14 +75,18 @@ class DashboardController extends Controller
         $attention = collect();
 
         foreach ($cases as $case) {
-            $month = $case->created_at?->format('Y-m');
-            if ($month !== null && isset($monthlyCounts[$month])) {
-                $monthlyCounts[$month]++;
+            if ($case->created_at !== null && $case->created_at < $periodEnd) {
+                $registeredFrs++;
+                if ($case->created_at >= $periodStart) {
+                    $monthlyCounts[$case->created_at->month]++;
+                }
             }
 
             $cdr = $case->cdrProcessing;
             if ($cdr !== null) {
-                $cdrCounts[$cdr->status->value]++;
+                if ($cdr->created_at !== null && $cdr->created_at < $periodEnd) {
+                    $cdrs->push($cdr);
+                }
                 if ($cdr->status !== Ib39CdrStatus::Completed) {
                     $attention->push($this->attentionItem(
                         2, 'CDR', $case->reference_number, $cdr->status->value,
@@ -72,10 +106,11 @@ class DashboardController extends Controller
             if ($status === Ib39FeaOverallStatus::Completed && ! $ready) {
                 $status = Ib39FeaOverallStatus::Processing;
             }
-            $feaCounts[$status->value]++;
-
             $actionable = $ready && $status !== Ib39FeaOverallStatus::Completed && $status !== Ib39FeaOverallStatus::NotApplicable;
-            $activeFea += (int) $actionable;
+            if ($fea->created_at !== null && $fea->created_at >= $periodStart && $fea->created_at < $periodEnd) {
+                $feaCounts[$status->value]++;
+                $activeFea += (int) $actionable;
+            }
             if ($status === Ib39FeaOverallStatus::ForCompliance || $actionable) {
                 $attention->push($this->attentionItem(
                     $status === Ib39FeaOverallStatus::ForCompliance ? 1 : 3,
@@ -83,6 +118,32 @@ class DashboardController extends Controller
                     $fea->updated_at ?? $fea->created_at, route('ib39.fea.show', $fea), $fea->id,
                 ));
             }
+        }
+
+        // Include later transitions so a milestone cannot stand in for a history event after the selected cutoff.
+        $cdrHistory = $cdrs->isEmpty() ? collect() : Ib39CdrStatusHistory::query()
+            ->whereIntegerInRaw('cdr_processing_id', $cdrs->pluck('id')->all())
+            ->whereNotNull('created_at')
+            ->where(fn ($query) => $query->whereNull('from_status')->orWhereColumn('from_status', '!=', 'to_status'))
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get(['cdr_processing_id', 'created_at', 'to_status'])
+            ->groupBy('cdr_processing_id');
+
+        $cdrRequiringCompletion = 0;
+        foreach ($cdrs as $cdr) {
+            // Keep the existing annual summary cohort and its fallback rules.
+            if ($cdr->completed_at !== null && $cdr->completed_at < $periodStart) {
+                continue;
+            }
+
+            $latest = $cdrHistory->get($cdr->id)?->last(fn (Ib39CdrStatusHistory $entry) => $entry->created_at < $periodEnd);
+            $status = $latest?->to_status ?? match (true) {
+                $cdr->completed_at !== null && $cdr->completed_at < $periodEnd => Ib39CdrStatus::Completed,
+                $cdr->started_at !== null && $cdr->started_at < $periodEnd => Ib39CdrStatus::Ongoing,
+                default => Ib39CdrStatus::Pending,
+            };
+            $cdrRequiringCompletion += (int) ($status !== Ib39CdrStatus::Completed);
         }
 
         $rules = collect(MapBarangay::legend())->keyBy('status');
@@ -95,33 +156,29 @@ class DashboardController extends Controller
 
             $minimum = $rule['minimum'];
 
-            return $index === 0 ? "$minimum or more FRs" : $minimum.'–'.($minimums[$index - 1] - 1).' FRs';
+            return $index === 0 ? "$minimum or more Former Rebels" : $minimum.'–'.($minimums[$index - 1] - 1).' Former Rebels';
         })->all();
-        $areas = MapBarangay::query()
-            ->select(['id', 'barangay_id', 'barangay', 'municipality', 'updated_at'])
-            ->selectRaw('CASE WHEN geometry IS NULL THEN 1 ELSE 0 END AS missing_boundary')
-            ->with(['barangayRecord.municipality', 'latestColorHistory'])
-            ->whereNotNull('status')
-            ->get();
-
         foreach ($areas as $area) {
-            $history = $area->latestColorHistory;
-            $barangay = $area->barangayRecord;
-            $concern = match (true) {
-                $barangay?->municipality === null => 'Unresolved barangay',
-                $history === null => 'Needs Classification (no effective record)',
-                $history->frs === null => 'Needs Classification (missing reported FR count)',
-                $history->effective_date === null || blank($history->status) || $history->frs < 0 => 'Needs Classification',
-                default => null,
-            };
-
-            if ($concern === null) {
-                $status = MapBarangay::classify($history->frs)['status'];
-                if (isset($areaCounts[$status])) {
-                    $areaCounts[$status]++;
-                } else {
-                    $concern = 'Needs Classification';
+            // Past reports can show recorded classifications for areas that have since been removed.
+            if (! $isCurrentYear || $area->status !== null) {
+                $effective = $area->colorHistories->first(fn (ColorHistory $entry) => $entry->effective_date <= $cutoff);
+                if ($this->areaConcern($area, $effective) === null) {
+                    $status = MapBarangay::classify($effective->frs)['status'];
+                    if (isset($areaCounts[$status])) {
+                        $areaCounts[$status]++;
+                    }
                 }
+            }
+
+            if ($area->status === null) {
+                continue;
+            }
+
+            $history = $area->colorHistories->first();
+            $barangay = $area->barangayRecord;
+            $concern = $this->areaConcern($area, $history);
+            if ($concern === null && ! isset($areaCounts[MapBarangay::classify($history->frs)['status']])) {
+                $concern = 'Needs Classification';
             }
 
             if ($concern !== null || $area->missing_boundary) {
@@ -138,29 +195,121 @@ class DashboardController extends Controller
 
         return view('ib39.dashboard', [
             'stats' => [
-                'registered_frs' => $cases->count(),
-                'cdr_requiring_completion' => $cdrCounts[Ib39CdrStatus::Pending->value] + $cdrCounts[Ib39CdrStatus::Ongoing->value],
+                'registered_frs' => $registeredFrs,
+                'cdr_requiring_completion' => $cdrRequiringCompletion,
                 'active_fea' => $activeFea,
                 'konsolidado_barangays' => $areaCounts['Konsolidado'] ?? 0,
             ],
             'charts' => [
-                'cdr' => $this->distribution($cdrCounts),
-                'fea' => $this->distribution($feaCounts),
+                'cdr' => [...$this->cdrMonthlyHistory($cdrs, $cdrHistory, $months, $periodEnd), 'period' => $period],
+                'fea' => [...$this->distribution($feaCounts), 'period' => $period],
                 'registrations' => [
-                    'labels' => $months->map(fn (CarbonInterface $month) => $month->format("M 'y"))->all(),
+                    'labels' => $months->map(fn (CarbonInterface $month) => $month->format('M'))->all(),
                     'counts' => array_values($monthlyCounts),
+                    'period' => $period,
                 ],
                 'geography' => [
                     ...$this->distribution($areaCounts),
                     'ranges' => $ranges,
                     'colors' => $rules->pluck('color')->all(),
+                    'period' => $period,
                 ],
+            ],
+            'reportingFilter' => [
+                'years' => $years,
+                'year' => $selectedYear,
+                'asOf' => $period,
+                'query' => Arr::except($query, ['chart_year', 'year', 'month']),
             ],
             'attentionItems' => $attention
                 ->sortBy([['priority', 'asc'], ['sort_at', 'asc'], ['id', 'asc']])
                 ->take(5)
                 ->values(),
         ]);
+    }
+
+    private function cdrMonthlyHistory(Collection $cdrs, Collection $history, Collection $months, CarbonInterface $periodEnd): array
+    {
+        $ends = $months->map(fn (CarbonInterface $month) => $month < $periodEnd ? $month->addMonth()->min($periodEnd) : null);
+        $series = array_fill_keys(
+            array_column(Ib39CdrStatus::cases(), 'value'),
+            $ends->map(fn (?CarbonInterface $end) => $end === null ? null : 0)->all(),
+        );
+
+        foreach ($cdrs as $cdr) {
+            $transitions = $this->cdrTransitions($cdr, $history->get($cdr->id, collect()));
+            foreach ($ends as $index => $end) {
+                if ($end === null || $cdr->created_at >= $end) {
+                    continue;
+                }
+
+                $status = $transitions->last(fn (array $transition) => $transition['at'] < $end)['status'] ?? Ib39CdrStatus::Pending;
+                $series[$status->value][$index]++;
+            }
+        }
+
+        return [
+            'labels' => $months->map(fn (CarbonInterface $month) => $month->format('M'))->all(),
+            'monthLabels' => $months->map(fn (CarbonInterface $month) => $month->format('F Y'))->all(),
+            'series' => $series,
+            'reportedMonths' => $ends->filter()->count(),
+            'hasRecords' => $cdrs->isNotEmpty(),
+        ];
+    }
+
+    private function cdrTransitions(Ib39CdrProcessing $cdr, Collection $history): Collection
+    {
+        $transitions = $history->map(fn (Ib39CdrStatusHistory $entry) => ['at' => $entry->created_at, 'status' => $entry->to_status]);
+        $completion = $history->firstWhere('to_status', Ib39CdrStatus::Completed);
+        $completedAt = $completion?->created_at ?? $cdr->completed_at;
+
+        if ($cdr->started_at !== null && ! $history->contains('to_status', Ib39CdrStatus::Ongoing)
+            && ($completedAt === null || $cdr->started_at < $completedAt)) {
+            $transitions->push(['at' => $cdr->started_at, 'status' => Ib39CdrStatus::Ongoing]);
+        }
+        if ($completion === null && $completedAt !== null) {
+            $transitions->push(['at' => $completedAt, 'status' => Ib39CdrStatus::Completed]);
+        }
+
+        return $transitions->sortBy('at');
+    }
+
+    private function reportingYears(Collection $cases, Collection $areas, int $currentYear): array
+    {
+        $years = [$currentYear => true];
+        foreach ($cases as $case) {
+            $cdr = $case->cdrProcessing;
+            foreach ([$case->created_at, $cdr?->created_at, $cdr?->started_at, $cdr?->completed_at, $case->feaProcessing?->created_at] as $date) {
+                if ($date !== null && $date->year <= $currentYear) {
+                    $years[$date->year] = true;
+                }
+            }
+        }
+        foreach ($areas as $area) {
+            if ($area->barangayRecord?->municipality !== null) {
+                foreach ($area->colorHistories as $history) {
+                    if ($history->effective_date->year <= $currentYear) {
+                        $years[$history->effective_date->year] = true;
+                    }
+                }
+            }
+        }
+
+        $years = array_keys($years);
+        rsort($years, SORT_NUMERIC);
+
+        return $years;
+    }
+
+    private function areaConcern(MapBarangay $area, ?ColorHistory $history): ?string
+    {
+        return match (true) {
+            $area->barangayRecord?->municipality === null => 'Unresolved barangay',
+            $history === null => 'Needs Classification (no effective record)',
+            $history->frs === null => 'Needs Classification (missing reported Former Rebel count)',
+            blank($history->status) || $history->frs < 0 => 'Needs Classification',
+            default => null,
+        };
     }
 
     private function readyFeaCases(PswdoEligibilityService $eligibility): Collection

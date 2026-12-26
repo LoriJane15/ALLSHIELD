@@ -184,7 +184,7 @@ class Ib39CdrEditorTest extends TestCase
         $this->get(route('ib39.cdr.print', $cdr))->assertOk()->assertSee('New synthetic address')->assertDontSee('Private old alias');
         $this->get(route('ib39.cdr.edit', $cdr))->assertOk()
             ->assertSeeInOrder(['Added: Cover/control information, Personal Data, Physical Description', 'December 10, 2026', 'Added: Assessment', 'Updated: Present address, Height', 'Cleared: Alias', 'December 11, 2026'])
-            ->assertSee('CDR Workspace')
+            ->assertSee('Custodial Debriefing Report Workspace')
             ->assertDontSee('Private old alias')
             ->assertDontSee('Private old address')
             ->assertDontSee('performAutoSave', false);
@@ -267,7 +267,7 @@ class Ib39CdrEditorTest extends TestCase
     public function test_editor_has_exact_navigation_order_fixed_furniture_and_one_fr_photo_input(): void
     {
         $response = $this->actingAs($this->actor)->get(route('ib39.cdr.edit', $this->record->cdrProcessing))->assertOk();
-        $response->assertSeeInOrder(['Cover/control information', 'FR Photo', 'Personal Data', 'Physical Description', 'Parents/family', 'Brothers/Sisters', 'Children', 'II. Circumstances of Neutralization', 'III. Background of Entry in the CTM', 'Party Member', 'NPA Member', 'Subversive Mass Activist', 'Significant violent involvement', 'Significant non-violent involvement', 'IV. Order of Battle', 'Composition', 'Disposition', 'Strength and Firearms', 'Manpower', 'Firepower', 'Training', 'Logistics', 'Strategy and Tactics', 'Combat Effectiveness', 'Plans', 'NPA Personalities', 'Posting Areas', 'Mass Contacts', 'Supply Routes', 'NPA Active', 'Other Significant Information', 'Chronology', 'Assessment', 'Recommendation', 'Signatories'])
+        $response->assertSeeInOrder(['Cover/control information', 'Former Rebel Photo', 'Personal Data', 'Physical Description', 'Parents/family', 'Brothers/Sisters', 'Children', 'II. Circumstances of Neutralization', 'III. Background of Entry in the CTM', 'Party Member', 'NPA Member', 'Subversive Mass Activist', 'Significant violent involvement', 'Significant non-violent involvement', 'IV. Order of Battle', 'Composition', 'Disposition', 'Strength and Firearms', 'Manpower', 'Firepower', 'Training', 'Logistics', 'Strategy and Tactics', 'Combat Effectiveness', 'Plans', 'NPA Personalities', 'Posting Areas', 'Mass Contacts', 'Supply Routes', 'NPA Active', 'Other Significant Information', 'Chronology', 'Assessment', 'Recommendation', 'Signatories'])
             ->assertDontSee('name="content[headquarters]"', false)
             ->assertDontSee('name="content[debriefer_rank]"', false)
             ->assertDontSee('Whole-body with firearm')
@@ -282,7 +282,7 @@ class Ib39CdrEditorTest extends TestCase
         $this->assertSame(1, substr_count($html, 'class="fr-photo-placeholder">FR Photo</span>'));
         $this->assertSame(1, substr_count($html, 'data-cover-fr-photo'));
         $this->assertMatchesRegularExpression('/<section class="cover">.*data-cover-fr-photo.*<\/section>/s', $html);
-        $this->assertStringNotContainsString('FR Photo', substr($html, strpos($html, '<section class="signatures">')));
+        $this->assertStringNotContainsString('Former Rebel Photo', substr($html, strpos($html, '<section class="signatures">')));
     }
 
     public function test_print_escapes_content_marks_the_draft_and_renders_all_sections_in_official_order(): void
@@ -304,7 +304,7 @@ class Ib39CdrEditorTest extends TestCase
             ->assertSeeInOrder($expectedOrder)->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)->assertDontSee('<script>alert(1)</script>', false)
             ->assertSee('C O N F I D E N T I A L')->assertSee('39TH INFANTRY (SMASH’EM) BATTALION, 10ID, PA')->assertSee('Honor. Patriotism. Duty')
             ->assertSee('@page{size:A4', false)
-            ->assertSee('Back to CDR Workspace')
+            ->assertSee('Back to Custodial Debriefing Report Workspace')
             ->assertSee('Print')
             ->assertSee('Download')
             ->assertDontSee('name="content[assessment]"', false);
@@ -479,7 +479,7 @@ class Ib39CdrEditorTest extends TestCase
             ->assertDontSee('Firearm photograph');
         $this->assertSame(1, substr_count($preview->getContent(), route('ib39.cdr.photos.show', $versions->last())));
         $this->assertMatchesRegularExpression('/<section class="cover">.*'.preg_quote(route('ib39.cdr.photos.show', $versions->last()), '/').'.*<\/section>/s', $preview->getContent());
-        $this->assertStringNotContainsString('FR Photo', substr($preview->getContent(), strpos($preview->getContent(), '<section class="signatures">')));
+        $this->assertStringNotContainsString('Former Rebel Photo', substr($preview->getContent(), strpos($preview->getContent(), '<section class="signatures">')));
         $persistedPhoto = Storage::disk('local')->get($versions->last()->storage_path);
         $this->mock(OfficialDocumentPdf::class, function ($mock) use ($persistedPhoto): void {
             $mock->shouldReceive('render')->once()->withArgs(function (string $html) use ($persistedPhoto): bool {
@@ -510,7 +510,7 @@ class Ib39CdrEditorTest extends TestCase
 
         $response->assertOk()
             ->assertJson([
-                'message' => 'CDR photograph saved.',
+                'message' => 'Custodial Debriefing Report photograph saved.',
                 'preview_url' => route('ib39.cdr.photos.show', $version),
                 'version_id' => $version->id,
             ]);

@@ -9,6 +9,7 @@ use App\Models\Implementation;
 use App\Models\ImplementationPhoto;
 use App\Models\Municipality;
 use App\Models\RcspBarangay;
+use App\Services\WorkflowNotificationWriter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -145,7 +146,7 @@ class ImplanController extends Controller
     }
 
     /** Accept or reject an assigned IMPLAN. */
-    public function respond(Request $request, Implementation $implan): RedirectResponse
+    public function respond(Request $request, Implementation $implan, WorkflowNotificationWriter $notifications): RedirectResponse
     {
         $this->authorizeAssigned($implan);
 
@@ -154,18 +155,23 @@ class ImplanController extends Controller
             'rejection_reason' => ['required_if:response_status,rejected', 'nullable', 'string'],
         ]);
 
-        $agencyId = auth()->user()->gov_agency_id;
+        $agencyId = $this->agencyId();
 
-        DB::transaction(function () use ($implan, $agencyId, $data) {
-            AgencyImplanResponse::updateOrCreate(
-                ['gov_agency_id' => $agencyId, 'implementation_id' => $implan->id],
-                [
-                    'response_status' => $data['response_status'],
-                    'rejection_reason' => $data['rejection_reason'] ?? null,
-                ]
-            );
+        DB::transaction(function () use ($implan, $agencyId, $data, $notifications, $request): void {
+            $plan = Implementation::query()->lockForUpdate()->findOrFail($implan->id);
+            $this->authorizeAssigned($plan);
+            $outcome = $data['response_status'];
+            $decision = [
+                'response_status' => $outcome,
+                'rejection_reason' => $data['rejection_reason'] ?? null,
+            ];
+            $response = $plan->responses()->firstOrCreate(['gov_agency_id' => $agencyId], $decision);
+            $firstDecision = $response->wasRecentlyCreated || ! in_array($response->response_status, ['accepted', 'rejected'], true);
+            if (! $response->wasRecentlyCreated) {
+                $response->update($decision);
+            }
 
-            $implan->taggings()->updateOrCreate(
+            $plan->taggings()->updateOrCreate(
                 ['gov_agency_id' => $agencyId],
                 [
                     'status' => $data['response_status'] === 'accepted' ? 'Accepted' : 'Rejected',
@@ -174,8 +180,15 @@ class ImplanController extends Controller
             );
 
             // First acceptance moves the plan into implementation.
-            if ($data['response_status'] === 'accepted' && $implan->status === 'submitted') {
-                $implan->update(['status' => 'ongoing']);
+            if ($outcome === 'accepted' && $plan->status === 'submitted') {
+                $plan->update(['status' => 'ongoing']);
+            }
+            if ($firstDecision) {
+                $notifications->afterCommit(WorkflowNotificationWriter::DECISION, "{$plan->id}:{$agencyId}:{$outcome}", $plan->id, [
+                    'agency_id' => $agencyId,
+                    'outcome' => $outcome,
+                    'municipality_id' => $plan->lguUser()->value('municipality_id'),
+                ], actorId: $request->user()->id);
             }
         });
 
@@ -239,7 +252,7 @@ class ImplanController extends Controller
     private function authorizeAssigned(Implementation $implan): void
     {
         $agencyId = $this->agencyId();
-        abort_if($implan->status === 'not yet started', 403, 'This IMPLAN has not been submitted.');
+        abort_if($implan->status === 'not yet started', 403, 'This Implementation Plan has not been submitted.');
         abort_unless(
             $implan->isAssignedToAgency($agencyId),
             403,

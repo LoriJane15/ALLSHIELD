@@ -30,7 +30,7 @@ class JapicCertificationPreviewTest extends TestCase
         $this->actingAs($japic)->get(route('japic.certifications.workspace', $processing))
             ->assertOk()
             ->assertSee('src="'.route('cdr.photos.preview', $sourcePhotoVersionId).'"', false)
-            ->assertSee('Frozen CDR photograph')
+            ->assertSee('Frozen Custodial Debriefing Report photograph')
             ->assertDontSee('View Securely');
         $this->save($processing, $japic, 'First Place');
         $controlNumber = 'CTRL-PREVIEW-'.$processing->id;

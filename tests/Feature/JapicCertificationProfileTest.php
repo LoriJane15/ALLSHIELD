@@ -83,7 +83,7 @@ class JapicCertificationProfileTest extends TestCase
             ->assertSee('Comments &amp; Remarks', false)
             ->assertSee('Document History')
             ->assertSee('Workspace only note')
-            ->assertSee('JAPIC Certification')
+            ->assertSee('Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification')
             ->assertSee('name="certificate[narrative_values][fr_name]"', false)
             ->assertSee('Save as Draft')
             ->assertSee('Upload Certification')
@@ -108,9 +108,9 @@ class JapicCertificationProfileTest extends TestCase
         $japicResponse = $this->actingAs($japic)->get(route('japic.certifications.show', $processing))->assertOk();
         $ib39Response = $this->actingAs($ib39)->get(route('ib39.fr-profiles.show', $fr))->assertOk();
         foreach ([$japicResponse, $ib39Response] as $response) {
-            $response->assertSee('CDR Completed')->assertSeeInOrder([
-                'CDR', 'JAPIC Certification', 'PSWDO Enrollment Documents',
-                'FEA Processing Documents', 'Assistance Records',
+            $response->assertSee('Custodial Debriefing Report Completed')->assertSeeInOrder([
+                'Custodial Debriefing Report', 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification', 'Provincial Social Welfare and Development Office Enrollment Documents',
+                'Firearms, Explosives, and Ammunition Processing Documents', 'Assistance Records',
             ])->assertDontSee('E-CLIP Enrollment Form')
                 ->assertDontSee('No documents available')
                 ->assertDontSee('Secure preview')
@@ -149,14 +149,14 @@ class JapicCertificationProfileTest extends TestCase
         DB::enableQueryLog();
 
         $response = $this->actingAs($japic)->get(route('japic.certifications.show', $processing))->assertOk()
-            ->assertSee('FR Profile Information')->assertSee('Documents/Records')
+            ->assertSee('Former Rebel Profile Information')->assertSee('Documents/Records')
             ->assertDontSee('JAPIC Certification Timeline')->assertSee('Open Certification Workspace')
             ->assertDontSee('Related Workflows')->assertDontSee('Current Final CDR')->assertDontSee('Secure preview')
             ->assertDontSee('Private certification photographs')->assertDontSee('Immutable draft revisions')
             ->assertDontSee('JAPIC-MUST-NOT-RECEIVE-CDR-HISTORY')->assertDontSee('CDR History');
 
         $response->assertDontSee('id="overall-status-heading"', false)
-            ->assertSeeInOrder(['FR Profile Information', 'Documents/Records', 'Certification Information']);
+            ->assertSeeInOrder(['Former Rebel Profile Information', 'Documents/Records', 'Certification Information']);
 
         $this->assertFalse(collect(DB::getQueryLog())->contains(
             fn (array $query): bool => str_contains(strtolower($query['query']), 'ib39_cdr_status_histories')
@@ -225,7 +225,7 @@ class JapicCertificationProfileTest extends TestCase
         ]);
         $processing->forceFill(['status' => JapicCertificationStatus::Cancelled])->save();
         $html = $this->actingAs($japic)->get(route('japic.certifications.show', $processing))->assertOk()
-            ->assertSee('Certification processing stopped because the FR was cancelled.')
+            ->assertSee('Certification processing stopped because the Former Rebel was cancelled.')
             ->getContent();
         $this->assertStringNotContainsString('JAPIC Certification Timeline', $html);
     }

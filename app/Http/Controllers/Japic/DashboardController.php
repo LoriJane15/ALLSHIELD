@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Japic;
 
 use App\Enums\JapicCertificationStatus;
 use App\Http\Controllers\Controller;
+use App\Models\JapicCertificationHistory;
 use App\Models\JapicCertificationProcessing;
-use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -16,87 +18,31 @@ class DashboardController extends Controller
     {
         Gate::authorize('viewAny', JapicCertificationProcessing::class);
         $user = $request->user();
-        $today = today()->toDateString();
-        $monthStart = now()->startOfMonth()->toDateTimeString();
-        $monthEnd = now()->endOfMonth()->toDateTimeString();
+        $today = today()->toImmutable();
 
         $baseQuery = JapicCertificationProcessing::query()
             ->where(fn ($query) => $query->whereNull('assigned_to')->orWhere('assigned_to', $user->id));
 
-        $stats = (clone $baseQuery)
-            ->selectRaw('COUNT(*) AS total,
-                SUM(CASE WHEN status NOT IN (?, ?) THEN 1 ELSE 0 END) AS requiring_action,
-                SUM(CASE WHEN status NOT IN (?, ?) AND DATE(due_at) < ? THEN 1 ELSE 0 END) AS overdue,
-                SUM(CASE WHEN status = ? AND completed_at BETWEEN ? AND ? THEN 1 ELSE 0 END) AS completed_this_month,
-                SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS completed,
-                SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS cancelled', [
-                JapicCertificationStatus::Completed->value,
-                JapicCertificationStatus::Cancelled->value,
-                JapicCertificationStatus::Completed->value,
-                JapicCertificationStatus::Cancelled->value,
-                $today,
-                JapicCertificationStatus::Completed->value,
-                $monthStart,
-                $monthEnd,
-                JapicCertificationStatus::Completed->value,
-                JapicCertificationStatus::Cancelled->value,
-            ])->first();
-
-        $stageOrder = collect(JapicCertificationStatus::cases())
-            ->reject(fn (JapicCertificationStatus $status) => $status === JapicCertificationStatus::Cancelled)
-            ->pluck('value')
-            ->all();
-        $statusCounts = (clone $baseQuery)
-            ->whereIn('status', $stageOrder)
+        $cases = (clone $baseQuery)
             ->whereHas('surfacedFormerRebel')
-            ->selectRaw('status, COUNT(*) AS stage_count')
-            ->groupBy('status')
-            ->toBase()
-            ->pluck('stage_count', 'status');
-        $stageCounts = array_map(fn (string $label) => (int) ($statusCounts[$label] ?? 0), $stageOrder);
-        $stageTotal = array_sum($stageCounts);
-        $stageChartData = [
-            'labels' => $stageOrder,
-            'counts' => $stageCounts,
-            'percentages' => array_map(
-                fn (int $count) => $stageTotal > 0 ? round(($count / $stageTotal) * 100, 1) : 0,
-                $stageCounts
-            ),
-            'total' => $stageTotal,
-        ];
+            ->with(['histories' => fn ($query) => $query
+                ->select(['id', 'processing_id', 'to_status', 'occurred_at'])
+                ->whereNotNull('occurred_at')
+                ->whereNotNull('to_status')
+                ->where(fn ($transition) => $transition->whereNull('from_status')->orWhereColumn('from_status', '!=', 'to_status'))
+                ->orderBy('occurred_at')
+                ->orderBy('id')])
+            ->get(['id', 'status', 'received_at', 'due_at', 'started_at', 'completed_at']);
 
-        $windowStart = now()->startOfMonth()->subMonths(11);
-        $months = collect(range(0, 11))->map(fn (int $offset) => $windowStart->copy()->addMonths($offset));
-        $receivedByMonth = $months->mapWithKeys(fn (Carbon $month) => [$month->format('Y-m') => 0])->all();
-        $completedByMonth = $receivedByMonth;
-
-        $trendRows = (clone $baseQuery)
-            ->where(function ($query) use ($windowStart) {
-                $query->where('received_at', '>=', $windowStart)
-                    ->orWhere('completed_at', '>=', $windowStart);
-            })
-            ->get(['received_at', 'completed_at', 'status']);
-
-        foreach ($trendRows as $row) {
-            if ($row->received_at) {
-                $key = $row->received_at->format('Y-m');
-                if (array_key_exists($key, $receivedByMonth)) {
-                    $receivedByMonth[$key]++;
-                }
-            }
-            if ($row->status === JapicCertificationStatus::Completed && $row->completed_at) {
-                $key = $row->completed_at->format('Y-m');
-                if (array_key_exists($key, $completedByMonth)) {
-                    $completedByMonth[$key]++;
-                }
-            }
-        }
-
-        $monthlyTrendData = [
-            'labels' => $months->map(fn (Carbon $month) => $month->format('M Y'))->all(),
-            'received' => array_values($receivedByMonth),
-            'completed' => array_values($completedByMonth),
-        ];
+        $years = $cases->flatMap(fn (JapicCertificationProcessing $case) => [
+            $case->received_at?->year, $case->started_at?->year, $case->completed_at?->year,
+            ...$case->histories->map(fn (JapicCertificationHistory $entry) => $entry->occurred_at->year),
+        ])->filter(fn (?int $year) => $year !== null && $year <= $today->year)
+            ->push($today->year)->unique()->sortDesc()->values()->all();
+        $year = $request->query('chart_year');
+        $selectedYear = is_string($year) && preg_match('/^[0-9]{4}$/D', $year) && in_array((int) $year, $years, true)
+            ? (int) $year
+            : $today->year;
 
         $attentionCases = (clone $baseQuery)
             ->with('surfacedFormerRebel:id,reference_number')
@@ -109,26 +55,95 @@ class DashboardController extends Controller
             ->limit(8)
             ->get();
 
-        $notifications = $user->notifications()->latest()->limit(10)->get();
-        $processingIds = $notifications->map(fn ($notification) => $notification->data['processing_id'] ?? null)
-            ->filter(fn ($id) => filter_var($id, FILTER_VALIDATE_INT) !== false)
-            ->map(fn ($id) => (int) $id)
-            ->unique();
-        $viewableProcessingIds = JapicCertificationProcessing::query()
-            ->whereIn('id', $processingIds)
-            ->where(fn ($query) => $query->whereNull('assigned_to')->orWhere('assigned_to', $user->id))
-            ->pluck('id')
-            ->flip();
-        $notifications = $notifications->filter(fn ($notification) => $viewableProcessingIds->has(
-            (int) ($notification->data['processing_id'] ?? 0)
-        ))->values();
-
         return view('japic.dashboard', [
-            'stats' => $stats,
-            'stageChartData' => $stageChartData,
-            'monthlyTrendData' => $monthlyTrendData,
+            ...$this->analytics($cases, $selectedYear, $today),
+            'reportingYears' => $years,
+            'reportingYear' => $selectedYear,
+            'reportingPeriod' => 'As of '.$selectedYear,
             'attentionCases' => $attentionCases,
-            'notifications' => $notifications,
         ]);
+    }
+
+    private function analytics(Collection $cases, int $year, CarbonInterface $today): array
+    {
+        $start = $today->setDate($year, 1, 1);
+        $cutoff = $year === $today->year ? $today : $start->setDate($year, 12, 31);
+        $end = $cutoff->addDay();
+        $months = collect(range(0, 11))->map(fn (int $offset) => $start->addMonths($offset));
+        $ends = $months->map(fn (CarbonInterface $month) => $month < $end ? $month->addMonth()->min($end) : null);
+        $received = $completed = $ends->map(fn (?CarbonInterface $monthEnd) => $monthEnd === null ? null : 0)->all();
+        $series = array_fill_keys(
+            collect(JapicCertificationStatus::cases())->reject(fn ($status) => $status === JapicCertificationStatus::Cancelled)->pluck('value')->all(),
+            $received,
+        );
+        $stats = ['requiring_action' => 0, 'overdue' => 0, 'cancelled' => 0];
+
+        foreach ($cases as $case) {
+            if ($case->received_at !== null && $case->received_at >= $start && $case->received_at < $end) {
+                $received[$case->received_at->month - 1]++;
+            }
+            if ($case->status === JapicCertificationStatus::Cancelled) {
+                $stats['cancelled']++;
+
+                continue;
+            }
+            if ($case->status === JapicCertificationStatus::Completed
+                && $case->completed_at !== null && $case->completed_at >= $start && $case->completed_at < $end) {
+                $completed[$case->completed_at->month - 1]++;
+            }
+            if ($case->received_at === null || $case->received_at >= $end) {
+                continue;
+            }
+
+            $transitions = $this->stageTransitions($case);
+            foreach ($ends as $index => $monthEnd) {
+                if ($monthEnd === null || $case->received_at >= $monthEnd) {
+                    continue;
+                }
+
+                $status = $transitions->last(fn (array $transition) => $transition['at'] < $monthEnd)['status']
+                    ?? JapicCertificationStatus::Pending;
+                if ($status !== JapicCertificationStatus::Cancelled) {
+                    $series[$status->value][$index]++;
+                }
+                if ($monthEnd->equalTo($end) && $status->isActive()) {
+                    $stats['requiring_action']++;
+                    $stats['overdue'] += (int) ($case->due_at?->startOfDay()->lt($cutoff) ?? false);
+                }
+            }
+        }
+
+        return [
+            'stats' => (object) ($stats + ['total' => array_sum($received), 'completed' => array_sum($completed)]),
+            'stageChartData' => [
+                'labels' => $months->map(fn (CarbonInterface $month) => $month->format('M'))->all(),
+                'monthLabels' => $months->map(fn (CarbonInterface $month) => $month->format('F Y'))->all(),
+                'series' => $series,
+                'total' => array_sum(array_column($series, $cutoff->month - 1)),
+            ],
+            'monthlyTrendData' => [
+                'labels' => $months->map(fn (CarbonInterface $month) => $month->format('M Y'))->all(),
+                'received' => $received,
+                'completed' => $completed,
+            ],
+        ];
+    }
+
+    private function stageTransitions(JapicCertificationProcessing $case): Collection
+    {
+        $history = $case->histories;
+        $transitions = $history->map(fn (JapicCertificationHistory $entry) => ['at' => $entry->occurred_at, 'status' => $entry->to_status]);
+        $completion = $history->firstWhere('to_status', JapicCertificationStatus::Completed);
+        $completedAt = $completion?->occurred_at ?? $case->completed_at;
+        // Intake always opens Pending. Use dedicated milestones only if the corresponding event is absent.
+        if ($case->started_at !== null && ! $history->contains('to_status', JapicCertificationStatus::Drafting)
+            && ($completedAt === null || $case->started_at < $completedAt)) {
+            $transitions->push(['at' => $case->started_at, 'status' => JapicCertificationStatus::Drafting]);
+        }
+        if ($completion === null && $completedAt !== null) {
+            $transitions->push(['at' => $completedAt, 'status' => JapicCertificationStatus::Completed]);
+        }
+
+        return $transitions->sortBy('at');
     }
 }

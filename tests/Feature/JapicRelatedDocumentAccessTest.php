@@ -49,7 +49,7 @@ class JapicRelatedDocumentAccessTest extends TestCase
         $processing->forceFill(['status' => JapicCertificationStatus::Completed, 'completed_at' => now(), 'completed_by' => $japic->id])->save();
 
         $this->actingAs($ib39)->get(route('japic.certifications.workspace', $processing))
-            ->assertOk()->assertSee('Official JAPIC certification draft preview')
+            ->assertOk()->assertSee('Official Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification draft preview')
             ->assertSee('Document History')->assertDontSee('Save Draft')->assertDontSee('Upload Certification');
         $this->actingAs($ib39)->get(route('japic.certifications.preview', $processing))
             ->assertOk()->assertSee('JOINT AFP-PNP');
@@ -71,7 +71,7 @@ class JapicRelatedDocumentAccessTest extends TestCase
         $this->actingAs($japic)->get(route('japic.certifications.records.cdr', $processing))
             ->assertRedirect(route('cdr.workspace', $cdr));
         $this->actingAs($japic)->get(route('cdr.workspace', $cdr))
-            ->assertOk()->assertSee('Final CDR')->assertSee('Comments &amp; Remarks', false)
+            ->assertOk()->assertSee('Final Custodial Debriefing Report')->assertSee('Comments &amp; Remarks', false)
             ->assertSee('Document History')->assertSee(route('cdr.documents.preview', ['cdr' => $cdr, 'file' => 1]), false);
         $this->actingAs($japic)->get(route('japic.cdr.documents.preview', $cdr))->assertOk();
         $this->actingAs($japic)->get(route('japic.cdr.documents.download', $cdr))->assertForbidden();
@@ -80,7 +80,7 @@ class JapicRelatedDocumentAccessTest extends TestCase
         $this->actingAs($ib39)->get(route('cdr.workspace', $cdr))
             ->assertRedirect(route('ib39.cdr.edit', $cdr));
         $this->actingAs($ib39)->get(route('ib39.cdr.edit', $cdr))
-            ->assertOk()->assertSee('Uploaded Final CDR')->assertSee('Comments &amp; Remarks', false)->assertSee('Document History');
+            ->assertOk()->assertSee('Uploaded Final Custodial Debriefing Report')->assertSee('Comments &amp; Remarks', false)->assertSee('Document History');
         $this->actingAs($ib39)->get(route('ib39.cdr.documents.preview', $cdr))->assertOk();
         $this->actingAs($ib39)->get(route('ib39.cdr.documents.download', $cdr))->assertOk();
 
@@ -226,7 +226,7 @@ class JapicRelatedDocumentAccessTest extends TestCase
             ->assertRedirect(route('japic.certifications.workspace', $processing));
         $this->actingAs($ib39)->get(route('japic.certifications.workspace', $processing))
             ->assertOk()
-            ->assertSee('Uploaded final JAPIC certification')
+            ->assertSee('Uploaded final Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification')
             ->assertSee('Comments &amp; Remarks', false)
             ->assertSee('Document History')
             ->assertSee(route('japic.certifications.document-versions.preview', [$processing, $current, 'file' => 1]), false)

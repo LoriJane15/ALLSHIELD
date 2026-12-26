@@ -64,7 +64,7 @@ class Ib39CdrWorkspaceTest extends TestCase
             ->assertRedirect(route('ib39.cdr.edit', $cdr));
         $this->actingAs($this->actor)->get(route('ib39.cdr.edit', $cdr))
             ->assertOk()
-            ->assertSee('CDR Drafting Workspace')
+            ->assertSee('Custodial Debriefing Report Drafting Workspace')
             ->assertSee('Custodial Debriefing Report')
             ->assertSee('All changes saved')
             ->assertSee('Preview Draft')
@@ -92,10 +92,10 @@ class Ib39CdrWorkspaceTest extends TestCase
 
         $this->actingAs($this->actor)->get(route('ib39.cdr.show', $cdr))
             ->assertOk()
-            ->assertSee('Uploaded Final CDR')
+            ->assertSee('Uploaded Final Custodial Debriefing Report')
             ->assertSee('Completed workspace assessment')
             ->assertSee('fieldset class="cdr-read-only-fields" disabled', false)
-            ->assertSee('View Uploaded CDR')
+            ->assertSee('View Uploaded Custodial Debriefing Report')
             ->assertSee('Completed / Read-only')
             ->assertDontSee('Preview Draft')
             ->assertSee('Comments &amp; Remarks', false)
@@ -157,7 +157,7 @@ class Ib39CdrWorkspaceTest extends TestCase
             ->assertOk()
             ->assertSeeInOrder(['Draft Created', 'Saved as Draft', 'Added: Assessment', 'Draft Updated', 'Updated: Assessment'])
             ->assertSee('Juan Dela Cruz')
-            ->assertSee('CDR Workspace')
+            ->assertSee('Custodial Debriefing Report Workspace')
             ->assertSee('September 29, 2026, 11:01 PM');
     }
 
@@ -168,10 +168,10 @@ class Ib39CdrWorkspaceTest extends TestCase
 
         $this->actingAs($this->actor)->get(route('ib39.cdr.show', $cdr))
             ->assertOk()
-            ->assertSee('Final CDR Uploaded')
+            ->assertSee('Final Custodial Debriefing Report Uploaded')
             ->assertSee('completed-cdr.pdf')
             ->assertSee('Juan Dela Cruz')
-            ->assertSee('39th IB')
+            ->assertSee('39th Infantry Battalion')
             ->assertSee('datetime=', false)
             ->assertDontSee('Version 1')
             ->assertDontSee('Replace CDR')
@@ -187,7 +187,7 @@ class Ib39CdrWorkspaceTest extends TestCase
             ->assertOk()
             ->assertSee('Completed')
             ->assertDontSee('Version 1')
-            ->assertSee('View Completed CDR')
+            ->assertSee('View Completed Custodial Debriefing Report')
             ->assertSee('fieldset class="cdr-read-only-fields" disabled', false)
             ->assertSee('Comments &amp; Remarks', false)
             ->assertSee('Document History')
@@ -215,7 +215,7 @@ class Ib39CdrWorkspaceTest extends TestCase
 
         $response = $this->actingAs($this->actor)->get(route('ib39.cdr.edit', $cdr))->assertOk();
         $response->assertSee('Juan Dela Cruz')
-            ->assertSee('39th IB')
+            ->assertSee('39th Infantry Battalion')
             ->assertSee('Sep 29, 2026 · 11:01 PM')
             ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt; Updated Section C.', false)
             ->assertDontSee('<script>alert(1)</script>', false);
@@ -305,7 +305,7 @@ class Ib39CdrWorkspaceTest extends TestCase
                 $response = $this->actingAs($viewer)->get(route('cdr.workspace', $cdr))->assertOk();
                 $response->assertSeeInOrder(array_column(array_slice($comments, 0, $index + 1), 1));
                 $response->assertSee($author->name)
-                    ->assertSee($author->role === '39th_ib' ? '39th IB' : strtoupper($author->role))
+                    ->assertSee(config("shield.roles.{$author->role}.label"))
                     ->assertSee(now()->format('M d, Y'));
             }
         }
@@ -343,7 +343,7 @@ class Ib39CdrWorkspaceTest extends TestCase
 
         $this->actingAs($japic)->get(route('cdr.workspace', $cdr))
             ->assertOk()
-            ->assertSee('Final CDR')
+            ->assertSee('Final Custodial Debriefing Report')
             ->assertSee('src="'.route('cdr.documents.preview', ['cdr' => $cdr, 'file' => 1]).'#toolbar=0&amp;navpanes=0"', false)
             ->assertDontSee('CDR Document Preview')
             ->assertDontSee('Workspace Alias')
@@ -405,7 +405,7 @@ class Ib39CdrWorkspaceTest extends TestCase
 
         $this->actingAs($japic)->get(route('cdr.workspace', $cdr))
             ->assertOk()
-            ->assertSee('Final CDR')
+            ->assertSee('Final Custodial Debriefing Report')
             ->assertSee(route('cdr.documents.preview', $cdr))
             ->assertSee('<iframe class="cdr-uploaded-preview"', false)
             ->assertDontSee('name="content[alias]"', false)

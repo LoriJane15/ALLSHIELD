@@ -1,5 +1,5 @@
 @extends('layouts.skydash-v')
-@section('title', '39th IB Dashboard')
+@section('title', '39th Infantry Battalion Dashboard')
 @section('heading', '39th Infantry Battalion')
 
 @push('styles')
@@ -50,6 +50,37 @@
         background: #fff;
         color: #0b4da2;
     }
+    .ib39-reporting-filter {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .5rem;
+        justify-self: start;
+        max-width: 100%;
+    }
+    .ib39-reporting-filter label {
+        margin: 0;
+        color: var(--ib39-ink);
+        font-size: .8125rem;
+        font-weight: 600;
+    }
+    .ib39-reporting-filter .form-select,
+    .ib39-reporting-filter .ib39-btn-primary {
+        min-height: 2.125rem;
+    }
+    .ib39-reporting-filter .form-select {
+        width: auto;
+        max-width: 100%;
+        border-color: var(--ib39-border);
+        border-radius: .5rem;
+        color: var(--ib39-ink);
+        font-size: .8125rem;
+    }
+    .ib39-reporting-filter .ib39-btn-primary { padding: .375rem .75rem; }
+    .ib39-reporting-filter :focus-visible {
+        outline: 2px solid #0b4da2;
+        outline-offset: 2px;
+    }
     .ib39-kpi-grid, .ib39-chart-grid {
         display: grid;
         gap: .75rem;
@@ -59,20 +90,14 @@
         grid-template-columns: repeat(4, minmax(0, 1fr));
         grid-auto-rows: 1fr;
     }
-    .ib39-kpi, .ib39-panel {
+    .ib39-panel {
         min-width: 0;
         border: 1px solid var(--ib39-border);
         border-radius: .75rem;
         background: #fff;
         padding: .875rem 1rem;
     }
-    .ib39-kpi {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: .35rem;
-    }
-    .ib39-kpi h2, .ib39-panel h2 {
+    .ib39-panel h2 {
         margin: 0;
         color: var(--ib39-ink);
         font-size: .875rem;
@@ -80,11 +105,24 @@
         line-height: 1.35;
         overflow-wrap: anywhere;
     }
-    .ib39-kpi strong {
-        color: var(--ib39-ink);
-        font-size: 1.55rem;
-        font-variant-numeric: tabular-nums;
-        line-height: 1.2;
+    .ib39-chart-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: .5rem .75rem;
+    }
+    .ib39-chart-header > div {
+        flex: 1 1 10rem;
+        min-width: 0;
+    }
+    .ib39-chart-header .ib39-btn-outline {
+        margin-inline-start: auto;
+        padding: .3rem .65rem;
+        white-space: nowrap;
+    }
+    .ib39-chart-header .ib39-btn-outline:focus-visible {
+        outline: 2px solid #0b4da2;
+        outline-offset: 2px;
     }
     .ib39-chart {
         position: relative;
@@ -125,10 +163,11 @@
     }
     @media (max-width: 767px) {
         .ib39-chart-grid { grid-template-columns: minmax(0, 1fr); }
-        .ib39-kpi, .ib39-panel { padding: .75rem; }
+        .ib39-panel { padding: .75rem; }
         .ib39-attention-table th, .ib39-attention-table td { padding: .4rem .2rem; }
     }
     @media (max-width: 359px) {
+        .ib39-reporting-filter { flex-direction: column; align-items: flex-start; }
         .ib39-kpi-grid { grid-template-columns: minmax(0, 1fr); }
     }
 </style>
@@ -139,63 +178,112 @@
     <header class="ib39-dash-hero">
         <div>
             <h1 class="ib39-dash-title">39th Infantry Battalion</h1>
-            <p class="ib39-dash-sub">Surfaced FR case processing and geographic threat monitoring</p>
+            <p class="ib39-dash-sub">Surfaced Former Rebel case processing and geographic threat monitoring</p>
         </div>
         <div class="ib39-dash-actions">
-            <a href="{{ route('ib39.fr-profiles.create') }}" class="ib39-btn-primary">Record Surfaced FR</a>
+            <a href="{{ route('ib39.fr-profiles.create') }}" class="ib39-btn-primary">Record Surfaced Former Rebel</a>
             <a href="{{ route('ib39.areas.index') }}" class="ib39-btn-outline">Manage Areas</a>
         </div>
     </header>
 
-    <section class="ib39-kpi-grid" aria-label="39th IB summary">
+    <form method="get" action="{{ route('ib39.dashboard.reporting') }}" class="ib39-reporting-filter"
+          aria-label="Dashboard reporting period">
+        @foreach (explode('&', http_build_query($reportingFilter['query'])) as $parameter)
+            @if ($parameter !== '')
+                @php
+                    [$name, $value] = explode('=', $parameter, 2);
+                @endphp
+                <input type="hidden" name="{{ urldecode($name) }}" value="{{ urldecode($value) }}">
+            @endif
+        @endforeach
+        <label for="ib39-reporting-year">Reporting Year</label>
+        <select class="form-select form-select-sm" id="ib39-reporting-year" name="chart_year">
+            @foreach ($reportingFilter['years'] as $year)
+                <option value="{{ $year }}" @selected($reportingFilter['year'] === $year)>{{ $year }}</option>
+            @endforeach
+        </select>
+        <button type="submit" class="ib39-btn-primary">Apply</button>
+    </form>
+
+    <section class="ib39-kpi-grid" aria-label="39th Infantry Battalion summary" data-allshield-summary-grid>
         @foreach ([
-            'Surfaced FRs' => $stats['registered_frs'],
-            'CDR Requiring Completion' => $stats['cdr_requiring_completion'],
-            'Active FEA' => $stats['active_fea'],
-            'Konsolidado Barangays' => $stats['konsolidado_barangays'],
-        ] as $label => $count)
-            <div class="ib39-kpi">
-                <h2>{{ $label }}</h2>
-                <strong>{{ number_format($count) }}</strong>
+            'registered_frs' => ['Surfaced Former Rebels', 'blue', 'mdi-account-group-outline'],
+            'cdr_requiring_completion' => ['Custodial Debriefing Reports Requiring Completion', 'amber', 'mdi-clipboard-alert-outline'],
+            'active_fea' => ['Currently Active Firearms, Explosives, and Ammunition Cases Opened in '.$reportingFilter['year'], 'purple', 'mdi-folder-open-outline'],
+            'konsolidado_barangays' => ['Konsolidado Barangays', 'red', 'mdi-map-marker-alert-outline'],
+        ] as $metric => [$label, $tone, $icon])
+            <div class="ib39-kpi" data-allshield-summary="{{ $tone }}"
+                 @if ($metric === 'konsolidado_barangays') data-summary-classification="konsolidado" @endif>
+                <div data-summary-header>
+                    <span data-summary-icon aria-hidden="true"><i class="mdi {{ $icon }}"></i></span>
+                </div>
+                <h2 data-summary-label>{{ $label }}</h2>
+                <strong data-summary-value>{{ number_format($stats[$metric]) }}</strong>
+                <p class="ib39-chart-note" data-summary-note>{{ $reportingFilter['asOf'] }}</p>
             </div>
         @endforeach
     </section>
 
     @php
+        $year = $reportingFilter['year'];
         $chartTitles = [
-            'cdr' => ['CDR Status', 'No CDR cases.', 'cases'],
-            'fea' => ['FEA Status', 'No FEA workspaces.', 'cases'],
-            'registrations' => ['Monthly FR Registration Trend', 'No registrations in the last 12 months.', 'registrations'],
-            'geography' => ['Barangay Geographic Classification', 'No barangays with a current classification.', 'barangays'],
+            'cdr' => ['Custodial Debriefing Report Status', "No Custodial Debriefing Report records are available for $year.", 'cases'],
+            'fea' => ['Firearms, Explosives, and Ammunition Status', "No Firearms, Explosives, and Ammunition processing records are available for $year.", 'cases'],
+            'registrations' => ['Monthly Former Rebel Registration Trend', "No registrations in $year.", 'registrations'],
+            'geography' => ['Barangay Geographic Classification', "No barangay classifications are available as of $year.", 'barangays'],
+        ];
+        $chartActions = [
+            'cdr' => ['route' => 'ib39.fr-profiles.index', 'label' => 'Former Rebel Profiles'],
+            'fea' => ['route' => 'ib39.fea.index', 'label' => 'Firearms, Explosives, and Ammunition Processing'],
+            'geography' => ['route' => 'ib39.areas.index', 'label' => 'Area Management'],
         ];
     @endphp
-    @foreach ([['cdr', 'fea'], ['registrations'], ['geography']] as $keys)
+    @foreach ([['registrations'], ['cdr', 'fea'], ['geography']] as $keys)
         <div class="{{ count($keys) === 2 ? 'ib39-chart-grid' : 'ib39-chart-wide' }}">
             @foreach ($keys as $key)
                 @php
                     [$title, $empty, $unit] = $chartTitles[$key];
                 @endphp
                 <section class="ib39-panel" aria-labelledby="ib39-{{ $key }}-heading">
-                    <h2 id="ib39-{{ $key }}-heading">{{ $title }}</h2>
-                    @if ($key === 'geography')
-                        <p class="ib39-chart-note">Manually maintained barangay records</p>
-                    @endif
+                    <header class="ib39-chart-header">
+                        <div>
+                            <h2 id="ib39-{{ $key }}-heading">{{ $title }}</h2>
+                            <p id="ib39-{{ $key }}-period" class="ib39-chart-note">{{ $reportingFilter['asOf'] }}</p>
+                        </div>
+                        @isset($chartActions[$key])
+                            <a href="{{ route($chartActions[$key]['route']) }}" class="ib39-btn-outline"
+                               aria-label="See More: {{ $chartActions[$key]['label'] }}">See More</a>
+                        @endisset
+                    </header>
                     <div class="ib39-chart">
                         <canvas data-ib39-chart="{{ $key }}" role="img" aria-labelledby="ib39-{{ $key }}-heading"
-                                aria-describedby="ib39-{{ $key }}-values"></canvas>
+                                aria-describedby="ib39-{{ $key }}-period ib39-{{ $key }}-values"></canvas>
                     </div>
-                    @if (! array_sum($charts[$key]['counts']))
+                    @if ($key === 'cdr' ? ! $charts[$key]['hasRecords'] : ! array_sum($charts[$key]['counts']))
                         <p class="ib39-chart-note">{{ $empty }}</p>
                     @endif
                     <ul class="visually-hidden" id="ib39-{{ $key }}-values">
-                        @foreach ($charts[$key]['labels'] as $index => $label)
-                            <li>
-                                {{ $label }}, {{ number_format($charts[$key]['counts'][$index]) }} {{ $unit }}
-                                @isset($charts[$key]['ranges'][$index])
-                                    ({{ $charts[$key]['ranges'][$index] }})
-                                @endisset
-                            </li>
-                        @endforeach
+                        @if ($key === 'cdr')
+                            @foreach (array_slice($charts[$key]['monthLabels'], 0, $charts[$key]['reportedMonths']) as $index => $month)
+                                <li>
+                                    {{ $month }}
+                                    <ul>
+                                        @foreach ($charts[$key]['series'] as $status => $counts)
+                                            <li>{{ $status }}, {{ number_format($counts[$index]) }} {{ Str::plural('report', $counts[$index]) }}</li>
+                                        @endforeach
+                                    </ul>
+                                </li>
+                            @endforeach
+                        @else
+                            @foreach ($charts[$key]['labels'] as $index => $label)
+                                <li>
+                                    {{ $label }}, {{ number_format($charts[$key]['counts'][$index]) }} {{ $unit }}
+                                    @isset($charts[$key]['ranges'][$index])
+                                        ({{ $charts[$key]['ranges'][$index] }})
+                                    @endisset
+                                </li>
+                            @endforeach
+                        @endif
                     </ul>
                 </section>
             @endforeach
@@ -242,7 +330,7 @@
                          style="width: 64px; height: 64px; border-radius: 50%; background: #ecfdf5; color: #059669; font-size: 2rem;">
                         <i class="mdi mdi-check-circle-outline"></i>
                     </div>
-                    <h3 class="h4 font-weight-bold text-dark mb-1" id="recordSuccessModalLabel">Surfaced FR Recorded</h3>
+                    <h3 class="h4 font-weight-bold text-dark mb-1" id="recordSuccessModalLabel">Surfaced Former Rebel Recorded</h3>
                     <p class="text-muted small mb-3">Profile registered with its assigned reference code.</p>
 
                     @if ($modalData)

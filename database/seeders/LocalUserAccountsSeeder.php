@@ -23,7 +23,7 @@ class LocalUserAccountsSeeder extends Seeder
             ['katuparan_admin', 'System Katuparan Administrator', 'admin'],
             ['lgu_officer', 'System LGU Officer', 'lgu'],
             ['agency_officer', 'System Government Agency Officer', 'gov_agency'],
-            ['mblrc_officer', 'System MBLRC Officer', 'mblrc'],
+            ['mblrc_officer', 'System MBRLC Officer', 'mblrc'],
             ['ib39_officer', 'System 39th IB Officer', '39th_ib'],
             ['afp_officer', 'System AFP Officer', 'afp'],
             ['japic_officer', 'System JAPIC Officer', 'japic'],

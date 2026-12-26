@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
 @section('title', 'Locations')
-@section('heading', 'RCSP Locations & GIS Coverage')
+@section('heading', 'Retooled Community Support Program Locations & Geographic Information System Coverage')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/vendors/leaflet/leaflet.css') }}" />
@@ -57,8 +57,8 @@
     {{-- Executive Page Header --}}
     <div class="sa-page-header">
         <div>
-            <h1 class="sa-hero-title">RCSP Locations &amp; GIS Coverage</h1>
-            <p class="sa-hero-subtitle">Spatial distribution of geotagged Former Rebels and RCSP priority barangays across Davao del Sur</p>
+            <h1 class="sa-hero-title">Retooled Community Support Program Locations &amp; Geographic Information System Coverage</h1>
+            <p class="sa-hero-subtitle">Spatial distribution of geotagged Former Rebels and Retooled Community Support Program priority barangays across Davao del Sur</p>
         </div>
         <div class="sa-header-chips">
             <span class="sa-header-chip">
@@ -105,9 +105,9 @@
                     </div>
                     <span class="sa-stat-badge sa-badge-royal">{{ $avgOverallProgress }}% avg</span>
                 </div>
-                <div class="sa-stat-title">RCSP Priority Barangays</div>
+                <div class="sa-stat-title">Retooled Community Support Program Priority Barangays</div>
                 <div class="sa-stat-number" style="color: var(--sa-royal);">{{ number_format($totalBarangays) }}</div>
-                <div class="sa-stat-hint">Average phase completion across LGUs</div>
+                <div class="sa-stat-hint">Average phase completion across Local Government Units</div>
             </div>
             <div class="sa-stat-progress-bar">
                 <div class="sa-stat-progress-fill sa-fill-royal" style="width: {{ $avgOverallProgress }}%;"></div>
@@ -120,7 +120,7 @@
                     <div class="sa-stat-icon-wrap sa-icon-sky">
                         <i class="mdi mdi-account-group"></i>
                     </div>
-                    <span class="sa-stat-badge sa-badge-sky">GIS Markers</span>
+                    <span class="sa-stat-badge sa-badge-sky">Geographic Information System Markers</span>
                 </div>
                 <div class="sa-stat-title">Mapped Beneficiaries</div>
                 <div class="sa-stat-number" style="color: var(--sa-sky);">{{ number_format($totalBeneficiaries) }}</div>
@@ -285,8 +285,8 @@
                 @empty
                     <div class="sa-empty-state">
                         <div class="sa-empty-icon"><i class="mdi mdi-map-marker-off"></i></div>
-                        <div class="sa-empty-title">No RCSP Locations Assigned</div>
-                        <p class="sa-empty-subtitle">No RCSP priority barangays are currently registered in the system.</p>
+                        <div class="sa-empty-title">No Retooled Community Support Program Locations Assigned</div>
+                        <p class="sa-empty-subtitle">No Retooled Community Support Program priority barangays are currently registered in the system.</p>
                     </div>
                 @endforelse
             </div>

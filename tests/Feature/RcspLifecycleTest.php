@@ -11,8 +11,10 @@ use App\Models\RcspFormReview;
 use App\Models\RcspPhase;
 use App\Models\RcspPhaseTransition;
 use App\Models\User;
+use App\Services\WorkflowNotificationWriter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -91,6 +93,71 @@ class RcspLifecycleTest extends TestCase
             ->post(route('admin.rcsp.review', $this->rb), [
                 'statuses' => $statuses, 'remarks' => [],
             ])->assertRedirect();
+    }
+
+    public function test_barangay_notifications_follow_committed_submission_versions_and_review_outcomes(): void
+    {
+        $activity = RcspActivity::where('rcsp_barangay_id', $this->rb->id)->firstOrFail();
+        $submit = route('lgu.monitoring.submit', [$this->rb, $activity]);
+        $review = route('admin.rcsp.review', $this->rb);
+        $inactive = User::factory()->role('admin')->create(['is_active' => false]);
+        $otherMunicipality = Municipality::create(['name' => 'Separate municipality']);
+        $outside = User::factory()->lgu($otherMunicipality->id)->create();
+        $colleague = User::factory()->lgu($this->muni->id)->create();
+
+        DB::beginTransaction();
+        try {
+            $this->actingAs($this->lgu)->post($submit, ['conduct' => 'no'])->assertSessionHasNoErrors();
+            $this->assertDatabaseCount('notifications', 0);
+        } finally {
+            DB::rollBack();
+        }
+        $this->assertDatabaseCount('notifications', 0);
+
+        $outcomes = [
+            'disapproved' => ['Barangay Activity Requires Correction', 'action'],
+            'to be complied' => ['Barangay Activity Requires Compliance', 'action'],
+            'to be conducted' => ['Barangay Activity Returned for Conduct', 'action'],
+            'approved' => ['Barangay Activity Approved', 'success'],
+        ];
+        foreach ($outcomes as $outcome => [$title, $tone]) {
+            $this->actingAs($this->lgu)->post($submit, ['conduct' => 'no'])->assertSessionHasNoErrors();
+            $form = RcspForm::where('rcsp_activity_id', $activity->id)->latest('submission_version')->firstOrFail();
+            $submissionNotice = $this->admin->notifications()->where('type', WorkflowNotificationWriter::SUBMISSION)->get()
+                ->sole(fn ($item) => $item->data['record_id'] === $form->id);
+            $this->assertSame('action', $submissionNotice->data['severity']);
+            $this->actingAs($this->admin)->getJson(route('notifications.snapshot'))->assertOk()
+                ->assertSee('Barangay Activity Submitted for Review')->assertSee($activity->description);
+            $this->post(route('notifications.open', $submissionNotice))->assertRedirect(route('admin.rcsp.show', $this->rb));
+
+            $payload = ['statuses' => [$form->id => $outcome], 'remarks' => [$form->id => 'Review fixture']];
+            if ($outcome === 'disapproved') {
+                DB::beginTransaction();
+                try {
+                    $this->post($review, $payload)->assertSessionHasNoErrors();
+                    $this->assertSame(0, $colleague->notifications()->count());
+                } finally {
+                    DB::rollBack();
+                }
+            }
+            $this->post($review, $payload)->assertSessionHasNoErrors();
+            $this->post($review, $payload)->assertSessionHasErrors("statuses.{$form->id}");
+            $decision = $colleague->notifications()->where('type', WorkflowNotificationWriter::REVIEW)->get()
+                ->sole(fn ($item) => $item->data['title'] === $title);
+            $this->assertSame($tone, $decision->data['severity']);
+            $this->actingAs($colleague)->get(route('notifications.index'))->assertOk()->assertSee($title);
+            $this->post(route('notifications.open', $decision))->assertRedirect(route('lgu.monitoring.show', $this->rb));
+        }
+
+        $this->assertSame(4, $this->admin->notifications()->count());
+        $this->assertSame(4, $this->lgu->unreadNotifications()->count());
+        $this->assertSame(4, $colleague->notifications()->count());
+        $this->assertSame(0, $inactive->notifications()->count());
+        $this->assertSame(0, $outside->notifications()->count());
+
+        $colleague->update(['municipality_id' => $otherMunicipality->id]);
+        $this->actingAs($colleague->fresh())->getJson(route('notifications.snapshot'))->assertOk()
+            ->assertSee('Notification details unavailable')->assertDontSee($this->barangay->name);
     }
 
     public function test_lgu_submit_creates_forms_stores_files_and_moves_barangay_to_ongoing(): void

@@ -155,12 +155,13 @@ class SurfacedFrProgressTimelineTest extends TestCase
 
         $listUrl = route('ib39.fr-profiles.index', ['search' => $record->reference_number]);
         $this->actingAs($ib39)->get($listUrl)->assertOk()
-            ->assertSee('badge-new">JAPIC Certified</span>', false)
+            ->assertSee('title="Certified by the Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee">JAPIC Certified</span>', false)
             ->assertDontSee('FEA Completed');
 
         foreach ($profiles as [$user, $url]) {
             $this->actingAs($user)->get($url)->assertOk()
-                ->assertSee('badge-pill-case">JAPIC Certified</span>', false)
+                ->assertSee('>JAPIC Certified</span>', false)
+                ->assertSee('<span class="sr-only">Certified by the Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee</span>', false)
                 ->assertDontSee('FEA Completed');
         }
         foreach ($assistancePages as [$user, $url]) {
@@ -177,18 +178,18 @@ class SurfacedFrProgressTimelineTest extends TestCase
         $this->assertPhase($record, 'fea', 'completed', 'Completed');
         $this->assertPhase($record, 'reintegration', 'not-started', 'Not Started', true);
         $this->actingAs($ib39)->get($listUrl)->assertOk()
-            ->assertSee('badge-new">FEA Completed</span>', false)
+            ->assertSee('title="Firearms, Explosives, and Ammunition Processing Completed">FEA Completed</span>', false)
             ->assertDontSee('JAPIC Certified');
 
         foreach ($profiles as [$user, $url]) {
             $this->actingAs($user)->get($url)->assertOk()
-                ->assertSee('badge-pill-case">FEA Completed</span>', false)
-                ->assertSee('FEA Completion Recorded')
+                ->assertSee('>FEA Completed</span>', false)
+                ->assertSee('Firearms, Explosives, and Ammunition Completion Recorded')
                 ->assertDontSee('JAPIC Certified');
         }
         foreach ($assistancePages as [$user, $url, $feaRecordsUrl]) {
             $this->actingAs($user)->get($url)->assertOk()
-                ->assertSee('FEA Processing Completed')
+                ->assertSee('Firearms, Explosives, and Ammunition Processing Completed')
                 ->assertSee('September 14, 2026')
                 ->assertSee('href="'.$feaRecordsUrl.'"', false)
                 ->assertDontSee('No documents available');
@@ -285,7 +286,13 @@ class SurfacedFrProgressTimelineTest extends TestCase
         $processing = $this->createJapic($record, $cdrFinal, $japic);
         $this->completeJapic($processing, $japic);
         $enrollment = PswdoEnrollment::query()->forceCreate(['ib39_surfaced_former_rebel_id' => $record->id]);
-        $orderedLabels = ['CDR', 'JAPIC Certification', 'PSWDO Enrollment', 'FEA Processing', 'Reintegration'];
+        $orderedLabels = [
+            'Custodial Debriefing Report',
+            'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification',
+            'Provincial Social Welfare and Development Office Enrollment',
+            'Firearms, Explosives, and Ammunition Processing',
+            'Reintegration',
+        ];
 
         $profiles = [
             [$ib39, route('ib39.fr-profiles.show', $record)],
@@ -299,7 +306,7 @@ class SurfacedFrProgressTimelineTest extends TestCase
 
         foreach ($profiles as [$user, $url]) {
             $this->actingAs($user)->get($url)->assertOk()
-                ->assertSee('Surfaced FR Progress')
+                ->assertSee('Surfaced Former Rebel Progress')
                 ->assertSee('aria-label="Surfaced former rebel workflow progress"', false)
                 ->assertSee('aria-current="step"', false)
                 ->assertSeeInOrder($orderedLabels);

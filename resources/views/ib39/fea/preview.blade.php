@@ -78,7 +78,7 @@
 @unless($pdfMode)
     <nav class="screen-controls no-print" aria-label="Draft preview controls">
         <strong class="warning">{{ $document->document_type->label() }} — Preview</strong>
-        <a href="{{ route('ib39.fea.show', ['fea' => $fea, 'document' => $document->id]) }}">Back to FEA Workspace</a>
+        <a href="{{ route('ib39.fea.show', ['fea' => $fea, 'document' => $document->id]) }}">Back to Firearms, Explosives, and Ammunition Workspace</a>
         @if($draft !== null)
             @can('downloadGeneratedDraft', [$document, $fea])
                 <a href="{{ route('ib39.fea.documents.draft.download', [$fea, $document]) }}">Download PDF</a>

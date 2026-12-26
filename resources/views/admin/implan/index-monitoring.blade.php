@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'IMPLAN Monitoring')
-@section('heading', 'IMPLAN Monitoring')
+@section('title', 'Implementation Plan Monitoring')
+@section('heading', 'Implementation Plan Monitoring')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/superadmin-dashboard.css') }}">
@@ -38,7 +38,7 @@
     {{-- Executive Page Header --}}
     <div class="sa-page-header">
         <div>
-            <h1 class="sa-hero-title">IMPLAN Monitoring &amp; Municipal Directory</h1>
+            <h1 class="sa-hero-title">Implementation Plan Monitoring &amp; Municipal Directory</h1>
             <p class="sa-hero-subtitle">Read-only official Implementation Plan (IMPLAN) submissions grouped by municipality across Davao del Sur</p>
         </div>
         <div class="sa-header-chips">
@@ -50,7 +50,7 @@
             <span class="sa-header-chip">
                 <i class="mdi mdi-city-variant-outline"></i>
                 <strong>{{ number_format($activeLGUs) }}/{{ number_format($totalMunicipalities) }}</strong>
-                <span>Active LGUs</span>
+                <span>Active Local Government Units</span>
             </span>
             <span class="sa-header-chip">
                 <span class="sa-pulse-dot"></span>
@@ -88,7 +88,7 @@
                 </div>
                 <div class="sa-stat-title">Total Submitted Rows</div>
                 <div class="sa-stat-number" style="color: var(--sa-royal);">{{ number_format($totalSubmittedRows) }}</div>
-                <div class="sa-stat-hint">Submitted IMPLAN line items</div>
+                <div class="sa-stat-hint">Submitted Implementation Plan line items</div>
             </div>
             <div class="sa-stat-progress-bar">
                 <div class="sa-stat-progress-fill sa-fill-royal" style="width: {{ $totalSubmittedRows > 0 ? 100 : 0 }}%;"></div>
@@ -101,11 +101,11 @@
                     <div class="sa-stat-icon-wrap sa-icon-sky">
                         <i class="mdi mdi-check-circle-outline"></i>
                     </div>
-                    <span class="sa-stat-badge sa-badge-sky">{{ $activePct }}% of LGUs</span>
+                    <span class="sa-stat-badge sa-badge-sky">{{ $activePct }}% of Local Government Units</span>
                 </div>
                 <div class="sa-stat-title">Active Submissions</div>
                 <div class="sa-stat-number" style="color: var(--sa-sky);">{{ number_format($activeLGUs) }}</div>
-                <div class="sa-stat-hint">LGUs with submitted IMPLANs</div>
+                <div class="sa-stat-hint">Local Government Units with submitted Implementation Plans</div>
             </div>
             <div class="sa-stat-progress-bar">
                 <div class="sa-stat-progress-fill sa-fill-sky" style="width: {{ $activePct }}%;"></div>
@@ -120,9 +120,9 @@
                     </div>
                     <span class="sa-stat-badge sa-badge-amber">{{ $pendingPct }}% awaiting</span>
                 </div>
-                <div class="sa-stat-title">Pending LGUs</div>
+                <div class="sa-stat-title">Pending Local Government Units</div>
                 <div class="sa-stat-number" style="color: var(--sa-amber);">{{ number_format($pendingLGUs) }}</div>
-                <div class="sa-stat-hint">Without submitted IMPLAN rows</div>
+                <div class="sa-stat-hint">Without submitted Implementation Plan rows</div>
             </div>
             <div class="sa-stat-progress-bar">
                 <div class="sa-stat-progress-fill sa-fill-amber" style="width: {{ $pendingPct }}%;"></div>
@@ -138,8 +138,8 @@
                     <i class="mdi mdi-city-variant-outline"></i>
                 </div>
                 <div>
-                    <h3 class="sa-card-title">Municipality IMPLAN Directory</h3>
-                    <p class="sa-card-subtitle">Select a municipality or component city to view its official IMPLAN sheet and supporting records</p>
+                    <h3 class="sa-card-title">Municipality Implementation Plan Directory</h3>
+                    <p class="sa-card-subtitle">Select a municipality or component city to view its official Implementation Plan sheet and supporting records</p>
                 </div>
             </div>
 
@@ -190,7 +190,7 @@
                                 </div>
 
                                 <a href="{{ route('admin.implan.municipality', $municipality) }}" class="muni-action-btn">
-                                    <span>Open Official IMPLAN</span>
+                                    <span>Open Official Implementation Plan</span>
                                     <i class="mdi mdi-arrow-right"></i>
                                 </a>
                             </div>

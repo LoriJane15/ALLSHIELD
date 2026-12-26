@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'RCSP Monitoring Form')
-@section('heading', 'RCSP Implementation Monitoring Form')
+@section('title', 'Retooled Community Support Program Monitoring Form')
+@section('heading', 'Retooled Community Support Program Implementation Monitoring Form')
 
 @php
     $reviewableForms = $forms->where('status', 'submitted');
@@ -27,7 +27,7 @@
         <!-- Header Section -->
         <div class="text-center mb-4">
             <div class="d-flex justify-content-center align-items-center gap-3">
-                <img src="{{ asset('assets/img/agencies/dilg.png') }}" alt="DILG Logo" style="width: 100px;">
+                <img src="{{ asset('assets/img/agencies/dilg.png') }}" alt="Department of the Interior and Local Government Logo" style="width: 100px;">
                 <img src="{{ asset('assets/img/LGRC.GIF') }}" alt="KC Logo" style="width: 100px;">
             </div>
             <h6 class="fw-bold mt-3">Local Government Provincial</h6>

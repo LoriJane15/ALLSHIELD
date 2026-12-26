@@ -8,10 +8,12 @@ use App\Models\Implementation;
 use App\Models\ImplementationPlan;
 use App\Models\Municipality;
 use App\Models\User;
+use App\Services\WorkflowNotificationWriter;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -90,6 +92,80 @@ class ImplanAgencyResponseIsolationTest extends TestCase
             ->assertDontSee('name="remarks"', false);
 
         $this->assertFalse(app('router')->getRoutes()->hasNamedRoute('lgu.implan.rows.store'));
+    }
+
+    public function test_plan_notifications_cover_multiple_agencies_and_only_their_first_decisions(): void
+    {
+        $plan = $this->implan;
+        $plan->update(['status' => 'not yet started', 'agencies' => [$this->agencies['A']->id, $this->agencies['B']->id]]);
+        $inactive = User::factory()->govAgency($this->agencies['A']->id)->create(['is_active' => false]);
+        $otherMunicipality = Municipality::create(['name' => 'Unrelated municipality']);
+        $otherOwner = User::factory()->lgu($otherMunicipality->id)->create();
+        $submitUrl = route('lgu.implan.submit', $plan);
+        $decisionUrl = route('gov_agency.implan.respond', $plan);
+        $this->actingAs($otherOwner)->post($submitUrl)->assertForbidden();
+
+        DB::beginTransaction();
+        try {
+            $this->actingAs($this->lgu)->post($submitUrl)->assertRedirect();
+            $this->assertDatabaseCount('notifications', 0);
+        } finally {
+            DB::rollBack();
+        }
+        $this->assertSame('not yet started', $plan->fresh()->status);
+        $this->assertDatabaseCount('notifications', 0);
+
+        $this->post($submitUrl)->assertRedirect();
+        $this->post($submitUrl)->assertRedirect();
+        foreach (['A', 'B'] as $key) {
+            $recipient = $this->agencyUsers[$key];
+            $item = $recipient->notifications()->sole();
+            $this->assertSame(WorkflowNotificationWriter::ASSIGNMENT, $item->type);
+            $this->assertSame('action', $item->data['severity']);
+            $this->actingAs($recipient)->getJson(route('notifications.snapshot'))->assertOk()->assertJsonPath('unread', 1)
+                ->assertSee('Implementation Plan Assigned');
+            $this->post(route('notifications.open', $item))->assertRedirect(route('gov_agency.implan.show', $plan));
+        }
+        $this->assertSame(0, $inactive->notifications()->count());
+        $this->assertSame(0, $this->agencyUsers['C']->notifications()->count());
+        $this->actingAs($this->agencyUsers['C'])->post($decisionUrl, ['response_status' => 'accepted'])->assertForbidden();
+
+        DB::beginTransaction();
+        try {
+            $this->actingAs($this->agencyUsers['A'])->post($decisionUrl, ['response_status' => 'accepted'])->assertRedirect();
+            $this->assertSame(0, $this->lgu->notifications()->count());
+        } finally {
+            DB::rollBack();
+        }
+        $this->assertSame(0, $this->lgu->notifications()->count());
+
+        $this->post($decisionUrl, ['response_status' => 'accepted'])->assertRedirect();
+        $this->post($decisionUrl, ['response_status' => 'accepted'])->assertRedirect();
+        $this->post($decisionUrl, ['response_status' => 'rejected', 'rejection_reason' => 'Reversed decision'])->assertRedirect();
+        $this->actingAs($this->agencyUsers['B'])->post($decisionUrl, [
+            'response_status' => 'rejected', 'rejection_reason' => 'Initial rejection',
+        ])->assertRedirect();
+
+        $this->assertSame('ongoing', $plan->fresh()->status);
+        $this->assertSame(0, $otherOwner->notifications()->count());
+        $notices = $this->lgu->notifications()->where('type', WorkflowNotificationWriter::DECISION)->get();
+        $this->assertCount(2, $notices);
+        $accepted = $notices->sole(fn ($item) => $item->data['severity'] === 'success');
+        $rejected = $notices->sole(fn ($item) => $item->data['severity'] === 'critical');
+        $this->actingAs($this->lgu)->get(route('notifications.index'))->assertOk()
+            ->assertSee('Implementation Plan Accepted by Agency')->assertSee('Implementation Plan Rejected by Agency')
+            ->assertSee($this->agencies['B']->name)->assertDontSee('Initial rejection');
+        $this->getJson(route('notifications.snapshot'))->assertJsonPath('unread', 2);
+        $this->post(route('notifications.open', $accepted))->assertRedirect(route('lgu.implan.show', $plan));
+        $this->post(route('notifications.open', $rejected))->assertRedirect(route('lgu.implan.show', $plan));
+
+        $plan->update(['agencies' => [$this->agencies['B']->id]]);
+        $outsideNotice = $this->agencyUsers['A']->notifications()->sole();
+        $this->actingAs($this->agencyUsers['A'])->getJson(route('notifications.snapshot'))->assertOk()
+            ->assertSee('Notification details unavailable')->assertDontSee($plan->program);
+        $this->post(route('notifications.open', $outsideNotice))->assertRedirect(route('notifications.index'));
+        $plan->update(['lgu_user_id' => $otherOwner->id]);
+        $this->actingAs($this->lgu)->post(route('notifications.open', $rejected))->assertRedirect(route('notifications.index'));
     }
 
     public function test_crafted_lgu_updates_cannot_change_historical_remarks(): void
@@ -357,8 +433,8 @@ class ImplanAgencyResponseIsolationTest extends TestCase
         $lguView = $this->actingAs($this->lgu)->get(route('lgu.implan.show', $this->implan))
             ->assertOk()
             ->assertSee('LGU original program')
-            ->assertSee('View Agency IMPLANs')
-            ->assertSee('Agency IMPLAN Responses')
+            ->assertSee('View Agency Implementation Plans')
+            ->assertSee('Agency Implementation Plan Responses')
             ->assertDontSee('Manage implementation details and mode of verification.')
             ->assertDontSee('LGU original and responsible-agency responses.')
             ->assertDontSee('data-print-implan', false)
@@ -470,7 +546,7 @@ class ImplanAgencyResponseIsolationTest extends TestCase
             ->get(route('gov_agency.implan.show', $this->implan))
             ->assertOk()
             ->assertSee('Implementation Plan')
-            ->assertSee('Official IMPLAN Format')
+            ->assertSee('Official Implementation Plan Format')
             ->assertDontSee('Manage implementation details and mode of verification.')
             ->assertDontSee('LGU baseline with attributed agency responses.')
             ->assertSee('DILG')
@@ -693,7 +769,7 @@ class ImplanAgencyResponseIsolationTest extends TestCase
             ->assertDontSee('Add File')
             ->assertDontSee('addFileModal')
             ->assertSee('Mode of Verification')
-            ->assertSee('Add MOV')
+            ->assertSee('Add Mode of Verification')
             ->assertSee('Add Mode of Verification')
             ->assertSee('Select file(s)')
             ->assertSee('Accepted formats: JPG, PNG, GIF')
@@ -704,7 +780,7 @@ class ImplanAgencyResponseIsolationTest extends TestCase
             ->assertDontSee('Documentation')
             ->assertDontSee('Add Photo')
             ->assertDontSee('Upload Photo');
-        $this->assertSame(1, substr_count($agencyImplanPage->getContent(), 'Add Mode of Verification'));
+        $this->assertSame(1, substr_count($agencyImplanPage->getContent(), 'data-bs-target="#addPhotoModal"'));
 
         $this->actingAs($this->lgu)
             ->get(route('lgu.implan.show', $this->implan))
@@ -756,7 +832,7 @@ class ImplanAgencyResponseIsolationTest extends TestCase
         $page = $this->actingAs($this->lgu)
             ->get(route('lgu.implan.show', $this->implan))
             ->assertOk()
-            ->assertSee('View Agency IMPLANs')
+            ->assertSee('View Agency Implementation Plans')
             ->assertDontSee('LGU original and responsible-agency responses.');
 
         $document = new DOMDocument;

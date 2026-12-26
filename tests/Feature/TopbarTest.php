@@ -62,7 +62,7 @@ class TopbarTest extends TestCase
         $agency = GovAgency::create([
             'name' => 'Department of Test Services',
             'acronym' => 'DTS',
-            'profile' => 'DTS.png',
+            'profile' => 'DILG.png',
         ]);
         $user = User::factory()->govAgency($agency->id)->create([
             'name' => 'DTS Account',
@@ -71,7 +71,7 @@ class TopbarTest extends TestCase
 
         $this->actingAs($user)->get(route('chat.index'))
             ->assertOk()
-            ->assertSee('src="'.asset('assets/logoAgency/DTS.png').'"', false)
+            ->assertSee('src="'.asset('assets/logoAgency/DILG.png').'"', false)
             ->assertSee('DTS Account');
     }
 
@@ -88,6 +88,25 @@ class TopbarTest extends TestCase
             ->assertSee('<span class="menu-title">Messages</span>', false)
             ->assertSee('data-chat-nav-badge', false)
             ->assertDontSee('data-notification-badge', false);
+
+        $horizontal = view('layouts.skydash-h')->render();
+        $this->assertStringContainsString('data-notification-inbox', $horizontal);
+        $this->assertStringContainsString('View All Notifications', $horizontal);
+        $this->assertStringContainsString('id="notificationDropdown"', $horizontal);
+    }
+
+    public function test_all_registered_roles_share_the_same_empty_inbox_and_history_link(): void
+    {
+        foreach (['super_admin', 'admin', 'lgu', 'gov_agency', '39th_ib', 'japic', 'pswdo', 'mblrc', 'afp'] as $role) {
+            $user = User::factory()->role($role)->create();
+            $this->actingAs($user)->get(route('notifications.index'))
+                ->assertOk()
+                ->assertSee('View All Notifications')
+                ->assertSee('No notifications yet.')
+                ->assertSee('data-notification-inbox', false)
+                ->assertDontSee('data-notification-badge', false);
+            $this->getJson(route('notifications.snapshot'))->assertOk()->assertJsonPath('unread', 0);
+        }
     }
 
     public function test_notification_badge_uses_only_the_authenticated_users_real_unread_records(): void
@@ -100,9 +119,11 @@ class TopbarTest extends TestCase
 
         $this->actingAs($viewer)->get(route('chat.index'))
             ->assertOk()
-            ->assertSee('href="'.route('japic.dashboard').'#notifications-heading"', false)
+            ->assertSeeInOrder(['class="notification-indicator-btn"', 'href="'.route('notifications.index').'"', 'id="notificationDropdown"'], false)
+            ->assertDontSee('href="'.route('japic.dashboard').'#notifications-heading"', false)
             ->assertSee('data-notification-badge', false)
             ->assertSee('aria-label="1 unread notifications"', false);
+        $this->get(route('notifications.index'))->assertOk();
 
         DB::table('notifications')
             ->where('notifiable_type', $viewer->getMorphClass())
@@ -114,6 +135,24 @@ class TopbarTest extends TestCase
             ->assertDontSee('data-notification-badge', false);
     }
 
+    public function test_pswdo_notification_bell_uses_history_and_keeps_unread_notification_links(): void
+    {
+        $viewer = User::factory()->role('pswdo')->create();
+        $this->insertNotification($viewer);
+        $notification = $viewer->notifications()->sole();
+
+        $this->actingAs($viewer)->get(route('pswdo.dashboard'))->assertOk()
+            ->assertSeeInOrder([
+                'class="notification-indicator-btn"',
+                'href="'.route('notifications.index').'"',
+                'id="notificationDropdown"',
+            ], false)
+            ->assertSee('aria-label="1 unread notifications"', false)
+            ->assertSee(route('notifications.open', $notification->id), false)
+            ->assertDontSee('Account Notifications');
+        $this->get(route('notifications.index'))->assertOk();
+    }
+
     public function test_topbar_fails_closed_when_an_isolated_database_has_no_notifications_table(): void
     {
         $user = User::factory()->role('admin')->create();
@@ -122,6 +161,7 @@ class TopbarTest extends TestCase
         $this->actingAs($user)->get(route('chat.index'))
             ->assertOk()
             ->assertSee('notification-indicator-btn', false)
+            ->assertSee('Notifications could not be loaded.')
             ->assertDontSee('data-notification-badge', false);
     }
 

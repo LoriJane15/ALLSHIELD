@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'RCSP Barangays')
-@section('heading', 'DILG — LGU')
+@section('title', 'Retooled Community Support Program Barangays')
+@section('heading', 'Department of the Interior and Local Government — Local Government Unit')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/superadmin-dashboard.css') }}">
@@ -41,7 +41,7 @@
     {{-- Executive Page Header --}}
     <div class="sa-page-header">
         <div>
-            <h1 class="sa-hero-title">RCSP Barangay Evaluation</h1>
+            <h1 class="sa-hero-title">Retooled Community Support Program Barangay Evaluation</h1>
             <p class="sa-hero-subtitle">Register, monitor, and manage Retooled Community Support Program barangays in {{ $municipalName }}.</p>
         </div>
         <div class="sa-header-chips">
@@ -60,7 +60,7 @@
                     data-bs-toggle="modal"
                     data-bs-target="#addRcspModal">
                 <i class="mdi mdi-plus-circle-outline"></i>
-                <span>Register RCSP Barangay</span>
+                <span>Register Retooled Community Support Program Barangay</span>
             </button>
         </div>
     </div>
@@ -128,7 +128,7 @@
                 </div>
                 <div class="sa-stat-title">Completed</div>
                 <div class="sa-stat-number" style="color: var(--sa-royal);">{{ $completedCount }}</div>
-                <div class="sa-stat-hint">All 5 RCSP phases cleared</div>
+                <div class="sa-stat-hint">All 5 Retooled Community Support Program phases cleared</div>
             </div>
             <div class="sa-stat-progress-bar">
                 <div class="sa-stat-progress-fill sa-fill-royal" style="width: {{ $completedPct }}%;"></div>
@@ -142,13 +142,13 @@
             <div class="lgu-rcsp-toolbar-meta">
                 <h2 class="sa-card-title">
                     <i class="mdi mdi-format-list-bulleted"></i>
-                    <span>Registered RCSP Barangays</span>
+                    <span>Registered Retooled Community Support Program Barangays</span>
                 </h2>
                 <p class="sa-card-subtitle mb-0">
                     @if(request('search'))
                         Showing {{ $rcspBarangays->total() }} result(s) for "{{ request('search') }}"
                     @else
-                        Select a barangay row to open its RCSP monitoring form and phase checklist.
+                        Select a barangay row to open its Retooled Community Support Program monitoring form and phase checklist.
                     @endif
                 </p>
             </div>
@@ -162,7 +162,7 @@
                                class="form-control"
                                placeholder="Search barangay name..."
                                value="{{ request('search') }}"
-                               aria-label="Search RCSP barangays">
+                               aria-label="Search Retooled Community Support Program barangays">
                     </div>
                     @if(request('search'))
                         <a href="{{ route('lgu.rcsp.index') }}" class="sa-btn-clear">
@@ -244,7 +244,7 @@
                                 <div class="lgu-rcsp-actions">
                                     <a href="{{ route('lgu.monitoring.show', $rb) }}"
                                        class="lgu-rcsp-view-btn"
-                                       title="Manage RCSP Monitoring Form">
+                                       title="Manage Retooled Community Support Program Monitoring Form">
                                         <i class="mdi mdi-clipboard-check-outline"></i>
                                         <span>View Form</span>
                                         <i class="mdi mdi-chevron-right"></i>
@@ -253,14 +253,14 @@
                                     <form method="POST"
                                           action="{{ route('lgu.rcsp.destroy', $rb) }}"
                                           class="d-inline"
-                                          data-confirm="Remove RCSP barangay?"
-                                          data-confirm-text="All recorded RCSP activities and documents for this barangay will be permanently deleted."
+                                          data-confirm="Remove Retooled Community Support Program barangay?"
+                                          data-confirm-text="All recorded Retooled Community Support Program activities and documents for this barangay will be permanently deleted."
                                           data-confirm-button="Yes, remove">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit"
                                                 class="sa-icon-btn sa-icon-btn-delete"
-                                                title="Remove RCSP Barangay"
+                                                title="Remove Retooled Community Support Program Barangay"
                                                 aria-label="Remove {{ $rb->barangay?->name ?? 'barangay' }}">
                                             <i class="mdi mdi-trash-can-outline"></i>
                                         </button>
@@ -273,7 +273,7 @@
                             <td colspan="6">
                                 <div class="sa-empty-state">
                                     <i class="mdi mdi-folder-open-outline"></i>
-                                    <h5>No RCSP Barangays Found</h5>
+                                    <h5>No Retooled Community Support Program Barangays Found</h5>
                                     @if(request('search'))
                                         <p class="mb-3">No registered barangays matched "{{ request('search') }}" in {{ $municipalName }}.</p>
                                         <a href="{{ route('lgu.rcsp.index') }}" class="sa-btn-clear">
@@ -281,7 +281,7 @@
                                             <span>Reset Search</span>
                                         </a>
                                     @else
-                                        <p class="mb-3">Get started by enrolling priority barangays within {{ $municipalName }} for RCSP implementation tracking.</p>
+                                        <p class="mb-3">Get started by enrolling priority barangays within {{ $municipalName }} for Retooled Community Support Program implementation tracking.</p>
                                         <button type="button"
                                                 class="sa-header-btn-primary"
                                                 data-bs-toggle="modal"
@@ -321,8 +321,8 @@
                         <i class="mdi mdi-home-map-marker"></i>
                     </div>
                     <div>
-                        <h5 class="clean-modal-title" id="addRcspModalLabel">Register RCSP Barangay</h5>
-                        <p class="clean-modal-subtitle">Enroll a barangay in {{ $municipalName }} for RCSP tracking.</p>
+                        <h5 class="clean-modal-title" id="addRcspModalLabel">Register Retooled Community Support Program Barangay</h5>
+                        <p class="clean-modal-subtitle">Enroll a barangay in {{ $municipalName }} for Retooled Community Support Program tracking.</p>
                     </div>
                 </div>
                 <button type="button" class="lgu-rcsp-modal-close" data-bs-dismiss="modal" aria-label="Close">
@@ -364,7 +364,7 @@
                         @if($available->isEmpty())
                             <div class="lgu-rcsp-modal-alert">
                                 <i class="mdi mdi-information-outline"></i>
-                                <span>All barangays in {{ $municipalName }} are currently registered under the RCSP tracking program.</span>
+                                <span>All barangays in {{ $municipalName }} are registered for Retooled Community Support Program tracking.</span>
                             </div>
                         @endif
                     </div>

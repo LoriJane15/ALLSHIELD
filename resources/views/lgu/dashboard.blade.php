@@ -1,355 +1,233 @@
 @extends('layouts.skydash-v')
-@section('title', 'Dashboard')
-@section('heading', 'DILG — LGU')
+@section('title', 'Local Government Unit Dashboard')
+@section('heading', 'Department of the Interior and Local Government — Local Government Unit')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/superadmin-dashboard.css') }}">
-<link rel="stylesheet" href="{{ asset('assets/css/lgu-dashboard.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/superadmin-dashboard.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/lgu-dashboard.css') }}">
 @endpush
 
 @section('content')
 @php
-    $totalRcsp = (int) ($rcsp['total'] ?? 0);
-    $notStartedCount = (int) ($rcsp['not_started'] ?? 0);
-    $ongoingCount = (int) ($rcsp['ongoing'] ?? 0);
-    $completedCount = (int) ($rcsp['completed'] ?? 0);
-
-    $notStartedPct = $totalRcsp > 0 ? round(($notStartedCount / $totalRcsp) * 100) : 0;
-    $ongoingPct = $totalRcsp > 0 ? round(($ongoingCount / $totalRcsp) * 100) : 0;
-    $completedPct = $totalRcsp > 0 ? round(($completedCount / $totalRcsp) * 100) : 0;
+    $cards = [
+        'completed_barangays' => ['Completed Retooled Community Support Program Barangays', 'green', 'mdi-map-marker-check', 'Barangays that have completed all five phases.'],
+        'incomplete_barangays' => ['Ongoing / Not Started Retooled Community Support Program Barangays', 'amber', 'mdi-map-marker-radius', 'Barangays that have not completed all five phases.'],
+        'ongoing_plans' => ['Ongoing Implementation Plans', 'purple', 'mdi-clipboard-text-outline', $isCurrentYear ? 'Plans with a saved ongoing status.' : 'Historical plan statuses are unavailable.'],
+    ];
+    $chartCards = [
+        'phases' => ['Retooled Community Support Program Barangay Progress Distribution', 'lgu.rcsp.index', 'Retooled Community Support Program Barangays'],
+        'barangays' => ['Registered versus Completed Retooled Community Support Program Barangays', 'lgu.rcsp.index', 'Retooled Community Support Program Barangays'],
+        'plans' => ['Implementation Plan Creations', 'lgu.implan.index', 'Implementation Plans'],
+    ];
+    $coverage = fn (array $counts) => number_format($counts['known']).' barangays covered. '.number_format($counts['unknown']).' unavailable.';
+    $hasPhaseBars = (bool) array_filter($charts['phases']);
 @endphp
 
-<div class="sa-dashboard-wrapper sa-dashboard-clean sa-dashboard-shield">
-    {{-- Executive Page Header --}}
-    <div class="sa-page-header">
+<div class="sa-dashboard-wrapper sa-dashboard-clean sa-dashboard-shield lgu-reporting-dashboard">
+    <header class="sa-page-header">
         <div>
-            <h1 class="sa-hero-title">Good Day, {{ $userFullname }}</h1>
-            <p class="sa-hero-subtitle">Executive summary of RCSP barangay implementation and document submissions in {{ $municipalName }}</p>
+            <h1 class="sa-hero-title">{{ $municipalName }}</h1>
+            <p class="sa-hero-subtitle">Local Government Unit Dashboard</p>
         </div>
         <div class="sa-header-chips">
             <a href="{{ route('lgu.rcsp.index') }}" class="sa-header-chip">
-                <i class="mdi mdi-map"></i>
-                <strong>{{ $totalRcsp }}</strong>
-                <span>RCSP Barangays</span>
+                <i class="mdi mdi-map" aria-hidden="true"></i>
+                <span>Retooled Community Support Program Barangays</span>
             </a>
             <a href="{{ route('lgu.implan.index') }}" class="sa-header-chip">
-                <i class="mdi mdi-file-document-box-outline"></i>
-                <span>IMPLAN</span>
+                <i class="mdi mdi-file-document-box-outline" aria-hidden="true"></i>
+                <span>Implementation Plans</span>
             </a>
-            <span class="sa-header-chip">
-                <span class="sa-pulse-dot"></span>
-                <span>{{ now()->format('M d, Y') }}</span>
-            </span>
         </div>
-    </div>
+    </header>
 
-    {{-- Top Executive KPI Cards (4 Balanced Pillars) --}}
-    <div class="sa-stat-grid">
-        <div class="sa-stat-card sa-card-accent-primary">
-            <div>
-                <div class="sa-stat-header">
-                    <div class="sa-stat-icon-wrap sa-icon-primary">
-                        <i class="mdi mdi-home-map-marker"></i>
-                    </div>
-                    <span class="sa-stat-badge sa-badge-primary">{{ $municipalName }}</span>
+    <form method="get" action="{{ route('lgu.dashboard') }}" class="lgu-year-filter" aria-label="Dashboard reporting year">
+        <label for="lgu-reporting-year">Reporting Year</label>
+        <select class="form-select form-select-sm" id="lgu-reporting-year" name="chart_year">
+            @foreach ($reportingYears as $year)
+                <option value="{{ $year }}" @selected($reportingYear === $year)>{{ $year }}</option>
+            @endforeach
+        </select>
+        <button class="sa-header-btn-primary" type="submit">Apply</button>
+    </form>
+
+    <section class="sa-stat-grid lgu-summary-grid" aria-label="Municipality reporting summary" data-allshield-summary-grid>
+        @foreach ($cards as $key => [$title, $color, $icon, $description])
+            <div class="sa-stat-card" data-allshield-summary="{{ $color }}">
+                <div class="sa-stat-header" data-summary-header>
+                    <div class="sa-stat-icon-wrap" data-summary-icon aria-hidden="true"><i class="mdi {{ $icon }}"></i></div>
                 </div>
-                <div class="sa-stat-title">Total RCSP Barangays</div>
-                <div class="sa-stat-number" style="color: var(--sa-primary);">{{ $totalRcsp }}</div>
-                <div class="sa-stat-hint">Priority jurisdiction barangays</div>
-            </div>
-            <div class="sa-stat-progress-bar">
-                <div class="sa-stat-progress-fill sa-fill-primary" style="width: {{ $totalRcsp > 0 ? 100 : 0 }}%;"></div>
-            </div>
-        </div>
-
-        <div class="sa-stat-card sa-card-accent-sky">
-            <div>
-                <div class="sa-stat-header">
-                    <div class="sa-stat-icon-wrap sa-icon-sky">
-                        <i class="mdi mdi-alert-circle-outline"></i>
-                    </div>
-                    <span class="sa-stat-badge sa-badge-sky">{{ $notStartedPct }}% pending</span>
+                <h2 class="sa-stat-title" data-summary-label>{{ $title }}</h2>
+                <div class="sa-stat-number" data-summary-value>
+                    @if ($stats[$key] === null)
+                        <span class="lgu-unavailable">Unavailable</span>
+                    @else
+                        {{ number_format($stats[$key]) }}
+                    @endif
                 </div>
-                <div class="sa-stat-title">Pending / Not Started</div>
-                <div class="sa-stat-number" style="color: var(--sa-sky);">{{ $notStartedCount }}</div>
-                <div class="sa-stat-hint">Awaiting Phase 1 initiation</div>
-            </div>
-            <div class="sa-stat-progress-bar">
-                <div class="sa-stat-progress-fill sa-fill-sky" style="width: {{ $notStartedPct }}%;"></div>
-            </div>
-        </div>
-
-        <div class="sa-stat-card sa-card-accent-amber">
-            <div>
-                <div class="sa-stat-header">
-                    <div class="sa-stat-icon-wrap sa-icon-amber">
-                        <i class="mdi mdi-progress-clock"></i>
-                    </div>
-                    <span class="sa-stat-badge sa-badge-amber">{{ $ongoingPct }}% active</span>
+                <p data-summary-note>{{ $reportingPeriod }}</p>
+                <div class="lgu-summary-description" data-summary-note>
+                    <p class="mb-0">{{ $description }}</p>
+                    @if (str_ends_with($key, '_barangays') && $snapshot['unknown'] > 0)
+                        <p class="mb-0 mt-1">{{ $coverage($snapshot) }}</p>
+                    @endif
                 </div>
-                <div class="sa-stat-title">On-Going Implementation</div>
-                <div class="sa-stat-number" style="color: var(--sa-amber);">{{ $ongoingCount }}</div>
-                <div class="sa-stat-hint">Active RCSP phases</div>
             </div>
-            <div class="sa-stat-progress-bar">
-                <div class="sa-stat-progress-fill sa-fill-amber" style="width: {{ $ongoingPct }}%;"></div>
-            </div>
-        </div>
+        @endforeach
+    </section>
 
-        <div class="sa-stat-card sa-card-accent-royal">
-            <div>
-                <div class="sa-stat-header">
-                    <div class="sa-stat-icon-wrap sa-icon-royal">
-                        <i class="mdi mdi-check-decagram"></i>
-                    </div>
-                    <span class="sa-stat-badge sa-badge-royal">{{ $completedPct }}% completed</span>
-                </div>
-                <div class="sa-stat-title">Fully Completed</div>
-                <div class="sa-stat-number" style="color: var(--sa-royal);">{{ $completedCount }}</div>
-                <div class="sa-stat-hint">All phases cleared</div>
-            </div>
-            <div class="sa-stat-progress-bar">
-                <div class="sa-stat-progress-fill sa-fill-royal" style="width: {{ $completedPct }}%;"></div>
-            </div>
-        </div>
-    </div>
-
-    {{-- Balanced Row 1: RCSP Progress Distribution & Recent Activity --}}
-    <div class="sa-analytics-grid">
-        {{-- Left: RCSP Barangay Progress Distribution --}}
-        <div class="sa-card">
-            <div class="sa-card-header">
-                <div class="sa-card-header-left">
-                    <div class="sa-card-header-icon">
-                        <i class="mdi mdi-chart-bar"></i>
-                    </div>
+    <div class="lgu-reporting-charts">
+        @foreach ($chartCards as $key => [$title, $destination, $module])
+            <section class="sa-card lgu-chart-card" data-chart-card="{{ $key }}" aria-labelledby="lgu-{{ $key }}-heading">
+                <header class="sa-card-header lgu-chart-header">
                     <div>
-                        <h3 class="sa-card-title">RCSP Barangay Progress Distribution</h3>
-                        <p class="sa-card-subtitle">Status breakdown across {{ $totalRcsp }} priority barangays in {{ $municipalName }}</p>
+                        <h2 class="sa-card-title" id="lgu-{{ $key }}-heading">{{ $title }}</h2>
+                        <p class="lgu-chart-note" id="lgu-{{ $key }}-period">{{ $reportingPeriod }}</p>
+                    </div>
+                    <a class="lgu-chart-action" href="{{ route($destination) }}" aria-label="See More: {{ $module }}">See More</a>
+                </header>
+                <div class="sa-card-body">
+                    @if ($key === 'barangays')
+                        <p class="lgu-chart-note mb-2" id="lgu-barangays-note">
+                            Only dated registrations and verified completions are plotted.
+                            @if ($eventCoverage['undated_registrations'] || $eventCoverage['undated_completions'])
+                                Missing reliable dates for {{ number_format($eventCoverage['undated_registrations']) }}
+                                {{ str('registration')->plural($eventCoverage['undated_registrations']) }} and
+                                {{ number_format($eventCoverage['undated_completions']) }} possible {{ str('completion')->plural($eventCoverage['undated_completions']) }}.
+                                Months without confirmed counts are blank.
+                            @endif
+                        </p>
+                    @elseif ($key === 'plans')
+                        <dl class="lgu-plan-totals" id="lgu-plans-totals">
+                            <dt>Total Created Implementation Plans</dt>
+                            <dd class="lgu-created-total">{{ number_format(array_sum($charts['created'])) }}</dd>
+                        </dl>
+                    @elseif (! $hasPhaseBars || $snapshot['unknown'] > 0 || ! $isCurrentYear)
+                        <p class="lgu-chart-note mb-2" id="lgu-phases-note">
+                            @if (! $hasPhaseBars)
+                                {{ $snapshot['unknown'] > 0 ? 'Active phase counts are unavailable.' : 'No barangays are assigned to an active phase at the reporting cutoff.' }}
+                            @endif
+                            @if ($snapshot['unknown'] > 0 || ! $isCurrentYear)
+                                {{ $coverage($snapshot) }}
+                            @endif
+                        </p>
+                    @endif
+                    @php($hasNote = $key === 'barangays' || ($key === 'phases' && (! $hasPhaseBars || $snapshot['unknown'] > 0 || ! $isCurrentYear)))
+                    <div class="lgu-chart-box">
+                        <canvas id="lgu-chart-{{ $key }}" role="img" aria-labelledby="lgu-{{ $key }}-heading"
+                                aria-describedby="lgu-{{ $key }}-period{{ $hasNote ? ' lgu-'.$key.'-note' : '' }}{{ $key === 'plans' ? ' lgu-plans-totals' : '' }}"></canvas>
                     </div>
                 </div>
-                <div class="sa-chart-legend">
-                    <span class="sa-chart-legend-item"><span class="sa-breakdown-dot" style="background: #7c96b8;"></span>Pending</span>
-                    <span class="sa-chart-legend-item"><span class="sa-breakdown-dot" style="background: #f8a000;"></span>Ongoing</span>
-                    <span class="sa-chart-legend-item"><span class="sa-breakdown-dot" style="background: #002858;"></span>Completed</span>
-                </div>
-            </div>
-            <div class="sa-card-body">
-                <div class="lgu-chart-box">
-                    <canvas id="rcspBarChart"></canvas>
-                </div>
-            </div>
-        </div>
-
-        {{-- Right: Recent Activity --}}
-        <div class="sa-card">
-            <div class="sa-card-header">
-                <div class="sa-card-header-left">
-                    <div class="sa-card-header-icon" style="background: var(--sa-amber-light); color: var(--sa-amber); border-color: rgba(248, 160, 0, 0.24);">
-                        <i class="mdi mdi-bell-outline"></i>
-                    </div>
-                    <div>
-                        <h3 class="sa-card-title">Recent Activity</h3>
-                        <p class="sa-card-subtitle">Latest submissions and review updates</p>
-                    </div>
-                </div>
-                <span class="sa-stat-badge sa-badge-primary">Live Feed</span>
-            </div>
-            <div class="sa-card-body">
-                @if ($recentDocuments->isNotEmpty())
-                    <div class="lgu-activity-list">
-                        @foreach ($recentDocuments->take(5) as $doc)
-                            @php
-                                $pillClass = match ($doc->status) {
-                                    'approved' => 'approved',
-                                    'disapproved' => 'disapproved',
-                                    'submitted', 'updated' => 'submitted',
-                                    default => 'pending',
-                                };
-                            @endphp
-                            <div class="lgu-activity-row">
-                                <div class="lgu-activity-left">
-                                    <div class="lgu-activity-icon">
-                                        <i class="mdi mdi-file-check-outline"></i>
-                                    </div>
-                                    <div style="min-width: 0;">
-                                        <div class="lgu-activity-title">{{ $doc->rcspBarangay?->barangay?->name ?? 'RCSP Barangay' }}</div>
-                                        <div class="lgu-activity-meta">
-                                            <span>{{ $doc->phase?->name ?? 'Phase Submission' }}</span>
-                                            <span>&middot;</span>
-                                            <span><i class="mdi mdi-clock-outline"></i> {{ $doc->created_at?->diffForHumans() }}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <span class="sa-status-pill {{ $pillClass }}">
-                                    <span class="sa-status-dot"></span>
-                                    <span>{{ ucfirst($doc->status) }}</span>
-                                </span>
-                            </div>
-                        @endforeach
-                    </div>
-                @else
-                    <div class="sa-empty-state">
-                        <div class="sa-empty-icon"><i class="mdi mdi-bell-off-outline"></i></div>
-                        <div class="sa-empty-title">No Recent Activity</div>
-                        <p class="sa-empty-subtitle">Submissions and reviews will appear here in real-time.</p>
-                    </div>
-                @endif
-            </div>
-        </div>
+            </section>
+        @endforeach
     </div>
 
-    {{-- Row 2: Document Submissions Overview Table --}}
-    <div class="sa-card mb-0">
-        <div class="sa-card-header">
-            <div class="sa-card-header-left">
-                <div class="sa-card-header-icon">
-                    <i class="mdi mdi-file-document-box-multiple-outline"></i>
-                </div>
-                <div>
-                    <h3 class="sa-card-title">Recent RCSP Document Submissions</h3>
-                    <p class="sa-card-subtitle">Track incoming forms, phase verification, and LGU uploads</p>
-                </div>
+    <section class="sa-card lgu-attention" aria-labelledby="lgu-attention-heading">
+        <header class="sa-card-header">
+            <div>
+                <h2 class="sa-card-title" id="lgu-attention-heading">Cases Requiring Attention</h2>
+                <p class="lgu-chart-note">Current records requiring municipal action</p>
             </div>
-            <span class="sa-stat-badge sa-badge-primary">{{ $recentDocuments->count() }} latest</span>
-        </div>
-
+        </header>
         <div class="sa-card-body">
-            @if ($recentDocuments->isNotEmpty())
-                <div class="table-responsive">
+            @if ($attention->isEmpty())
+                <p class="text-muted mb-0">No cases currently require attention.</p>
+            @else
+                <div class="table-responsive" tabindex="0" role="region" aria-labelledby="lgu-attention-heading">
                     <table class="sa-table">
                         <thead>
                             <tr>
-                                <th>Phase &amp; Document</th>
-                                <th>RCSP Barangay</th>
-                                <th>Date &amp; Timestamp</th>
-                                <th class="text-end">Verification Status</th>
+                                <th scope="col">Record Name</th>
+                                <th scope="col">Module</th>
+                                <th scope="col">Concern</th>
+                                <th scope="col">Current Status</th>
+                                <th scope="col">Relevant Date</th>
+                                <th scope="col">Action</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach ($recentDocuments as $doc)
-                                @php
-                                    $pillClass = match ($doc->status) {
-                                        'approved' => 'approved',
-                                        'disapproved' => 'disapproved',
-                                        'submitted', 'updated' => 'submitted',
-                                        default => 'pending',
-                                    };
-                                @endphp
+                            @foreach ($attention as $case)
                                 <tr>
-                                    <td>
-                                        <div class="sa-doc-title-cell">
-                                            <span class="sa-doc-dot-icon">
-                                                <i class="mdi mdi-file-check-outline"></i>
-                                            </span>
-                                            <div>
-                                                <div class="fw-bold text-dark" style="font-size: 0.85rem;">{{ $doc->phase?->name ?? 'Phase Submission' }}</div>
-                                                <div class="text-muted" style="font-size: 0.72rem;">Form verification</div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span class="fw-semibold text-dark">{{ $doc->rcspBarangay?->barangay?->name ?? '—' }}</span>
-                                    </td>
-                                    <td>
-                                        <div class="fw-semibold text-dark" style="font-size: 0.82rem;">{{ $doc->created_at?->format('d F Y') }}</div>
-                                        <div class="text-muted" style="font-size: 0.72rem;">{{ $doc->created_at?->format('h:i A') }}</div>
-                                    </td>
-                                    <td class="text-end">
-                                        <span class="sa-status-pill {{ $pillClass }}">
-                                            <span class="sa-status-dot"></span>
-                                            <span>{{ ucfirst($doc->status) }}</span>
-                                        </span>
-                                    </td>
+                                    <th scope="row">{{ $case['name'] }}</th>
+                                    <td>{{ $case['module'] }}</td>
+                                    <td>{{ $case['concern'] }}</td>
+                                    <td><span class="lgu-attention-status {{ $case['priority'] <= 2 ? 'lgu-attention-returned' : '' }}">{{ $case['status'] }}</span></td>
+                                    <td>{{ $case['date']?->format('F j, Y') ?? '—' }}</td>
+                                    <td><a href="{{ $case['url'] }}" aria-label="Review {{ $case['name'] }}">Review</a></td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
-            @else
-                <div class="sa-empty-state">
-                    <div class="sa-empty-icon"><i class="mdi mdi-folder-outline"></i></div>
-                    <div class="sa-empty-title">No Document Submissions Yet</div>
-                    <p class="sa-empty-subtitle">No document records found yet for {{ $municipalName }}.</p>
-                </div>
             @endif
         </div>
-    </div>
+    </section>
 </div>
 @endsection
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-(function () {
-    const labels = @json($statusChart->keys());
-    const values = @json($statusChart->values());
-    const ctx = document.getElementById('rcspBarChart');
+document.addEventListener('DOMContentLoaded', function () {
+    if (typeof Chart === 'undefined') return;
 
-    if (ctx) {
-        new Chart(ctx, {
+    const data = @json($charts);
+    const series = (label, values, backgroundColor) => ({ label, data: values, backgroundColor });
+    const charts = {
+        phases: {
+            labels: ['Phase 0', 'Phase 1', 'Phase 2', 'Phase 3', 'Phase 4', 'Phase 5'],
+            datasets: [series('Barangays', data.phases, '#1d4ed8')],
+            x: { scaleLabel: { display: true, labelString: 'Program Phase' } },
+            y: { scaleLabel: { display: true, labelString: 'Number of Barangays' } }
+        },
+        barangays: {
+            labels: data.months,
+            datasets: [
+                series('Registered Barangays', data.registered, '#1d4ed8'),
+                {
+                    ...series('Completed Barangays', data.completed, '#15803d'),
+                    type: 'line',
+                    borderColor: '#15803d',
+                    fill: false,
+                    spanGaps: false,
+                    lineTension: 0,
+                    order: -1
+                }
+            ],
+            x: { scaleLabel: { display: true, labelString: 'Month' } },
+            y: { scaleLabel: { display: true, labelString: 'Number of Barangays' } }
+        },
+        plans: {
+            labels: data.months,
+            datasets: [series('Created Implementation Plans', data.created, '#1d4ed8')],
+            x: { scaleLabel: { display: true, labelString: 'Month' } },
+            y: { scaleLabel: { display: true, labelString: 'Number of Implementation Plans' } }
+        }
+    };
+
+    Object.entries(charts).forEach(([key, options]) => {
+        const canvas = document.getElementById('lgu-chart-' + key);
+        if (!canvas || canvas.dataset.chartInitialized) return;
+        new Chart(canvas.getContext('2d'), {
             type: 'bar',
-            data: {
-                labels: labels,
-                datasets: [{
-                    label: 'RCSP Barangays',
-                    data: values,
-                    backgroundColor: [
-                        '#7c96b8', // Pending
-                        '#f8a000', // Ongoing (Shield Gold)
-                        '#002858'  // Completed (Shield Navy)
-                    ],
-                    hoverBackgroundColor: [
-                        '#5e7a9e',
-                        '#d98200',
-                        '#0b4da2'
-                    ],
-                    borderRadius: 8,
-                    borderSkipped: false,
-                    maxBarThickness: 48,
-                    categoryPercentage: 0.55,
-                    barPercentage: 0.65
-                }]
-            },
+            data: { labels: options.labels, datasets: options.datasets },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        backgroundColor: '#002858',
-                        titleColor: '#ffffff',
-                        bodyColor: '#e2e8f0',
-                        padding: 10,
-                        cornerRadius: 8
+                legend: { display: key !== 'phases', position: 'bottom', labels: { boxWidth: 12 } },
+                tooltips: {
+                    filter: (item) => options.datasets[item.datasetIndex].data[item.index] !== null,
+                    callbacks: {
+                        title: (items) => items.length ? (key === 'phases' ? items[0].xLabel : data.monthNames[items[0].index]) : ''
                     }
                 },
                 scales: {
-                    x: {
-                        grid: { display: false, drawBorder: false },
-                        ticks: {
-                            font: { size: 12, weight: '600' },
-                            color: '#475569'
-                        }
-                    },
-                    y: {
-                        beginAtZero: true,
-                        border: { display: false, dash: [4, 4] },
-                        grid: {
-                            color: 'rgba(148, 163, 184, 0.2)',
-                            drawBorder: false
-                        },
-                        ticks: {
-                            stepSize: 1,
-                            precision: 0,
-                            font: { size: 11 },
-                            color: '#94a3b8'
-                        }
-                    }
+                    xAxes: [{ ...options.x, ticks: { maxRotation: key === 'phases' ? 0 : 45 }, gridLines: { display: false } }],
+                    yAxes: [{ ...options.y, ticks: { beginAtZero: true, precision: 0 } }]
                 }
             }
         });
-    }
-})();
+        canvas.dataset.chartInitialized = 'true';
+    });
+});
 </script>
 @endpush

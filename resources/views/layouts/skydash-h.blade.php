@@ -50,20 +50,7 @@
                         </li>
                     </ul>
                     <ul class="navbar-nav navbar-nav-right d-flex align-items-center">
-                        <li class="nav-item me-2 d-flex align-items-center">
-                            <a class="notification-indicator-btn"
-                               href="{{ $notificationDestination }}"
-                               title="Notifications" aria-label="Notifications">
-                                <i class="mdi mdi-bell-outline"></i>
-                                @if ($notificationUnreadCount > 0)
-                                    <span class="badge badge-danger rounded-pill"
-                                          data-notification-badge aria-label="{{ $notificationUnreadCount }} unread notifications"
-                                          style="position: absolute; top: -4px; right: -4px; font-size: 0.65rem; padding: 0.2em 0.45em; font-weight: 750;">
-                                        {{ $notificationUnreadCount }}
-                                    </span>
-                                @endif
-                            </a>
-                        </li>
+                        @includeWhen(auth()->check(), 'layouts.partials.notification-dropdown')
                         <li class="nav-item nav-profile dropdown">
                             <a class="user-profile-pill dropdown-toggle" href="#" data-bs-toggle="dropdown" id="profileDropdown" aria-expanded="false">
                                 <div class="user-avatar-wrap">
@@ -73,11 +60,6 @@
                                 </div>
                                 <div class="user-info-wrap d-none d-sm-flex">
                                     <span class="user-name">{{ auth()->user()->name }}</span>
-                                    @if(auth()->user()->role)
-                                        <span class="user-role-badge">
-                                            {{ str_replace('_', ' ', auth()->user()->role->value ?? auth()->user()->role) }}
-                                        </span>
-                                    @endif
                                 </div>
                                 <i class="mdi mdi-chevron-down user-chevron d-none d-sm-inline-block"></i>
                             </a>
@@ -86,9 +68,12 @@
                                     <img src="{{ $topbarProfileImage ?: asset('assets/img/kc-logo.svg') }}"
                                          onerror="this.onerror=null;this.src='{{ asset('assets/img/kc-logo.svg') }}'"
                                          alt="profile" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1.5px solid #e2e8f0;" />
-                                    <div class="overflow-hidden">
-                                        <div class="font-weight-bold text-dark text-truncate" style="font-size: 0.84rem;">{{ auth()->user()->name }}</div>
-                                        <div class="text-muted small text-truncate" style="font-size: 0.72rem;">{{ auth()->user()->email ?? auth()->user()->username }}</div>
+                                    <div class="user-dropdown-identity">
+                                        <div class="font-weight-bold text-dark" style="font-size: 0.84rem;">{{ auth()->user()->name }}</div>
+                                        @if(!empty($meta['label']))
+                                            <div class="user-role-badge">{{ $meta['label'] }}</div>
+                                        @endif
+                                        <div class="text-muted small" style="font-size: 0.72rem;">{{ auth()->user()->email ?? auth()->user()->username }}</div>
                                     </div>
                                 </div>
                                 <a class="dropdown-item user-dropdown-item" href="{{ route('profile.edit') }}"><i class="ti-settings text-primary"></i> Settings & Account</a>

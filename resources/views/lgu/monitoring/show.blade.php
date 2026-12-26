@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
 @section('title', 'Monitoring Form')
-@section('heading', 'RCSP Implementation Monitoring Form')
+@section('heading', 'Retooled Community Support Program Implementation Monitoring Form')
 
 @php
     $statusClassMap = fn ($s) => match ($s) {
@@ -47,7 +47,7 @@
     <div class="sa-page-header">
         <div>
             <div class="lgu-mon-header-title-row">
-                <h1 class="sa-hero-title mb-0">RCSP Implementation Monitoring Form</h1>
+                <h1 class="sa-hero-title mb-0">Retooled Community Support Program Implementation Monitoring Form</h1>
                 <span class="lgu-mon-barangay-pill">
                     <i class="mdi mdi-map-marker-radius"></i>
                     <span>{{ $rcspBarangay->barangay?->name }} - {{ $rcspBarangay->municipality?->name }}</span>
@@ -119,7 +119,7 @@
                 <i class="mdi mdi-check-decagram"></i>
             </div>
             <div>
-                <div class="fw-bold text-dark">RCSP monitoring completed for this barangay.</div>
+                <div class="fw-bold text-dark">Retooled Community Support Program monitoring completed for this barangay.</div>
                 <div class="small text-muted">All implementation phases and supporting evidences have been cleared.</div>
             </div>
         </div>
@@ -343,7 +343,7 @@
                         <i class="mdi mdi-format-list-checks"></i>
                     </div>
                     <div>
-                        <h5 class="clean-modal-title" id="phasesModalLabel">RCSP Compliance Report</h5>
+                        <h5 class="clean-modal-title" id="phasesModalLabel">Retooled Community Support Program Compliance Report</h5>
                         <p class="clean-modal-subtitle">Approved activities for {{ $rcspBarangay->barangay?->name }}, {{ $rcspBarangay->municipality?->name }}</p>
                     </div>
                 </div>

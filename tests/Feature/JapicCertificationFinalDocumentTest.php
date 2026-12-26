@@ -8,8 +8,11 @@ use App\Models\Ib39CdrFinalDocument;
 use App\Models\JapicCertificationProcessing;
 use App\Models\User;
 use App\Services\JapicCertificationDocumentService;
+use App\Services\PswdoEnrollmentIntakeService;
+use App\Services\WorkflowNotificationWriter;
 use App\Support\JapicCertificationDraftSchema;
 use App\Support\JapicCertificationUploadedFile;
+use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -30,6 +33,48 @@ class JapicCertificationFinalDocumentTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
+    }
+
+    public function test_enrollment_notification_requires_a_committed_new_eligible_intake(): void
+    {
+        [$processing, $japic] = $this->context(JapicCertificationStatus::Pending);
+        $recipient = User::factory()->role('pswdo')->create();
+        $inactive = User::factory()->role('pswdo')->create(['is_active' => false]);
+        $url = route('japic.certifications.final-document.upload', $processing);
+        $this->travelTo(Carbon::parse('2026-12-26 16:01:00', 'Asia/Manila'));
+
+        DB::beginTransaction();
+        try {
+            $this->actingAs($japic)->post($url, $this->payload($processing))->assertRedirect();
+            $this->assertDatabaseCount('notifications', 0);
+        } finally {
+            DB::rollBack();
+        }
+        $this->assertDatabaseCount('pswdo_enrollments', 0);
+        $this->assertDatabaseCount('notifications', 0);
+
+        $this->actingAs($japic)->post($url, $this->payload($processing))->assertRedirect();
+        $record = $processing->surfacedFormerRebel;
+        $enrollment = app(PswdoEnrollmentIntakeService::class)->receiveEligible($record);
+        $item = $recipient->notifications()->sole();
+        $this->assertSame(WorkflowNotificationWriter::ENROLLMENT, $item->type);
+        $this->assertSame('action', $item->data['severity']);
+        $this->assertSame('2026-12-26 16:01:00', $item->getRawOriginal('created_at'));
+        $this->assertSame(0, $inactive->notifications()->count());
+        $this->assertSame(0, $japic->notifications()->count());
+        $this->actingAs($recipient)->getJson(route('notifications.snapshot'))->assertJsonPath('unread', 1);
+        $this->get(route('notifications.index'))->assertOk()
+            ->assertSee('Enrollment Case Received')
+            ->assertSee('Review the case and its enrollment requirements.')
+            ->assertSee('December 26, 2026 at 4:01 PM')
+            ->assertSee('2026-12-26T16:01:00+08:00');
+        $this->post(route('notifications.open', $item))->assertRedirect(route('pswdo.enrollments.show', $enrollment));
+        $this->assertSame('2026-12-26 16:01:00', $item->fresh()->getRawOriginal('created_at'));
+
+        $record->delete();
+        $this->getJson(route('notifications.snapshot'))->assertOk()
+            ->assertSee('Notification details unavailable')->assertDontSee($record->reference_number);
+        $this->post(route('notifications.open', $item))->assertRedirect(route('notifications.index'));
     }
 
     public function test_pending_upload_completes_truthfully_without_fabricating_draft_or_intermediate_events(): void
@@ -227,7 +272,7 @@ class JapicCertificationFinalDocumentTest extends TestCase
 
         $this->actingAs($japic)->get(route('japic.certifications.document-versions.preview', [$completed, $version]))
             ->assertOk()
-            ->assertSee('Actual uploaded JAPIC certification')
+            ->assertSee('Actual uploaded Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification')
             ->assertSee('Print')
             ->assertSee('Download')
             ->assertSee(route('japic.certifications.document-versions.preview', [$completed, $version, 'file' => 1]));
@@ -252,13 +297,13 @@ class JapicCertificationFinalDocumentTest extends TestCase
         $this->assertStringContainsString('Final File Uploaded', $html);
         $this->assertStringContainsString('final-signed.pdf', $html);
         $this->assertStringContainsString($japic->name, $html);
-        $this->assertStringContainsString('JAPIC', $html);
+        $this->assertStringContainsString('Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee', $html);
         $this->assertStringContainsString('datetime=', $html);
         $this->assertStringContainsString('Uploaded Final Certification', $html);
         $this->assertStringContainsString('View Uploaded Certification', $html);
         $this->assertStringContainsString(route('japic.certifications.document-versions.preview', [$completed, $version]), $html);
         $this->assertStringContainsString('Completed / Read-only', $html);
-        $this->assertStringContainsString('fieldset disabled aria-label="Completed JAPIC certification content"', $html);
+        $this->assertStringContainsString('fieldset disabled aria-label="Completed Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification content"', $html);
         $this->assertStringContainsString('name="certificate[narrative_values][fr_name]"', $html);
         $this->assertStringContainsString('Comments &amp; Remarks', $html);
         $this->assertStringContainsString('Document History', $html);
@@ -267,7 +312,7 @@ class JapicCertificationFinalDocumentTest extends TestCase
         $this->assertStringNotContainsString('Save Draft', $html);
         $this->assertStringNotContainsString('id="japicAutoSaveStatus"', $html);
         $this->assertStringNotContainsString('Final certification version 1', $html);
-        $this->assertStringNotContainsString('Official JAPIC certification draft preview', $html);
+        $this->assertStringNotContainsString('Official Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification draft preview', $html);
         $this->assertStringNotContainsString($version->getRawOriginal('storage_path'), $html);
         $this->assertStringNotContainsString('payload', $html);
     }
@@ -282,7 +327,7 @@ class JapicCertificationFinalDocumentTest extends TestCase
         $viewer = User::factory()->role('39th_ib')->create();
 
         $this->actingAs($viewer)->get(route('japic.certifications.workspace', $completed))->assertOk()
-            ->assertSee('Uploaded final JAPIC certification')
+            ->assertSee('Uploaded final Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification')
             ->assertSee(route('japic.certifications.document-versions.preview', [$completed, $version, 'file' => 1]))
             ->assertSee('Comments &amp; Remarks', false)
             ->assertSee('Document History')
@@ -324,7 +369,7 @@ class JapicCertificationFinalDocumentTest extends TestCase
             ->assertSee('View Uploaded Certification')
             ->assertSee('Final Place')
             ->assertSee('value="FINAL-CONTROL-'.$completed->id.'"', false)
-            ->assertSee('fieldset disabled aria-label="Completed JAPIC certification content"', false)
+            ->assertSee('fieldset disabled aria-label="Completed Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification content"', false)
             ->assertSee('Completed / Read-only')
             ->assertSee('Preview Draft')
             ->assertSee('Certification Photograph')
@@ -336,7 +381,7 @@ class JapicCertificationFinalDocumentTest extends TestCase
             ->assertSee('final-signed.pdf')
             ->assertSee('Version 1')
             ->assertSee($japic->name)
-            ->assertSee('JAPIC')
+            ->assertSee('Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee')
             ->assertSee('datetime=', false)
             ->assertDontSee('id="japicAutoSaveStatus"', false)
             ->assertDontSee('Save Draft')

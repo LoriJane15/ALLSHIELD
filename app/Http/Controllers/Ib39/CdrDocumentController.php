@@ -28,8 +28,8 @@ class CdrDocumentController extends Controller
         return redirect()->route('ib39.cdr.show', $cdr)->with(
             'status',
             $hadFinal
-                ? 'A new final CDR file was uploaded and recorded in the document history.'
-                : 'The completed CDR was uploaded and recorded as the final document.'
+                ? 'A new final Custodial Debriefing Report file was uploaded and recorded in the document history.'
+                : 'The completed Custodial Debriefing Report was uploaded and recorded as the final document.'
         );
     }
 

@@ -109,7 +109,7 @@ class AreaController extends Controller
 
         return back()->with(
             'success',
-            "{$result['area']->barangay} is currently {$result['current']->status} ({$result['current']->frs} FRs)."
+            "{$result['area']->barangay} is currently {$result['current']->status} ({$result['current']->frs} Former Rebels)."
         );
     }
 
@@ -129,7 +129,7 @@ class AreaController extends Controller
 
         broadcast(new RcspAreaUpdated($area));
 
-        return back()->with('success', "Successfully removed RCSP data for barangay {$area->barangay}");
+        return back()->with('success', "Successfully removed Retooled Community Support Program data for barangay {$area->barangay}");
     }
 
     public function map(): View

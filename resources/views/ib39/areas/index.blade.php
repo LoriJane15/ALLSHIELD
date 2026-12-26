@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'RCSP Areas')
-@section('heading', 'RCSP Areas')
+@section('title', 'Retooled Community Support Program Areas')
+@section('heading', 'Retooled Community Support Program Areas')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/ib39-areas.css') }}">
@@ -19,14 +19,14 @@
             </div>
             <div>
                 <div class="hero-eyebrow">Geographic Threat Monitoring · 39th Infantry Battalion</div>
-                <h2 class="mb-1">RCSP Barangays & Threat Areas</h2>
+                <h2 class="mb-1">Retooled Community Support Program Barangays & Threat Areas</h2>
                 <p class="mb-0">Manage and classify barangay conflict risk based on former rebel concentration and security monitoring.</p>
             </div>
         </div>
         <div class="d-inline-flex flex-wrap gap-2">
             <button type="button" class="hero-btn-primary" id="addRCSPButton" data-bs-toggle="modal" data-bs-target="#addModal">
                 <i class="mdi mdi-map-marker-plus"></i>
-                <span>Add RCSP Area</span>
+                <span>Add Retooled Community Support Program Area</span>
             </button>
             <a href="{{ route('ib39.map') }}" class="hero-btn-glass">
                 <i class="mdi mdi-crosshairs-gps"></i>
@@ -69,11 +69,11 @@
                 </select>
             </div>
             <div class="col-lg-2 col-md-4 col-6">
-                <label for="frRangeFilter" class="form-label text-muted small font-weight-bold text-uppercase mb-1">FR Range</label>
+                <label for="frRangeFilter" class="form-label text-muted small font-weight-bold text-uppercase mb-1">Former Rebel Range</label>
                 <select name="fr_range" id="frRangeFilter" class="form-select" onchange="this.form.submit()">
                     <option value="">All Counts</option>
                     @foreach (['0-9', '10-14', '15-19', '20+'] as $r)
-                        <option value="{{ $r }}" @selected(request('fr_range') === $r)>{{ $r }} FR's</option>
+                        <option value="{{ $r }}" @selected(request('fr_range') === $r)>{{ $r }} Former Rebels</option>
                     @endforeach
                 </select>
             </div>
@@ -91,7 +91,7 @@
 
         <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top flex-wrap gap-2">
             <span class="text-muted small" id="resultsCount">
-                Showing <strong class="text-dark">{{ $areas->count() }}</strong> of <strong class="text-dark">{{ $areas->total() }}</strong> RCSP barangays
+                Showing <strong class="text-dark">{{ $areas->count() }}</strong> of <strong class="text-dark">{{ $areas->total() }}</strong> Retooled Community Support Program barangays
             </span>
             <div class="d-flex align-items-center gap-3 small text-muted flex-wrap">
                 @foreach ($classifications as $classification)
@@ -139,14 +139,14 @@
                             </td>
                             <td>
                                 <span class="badge bg-light text-dark font-weight-bold px-2 py-1 border">
-                                    {{ $current?->frs ?? 0 }} FR{{ ($current?->frs ?? 0) === 1 ? '' : 's' }}
+                                    {{ $current?->frs ?? 0 }} Former Rebel{{ ($current?->frs ?? 0) === 1 ? '' : 's' }}
                                 </span>
                             </td>
                             <td class="text-end">
                                 <div class="ib39-action-buttons justify-content-end">
                                     @if ($canonicalBarangay)
                                         <button type="button" class="ib39-edit-btn js-edit-area"
-                                                title="Edit RCSP Data" aria-label="Edit {{ $area->barangay }}"
+                                                title="Edit Retooled Community Support Program Data" aria-label="Edit {{ $area->barangay }}"
                                                 data-bs-toggle="modal" data-bs-target="#editModal"
                                                 data-id="{{ $area->id }}"
                                                 data-barangay-id="{{ $canonicalBarangay->id }}"
@@ -159,10 +159,10 @@
                                         </button>
                                     @endif
                                     <form method="POST" action="{{ route('ib39.areas.destroy', $area) }}"
-                                          data-confirm="Remove RCSP data for {{ $area->barangay }}? The barangay stays on the map but is reset to unclassified."
+                                          data-confirm="Remove Retooled Community Support Program data for {{ $area->barangay }}? The barangay stays on the map but is reset to unclassified."
                                           data-confirm-title="Confirm remove" data-confirm-action="Remove" class="d-inline">
                                         @csrf @method('DELETE')
-                                        <button class="ib39-delete-btn" title="Delete RCSP Entry"
+                                        <button class="ib39-delete-btn" title="Delete Retooled Community Support Program Entry"
                                                 aria-label="Delete {{ $area->barangay }}">
                                             <i class="fa fa-trash-o"></i>
                                         </button>
@@ -174,8 +174,8 @@
                         <tr>
                             <td colspan="6" class="ib39-no-results">
                                 <i class="fa fa-search" style="font-size: 2.2rem; color: #cbd5e1; margin-bottom: 0.75rem; display: block;"></i>
-                                <div class="font-weight-bold text-dark">No RCSP Barangays found</div>
-                                <small class="text-muted">Click "Add RCSP Area" to record your first area entry</small>
+                                <div class="font-weight-bold text-dark">No Retooled Community Support Program Barangays found</div>
+                                <small class="text-muted">Click "Add Retooled Community Support Program Area" to record your first area entry</small>
                             </td>
                         </tr>
                     @endforelse
@@ -196,7 +196,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <button type="button" class="ib39-close" data-bs-dismiss="modal" aria-label="Close">&times;</button>
-            <h2 class="ib39-modal-title is-add">Add New RCSP Area</h2>
+            <h2 class="ib39-modal-title is-add">Add New Retooled Community Support Program Area</h2>
 
             <form method="POST" action="{{ route('ib39.areas.store') }}">
                 @csrf
@@ -221,7 +221,7 @@
                     </select>
                 </div>
                 <div class="ib39-form-group">
-                    <label for="add-frs">Number of Former Rebels (FR's)</label>
+                    <label for="add-frs">Number of Former Rebels</label>
                     <input type="number" name="frs" id="add-frs" min="0" placeholder="e.g. 12" required>
                     <div class="ib39-form-info">
                         This count automatically determines the threat classification:
@@ -252,7 +252,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <button type="button" class="ib39-close" data-bs-dismiss="modal" aria-label="Close">&times;</button>
-            <h2 class="ib39-modal-title is-edit">Update RCSP Area</h2>
+            <h2 class="ib39-modal-title is-edit">Update Retooled Community Support Program Area</h2>
 
             <form method="POST" id="editForm">
                 @csrf @method('PUT')
@@ -266,7 +266,7 @@
                     <input type="text" id="edit_barangay" disabled>
                 </div>
                 <div class="ib39-form-group">
-                    <label for="edit_frs">Number of Former Rebels (FR's)</label>
+                    <label for="edit_frs">Number of Former Rebels</label>
                     <input type="number" name="frs" id="edit_frs" min="0" required>
                     <div class="ib39-form-info">
                         Threat status and choropleth color are recalculated automatically upon saving.

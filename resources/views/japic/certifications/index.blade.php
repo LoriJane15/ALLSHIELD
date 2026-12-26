@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'FRs for Certification')
-@section('heading', 'JAPIC Certification')
+@section('title', 'Former Rebels for Certification')
+@section('heading', 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/mblrc-dashboard.css') }}">
@@ -182,7 +182,7 @@
         letter-spacing: 0.05em;
         border-bottom: 1.5px solid #e2e8f0;
         padding: 0.85rem 1.15rem;
-        white-space: nowrap;
+        white-space: normal;
     }
 
     .table-modern tbody td {
@@ -247,9 +247,9 @@
                 <i class="mdi mdi-certificate"></i>
             </div>
             <div>
-                <div class="japic-list-eyebrow">JAPIC Certification</div>
-                <h1 class="japic-list-title">FRs for Certification</h1>
-                <p class="japic-list-sub">Completed CDR cases queued for intelligence certification.</p>
+                <div class="japic-list-eyebrow">Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification</div>
+                <h1 class="japic-list-title">Former Rebels for Certification</h1>
+                <p class="japic-list-sub">Completed Custodial Debriefing Report cases queued for intelligence certification.</p>
             </div>
         </div>
         <a href="{{ route('japic.dashboard') }}" class="japic-back-btn">
@@ -267,7 +267,12 @@
         </div>
         <div class="p-3">
             <form method="GET" action="{{ route('japic.certifications.index') }}" class="row g-3 align-items-end">
-                <div class="col-lg-7">
+                @foreach (['timing', 'received_from', 'received_to', 'due_from', 'due_to', 'cancelled'] as $name)
+                    @if (array_key_exists($name, $filters))
+                        <input type="hidden" name="{{ $name }}" value="{{ is_bool($filters[$name]) ? (int) $filters[$name] : $filters[$name] }}">
+                    @endif
+                @endforeach
+                <div class="col-lg-5">
                     <label for="search" class="mblrc-label">Reference Number</label>
                     <div class="input-group">
                         <span class="input-group-text" style="background: #f8fafc; border-color: #cbd5e1; border-top-left-radius: 10px; border-bottom-left-radius: 10px; color: #64748b;">
@@ -277,7 +282,7 @@
                     </div>
                 </div>
                 <div class="col-lg-3">
-                    <label for="status" class="mblrc-label">JAPIC Status</label>
+                    <label for="status" class="mblrc-label">Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Status</label>
                     <select id="status" name="status" class="form-select mblrc-select">
                         <option value="">All Statuses</option>
                         @foreach($statuses as $status)
@@ -285,7 +290,19 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-lg-2 d-flex gap-2">
+                <div class="col-sm-4 col-lg-2">
+                    <label for="certification-year" class="mblrc-label">Year</label>
+                    <select id="certification-year" name="year" class="form-select mblrc-select" title="Certification intake year">
+                        <option value="">All Years</option>
+                        @if ($year !== null && ! in_array($year, $years, true))
+                            <option value="{{ $year }}" selected hidden>{{ $year }}</option>
+                        @endif
+                        @foreach ($years as $availableYear)
+                            <option value="{{ $availableYear }}" @selected($year === $availableYear)>{{ $availableYear }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-lg-2 d-flex gap-2 flex-wrap">
                     <button class="btn japic-btn-primary flex-grow-1" type="submit">
                         <i class="mdi mdi-filter-variant mr-1"></i> Filter
                     </button>
@@ -315,8 +332,8 @@
                         <th>Category</th>
                         <th>Surfacing</th>
                         <th>Area</th>
-                        <th>Overall FR status</th>
-                        <th>JAPIC certification status</th>
+                        <th>Overall Former Rebel status</th>
+                        <th>Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification status</th>
                         <th class="text-end">Action</th>
                     </tr>
                 </thead>
@@ -350,13 +367,18 @@
                             <span class="font-weight-bold" style="color: #1e293b;">{{ $fr->barangay?->name ? $fr->barangay->name.', ' : '' }}{{ $fr->municipality->name }}</span>
                         </td>
                         <td>
+                            @php
+                                $caseStatus = $fr->overall_case_status;
+                                $caseStatusLabel = \App\Models\Ib39SurfacedFormerRebel::caseStatusLabel($caseStatus);
+                            @endphp
                             <span class="badge badge-crest-navy" style="font-weight: 700; font-size: 0.74rem; border-radius: 6px; padding: 0.3rem 0.6rem;">
-                                {{ $fr->overall_case_status }}
+                                <span aria-hidden="true" title="{{ $caseStatusLabel }}">{{ $caseStatus }}</span>
+                                <span class="sr-only">{{ $caseStatusLabel }}</span>
                             </span>
                         </td>
                         <td>
                             @if($processing->delayed)
-                                <span class="badge badge-crest-danger" role="status" aria-label="JAPIC certification status: Delayed" style="font-weight: 800; font-size: 0.74rem; border-radius: 6px; padding: 0.3rem 0.65rem;">
+                                <span class="badge badge-crest-danger" role="status" aria-label="Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification status: Delayed" style="font-weight: 800; font-size: 0.74rem; border-radius: 6px; padding: 0.3rem 0.65rem;">
                                     <i class="mdi mdi-alert-circle-outline mr-1"></i> Delayed
                                 </span>
                             @else

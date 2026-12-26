@@ -5,7 +5,7 @@
                 <tr>
                     <td>
                         <a href="{{ route('gov_agency.implan.show', $im) }}" class="font-weight-medium text-primary">
-                            {{ Str::limit($im->issues, 80) ?: 'IMPLAN #'.$im->id }}
+                            {{ Str::limit($im->issues, 80) ?: 'Implementation Plan #'.$im->id }}
                         </a>
                     </td>
                     <td class="text-end">

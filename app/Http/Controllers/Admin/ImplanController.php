@@ -34,7 +34,7 @@ class ImplanController extends Controller
     {
         abort_if($implan->status === 'not yet started', 404);
         $municipality = $implan->lguUser?->municipality;
-        abort_unless($municipality, 404, 'The IMPLAN has no municipality.');
+        abort_unless($municipality, 404, 'The Implementation Plan has no municipality.');
 
         return $this->municipality($municipality);
     }
@@ -53,12 +53,12 @@ class ImplanController extends Controller
 
     public function verify(Implementation $implan): RedirectResponse
     {
-        abort(403, 'Katuparan IMPLAN monitoring is read-only.');
+        abort(403, 'Katuparan Implementation Plan monitoring is read-only.');
     }
 
     public function reassign(Implementation $implan): RedirectResponse
     {
-        abort(403, 'Katuparan IMPLAN monitoring is read-only.');
+        abort(403, 'Katuparan Implementation Plan monitoring is read-only.');
     }
 
     private function submittedMunicipalityImplans(Municipality $municipality)

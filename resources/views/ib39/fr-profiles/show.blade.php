@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'View FR Profile')
-@section('heading', 'View FR Profile')
+@section('title', 'View Former Rebel Profile')
+@section('heading', 'View Former Rebel Profile')
 
 @section('content')
 <div class="fr-profile-container">
@@ -8,13 +8,13 @@
     <div class="module-nav-top">
         <div class="d-flex align-items-center gap-2 flex-wrap">
             <span class="badge" style="background:#eef4fc; color:#002858; border: 1px solid rgba(11, 77, 162, 0.2); font-weight:750; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.04em;">
-                <i class="mdi mdi-account-details"></i> FR Profile
+                <i class="mdi mdi-account-details"></i> Former Rebel Profile
             </span>
             <nav aria-label="Breadcrumb">
                 <ol class="module-breadcrumb">
                     <li><a href="{{ route('ib39.dashboard') }}"><i class="mdi mdi-view-dashboard-outline me-1"></i>Dashboard</a></li>
                     <li class="separator"><i class="mdi mdi-chevron-right"></i></li>
-                    <li><a href="{{ route('ib39.fr-profiles.index') }}">FR Profiles</a></li>
+                    <li><a href="{{ route('ib39.fr-profiles.index') }}">Former Rebel Profiles</a></li>
                     <li class="separator"><i class="mdi mdi-chevron-right"></i></li>
                     <li class="active" aria-current="page">{{ $record->reference_number }}</li>
                 </ol>
@@ -29,7 +29,7 @@
             <x-slot:heroActions>
                 <a href="{{ route('ib39.cdr.show', $record->cdrProcessing) }}" class="btn-action-primary">
                     <i class="mdi mdi-file-document-edit-outline"></i>
-                    <span>Open CDR Workspace</span>
+                    <span>Open Custodial Debriefing Report Workspace</span>
                 </a>
             </x-slot:heroActions>
         @endif
@@ -71,11 +71,11 @@
                 <div class="d-flex align-items-center gap-2 mt-3 p-2 px-3 rounded" style="background: rgba(254, 226, 226, 0.6); border: 1px solid #fca5a5;">
                     <input id="cancellation-confirmed" name="confirmed" value="1" class="form-check-input mt-0 position-static" type="checkbox" required style="width: 18px; height: 18px; cursor: pointer; accent-color: #dc2626; flex-shrink: 0;">
                     <label class="form-check-label font-weight-bold mb-0" for="cancellation-confirmed" style="font-size: 0.8125rem; color: #7f1d1d; cursor: pointer; user-select: none;">
-                        I confirm that I am cancelling the correct surfaced FR.
+                        I confirm that I am cancelling the correct surfaced Former Rebel.
                     </label>
                 </div>
                 <button type="submit" class="btn btn-danger mt-3 align-self-start font-weight-bold px-4 py-2" style="border-radius: 8px; box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);">
-                    <i class="mdi mdi-close-circle-outline me-1"></i> Cancel FR
+                    <i class="mdi mdi-close-circle-outline me-1"></i> Cancel Former Rebel
                 </button>
             </form>
         </div>

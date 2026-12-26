@@ -251,7 +251,7 @@ class OnlyOfficeDraftController extends Controller
         if ($scope === 'ib39-cdr') {
             if (! $history->enabled()) {
                 return redirect()->route('ib39.cdr.edit', $entityId)
-                    ->with('cdr_preview_notice', 'The CDR document could not be regenerated. Your saved draft is unchanged.');
+                    ->with('cdr_preview_notice', 'The Custodial Debriefing Report document could not be regenerated. Your saved draft is unchanged.');
             }
             $regenerated = $history->transaction(function (callable $track) use ($history, $request, $entityId): bool {
                 $cdr = Ib39CdrProcessing::query()->lockForUpdate()->findOrFail($entityId);
@@ -268,7 +268,7 @@ class OnlyOfficeDraftController extends Controller
             });
             if (! $regenerated) {
                 return redirect()->route('ib39.cdr.edit', $entityId)
-                    ->with('cdr_preview_notice', 'A newer CDR revision exists. Reload the workspace before regenerating.');
+                    ->with('cdr_preview_notice', 'A newer Custodial Debriefing Report revision exists. Reload the workspace before regenerating.');
             }
 
             return redirect($previewUrl)->with('status', 'Draft .docx was regenerated from the structured form fields.');

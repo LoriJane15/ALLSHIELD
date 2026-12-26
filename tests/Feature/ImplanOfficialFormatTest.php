@@ -95,7 +95,11 @@ class ImplanOfficialFormatTest extends TestCase
         foreach ($xpath->query('//*[@data-official-agency-tab]') as $tab) {
             $tabs[] = trim($tab->textContent);
         }
-        $this->assertSame(['DILG', 'DOH', 'DSWD'], $tabs);
+        $this->assertSame([
+            'Department of the Interior and Local Government',
+            'Department of Health',
+            'Department of Social Welfare and Development',
+        ], $tabs);
         $this->assertSame(3, $xpath->query('//*[@data-official-agency-tab]')->count());
         $this->assertSame(1, $xpath->query('//*[@data-official-agency-tab and contains(concat(" ", normalize-space(@class), " "), " active ")]')->count());
         $this->assertSame(3, $xpath->query('//*[@data-official-agency-pane]')->count());
@@ -171,7 +175,7 @@ class ImplanOfficialFormatTest extends TestCase
         $response = $this->actingAs($this->sulopLgu)
             ->get(route('lgu.implan.official'))
             ->assertOk()
-            ->assertSee('No submitted municipality IMPLANs have responsible agency assignments.')
+            ->assertSee('No submitted municipal implementation plans have responsible agency assignments.')
             ->assertDontSee('data-official-agency-tab', false)
             ->assertDontSee('data-download-implan', false)
             ->assertDontSee('data-print-implan', false);
@@ -249,7 +253,7 @@ class ImplanOfficialFormatTest extends TestCase
         $response = $this->actingAs($admin)
             ->get(route('admin.implan.municipality', $this->sulop))
             ->assertOk()
-            ->assertSee('IMPLAN Supporting Records')
+            ->assertSee('Implementation Plan Supporting Records')
             ->assertDontSee('matanao-hidden.jpg')
             ->assertDontSee('inconsistent.jpg')
             ->assertDontSee('Agenda File');

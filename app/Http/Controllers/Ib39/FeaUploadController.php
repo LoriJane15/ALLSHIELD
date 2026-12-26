@@ -26,7 +26,7 @@ class FeaUploadController extends Controller
     {
         $uploads->storeFinal($fea, $document, $request->file('file'), $request->user(), $request->ip(), $request->userAgent());
 
-        return redirect()->route('ib39.fea.show', $fea)->with('status', 'Final FEA file uploaded and document completed.');
+        return redirect()->route('ib39.fea.show', $fea)->with('status', 'Final Firearms, Explosives, and Ammunition file uploaded and document completed.');
     }
 
     public function storeComparison(UploadFeaDraftFileRequest $request, Ib39FeaProcessing $fea, Ib39FeaDocument $document, Ib39FeaUploadService $uploads): RedirectResponse

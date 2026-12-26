@@ -41,7 +41,7 @@ class MonitoringController extends Controller
         $selectedPhase = $phases->firstWhere('number', $selectedPhaseNumber)
             ?? $phases->firstWhere('number', $rcspBarangay->current_phase)
             ?? $phases->first();
-        abort_unless($selectedPhase, 422, 'No phase catalog is available for this RCSP barangay.');
+        abort_unless($selectedPhase, 422, 'No phase catalog is available for this Retooled Community Support Program barangay.');
         $selectedPhaseNumber = (int) $selectedPhase->number;
         $selectedPhaseEditable = $rcspBarangay->status !== 'Completed'
             && $selectedPhaseNumber === (int) $rcspBarangay->current_phase;
@@ -96,7 +96,7 @@ class MonitoringController extends Controller
         $phase = $rcspBarangay->current_phase;
         $workflow->advance($rcspBarangay, $request->user());
 
-        return back()->with('success', $phase >= 5 ? 'RCSP monitoring completed for this barangay.' : 'Advanced to phase '.($phase + 1).'.');
+        return back()->with('success', $phase >= 5 ? 'Retooled Community Support Program monitoring completed for this barangay.' : 'Advanced to phase '.($phase + 1).'.');
     }
 
     /** Full-page file viewer with side-by-side comment thread. */

@@ -22,6 +22,8 @@ use Throwable;
 
 class RcspWorkflowService
 {
+    public function __construct(private readonly WorkflowNotificationWriter $notifications) {}
+
     public function createBarangay(int $barangayId, User $user): RcspBarangay
     {
         try {
@@ -39,13 +41,13 @@ class RcspWorkflowService
                 if ($phases->mapWithKeys(fn (RcspPhase $phase): array => [(int) $phase->number => $phase->name])->all()
                     !== RcspPhase::STRUCTURAL_NAMES) {
                     throw ValidationException::withMessages([
-                        'barangay_id' => 'The configurable RCSP phase structure is unavailable.',
+                        'barangay_id' => 'The configurable Retooled Community Support Program phase structure is unavailable.',
                     ]);
                 }
 
                 if (RcspBarangay::where('barangay_id', $barangay->id)->exists()) {
                     throw ValidationException::withMessages([
-                        'barangay_id' => 'This barangay is already registered for RCSP.',
+                        'barangay_id' => 'This barangay is already registered for Retooled Community Support Program.',
                     ]);
                 }
 
@@ -64,7 +66,7 @@ class RcspWorkflowService
         } catch (QueryException $exception) {
             if ($this->isBarangayConflict($exception)) {
                 throw ValidationException::withMessages([
-                    'barangay_id' => 'This barangay is already registered for RCSP.',
+                    'barangay_id' => 'This barangay is already registered for Retooled Community Support Program.',
                 ]);
             }
 
@@ -177,6 +179,8 @@ class RcspWorkflowService
                     $lockedBarangay->update(['status' => 'Ongoing']);
                 }
 
+                $this->notifications->afterCommit(WorkflowNotificationWriter::SUBMISSION, $form->id, $form->id, actorId: $user->id);
+
                 return $form;
             });
         } catch (Throwable $exception) {
@@ -229,7 +233,7 @@ class RcspWorkflowService
 
                 $remark = trim((string) ($remarks[$id] ?? '')) ?: null;
                 $reviewedAt = now();
-                RcspFormReview::create([
+                $review = RcspFormReview::create([
                     'rcsp_form_id' => $form->id,
                     'reviewer_user_id' => $reviewer->id,
                     'status' => $status,
@@ -242,6 +246,7 @@ class RcspWorkflowService
                     'reviewed_by_user_id' => $reviewer->id,
                     'reviewed_at' => $reviewedAt,
                 ]);
+                $this->notifications->afterCommit(WorkflowNotificationWriter::REVIEW, $review->id, $review->id, actorId: $reviewer->id);
             }
         });
     }
@@ -297,7 +302,7 @@ class RcspWorkflowService
         $phase = RcspPhase::where('catalog_key', $barangay->catalog_key)
             ->where('number', $barangay->current_phase)->first();
         if (! $phase || ! array_key_exists((int) $phase->number, RcspPhase::STRUCTURAL_NAMES)) {
-            throw ValidationException::withMessages(['phase' => 'The current RCSP phase is unavailable.']);
+            throw ValidationException::withMessages(['phase' => 'The current Retooled Community Support Program phase is unavailable.']);
         }
 
         return $phase;

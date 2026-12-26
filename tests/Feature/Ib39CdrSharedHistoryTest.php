@@ -95,7 +95,7 @@ class Ib39CdrSharedHistoryTest extends TestCase
         $this->assertDatabaseCount('ib39_cdr_document_revisions', 2);
 
         $this->get(route('ib39.cdr.edit', $this->cdr))->assertOk()
-            ->assertSeeInOrder(['Document History', 'Version 1', 'CDR Workspace', 'Version 2', 'OnlyOffice'])
+            ->assertSeeInOrder(['Document History', 'Version 1', 'Custodial Debriefing Report Workspace', 'Version 2', 'OnlyOffice'])
             ->assertSee('Added: Assessment')
             ->assertSee('Document content updated through OnlyOffice')
             ->assertDontSee('callback_fingerprint')
@@ -256,7 +256,7 @@ class Ib39CdrSharedHistoryTest extends TestCase
         $this->mock(CdrDraftDocxService::class)->shouldReceive('buildDocxBinary')->once()
             ->andThrow(new RuntimeException('Synthetic generator failure'));
         $this->preview()->assertRedirect($workspace)->assertSessionDoesntHaveErrors()
-            ->assertSessionHas('cdr_preview_notice', 'The CDR document could not be opened. Your saved draft is unchanged. Please try Preview Draft again.');
+            ->assertSessionHas('cdr_preview_notice', 'The Custodial Debriefing Report document could not be opened. Your saved draft is unchanged. Please try Preview Draft again.');
         $this->assertNull($this->cdr->form()->sole()->content);
         $this->assertDatabaseCount('ib39_cdr_document_revisions', 0);
         $this->assertSame(0, $this->cdr->statusHistories()->whereIn('event', ['draft_saved', 'draft_updated'])->count());

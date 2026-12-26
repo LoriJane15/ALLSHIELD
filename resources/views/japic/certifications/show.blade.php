@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'JAPIC Certification Profile')
-@section('heading', 'JAPIC Certification')
+@section('title', 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification Profile')
+@section('heading', 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/mblrc-dashboard.css') }}">
@@ -44,7 +44,7 @@
     <div class="module-nav-top">
         <a href="{{ route('japic.certifications.index') }}" class="module-back-link">
             <i class="mdi mdi-arrow-left"></i>
-            <span>Back to FRs for Certification</span>
+            <span>Back to Former Rebels for Certification</span>
         </a>
         <ol class="module-breadcrumb" aria-label="Breadcrumb">
             <li><a href="{{ route('japic.dashboard') }}">Dashboard</a></li>
@@ -57,7 +57,7 @@
 
     <x-surfaced-fr-progress-timeline :phases="$progressTimeline" />
 
-    <x-surfaced-fr-profile :record="$fr" :progress-timeline="$progressTimeline" information-heading="FR Profile Information" />
+    <x-surfaced-fr-profile :record="$fr" :progress-timeline="$progressTimeline" information-heading="Former Rebel Profile Information" />
 
     <x-surfaced-fr-documents-records :summaries="$documentSummaries" :links="$documentLinks" />
 
@@ -67,7 +67,7 @@
         </div>
         <div class="profile-card-body">
             @if($fr->cancellation)
-                <div class="alert alert-warning" role="status">Certification processing stopped because the FR was cancelled.</div>
+                <div class="alert alert-warning" role="status">Certification processing stopped because the Former Rebel was cancelled.</div>
             @endif
             <div class="japic-cert-info-grid">
                 <div class="japic-cert-info-tile">

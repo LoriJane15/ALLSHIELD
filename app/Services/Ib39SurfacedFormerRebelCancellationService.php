@@ -35,7 +35,7 @@ class Ib39SurfacedFormerRebelCancellationService
             return DB::transaction(function () use ($record, $reason, $actor, $ipAddress, $userAgent) {
                 $locked = Ib39SurfacedFormerRebel::query()->lockForUpdate()->findOrFail($record->getKey());
                 if ($locked->cancellation()->exists()) {
-                    throw ValidationException::withMessages(['reason' => 'This surfaced FR has already been cancelled.']);
+                    throw ValidationException::withMessages(['reason' => 'This surfaced Former Rebel has already been cancelled.']);
                 }
 
                 $locked->load([
@@ -69,7 +69,7 @@ class Ib39SurfacedFormerRebelCancellationService
         } catch (Throwable $exception) {
             if ($exception instanceof QueryException
                 && Ib39FrCancellation::query()->where('ib39_surfaced_former_rebel_id', $record->getKey())->exists()) {
-                throw ValidationException::withMessages(['reason' => 'This surfaced FR has already been cancelled.']);
+                throw ValidationException::withMessages(['reason' => 'This surfaced Former Rebel has already been cancelled.']);
             }
             throw $exception;
         }

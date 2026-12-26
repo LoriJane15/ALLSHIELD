@@ -90,6 +90,17 @@ class Ib39SurfacedFormerRebel extends Model
             : $status;
     }
 
+    public static function caseStatusLabel(string $status): string
+    {
+        return match ($status) {
+            self::OVERALL_CASE_STATUS_CDR_ONGOING => 'Custodial Debriefing Report Ongoing',
+            self::OVERALL_CASE_STATUS_CDR_COMPLETED => 'Custodial Debriefing Report Completed',
+            self::OVERALL_CASE_STATUS_JAPIC_CERTIFIED => 'Certified by the Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee',
+            self::PROFILE_CASE_STATUS_FEA_COMPLETED => 'Firearms, Explosives, and Ammunition Processing Completed',
+            default => $status,
+        };
+    }
+
     public function hasCompletedCdrWithCurrentFinalDocument(): bool
     {
         $this->assertRelationLoaded('cdrProcessing');

@@ -100,9 +100,9 @@
                     </div>
                     <span class="sa-stat-badge sa-badge-sky">{{ $lguPct }}% of users</span>
                 </div>
-                <div class="sa-stat-title">Municipal / LGU Users</div>
+                <div class="sa-stat-title">Municipal / Local Government Unit Users</div>
                 <div class="sa-stat-number" style="color: var(--sa-sky);">{{ number_format($lguCount) }}</div>
-                <div class="sa-stat-hint">DILG &amp; RCSP focal coordinators</div>
+                <div class="sa-stat-hint">Department of the Interior and Local Government &amp; Retooled Community Support Program focal coordinators</div>
             </div>
             <div class="sa-stat-progress-bar">
                 <div class="sa-stat-progress-fill sa-fill-sky" style="width: {{ $lguPct }}%;"></div>
@@ -119,7 +119,7 @@
                 </div>
                 <div class="sa-stat-title">Partner Agencies &amp; Units</div>
                 <div class="sa-stat-number" style="color: var(--sa-amber);">{{ number_format($partnerCount) }}</div>
-                <div class="sa-stat-hint">Line agencies, AFP, JAPIC &amp; PSWDO</div>
+                <div class="sa-stat-hint">Line agencies, Armed Forces of the Philippines, Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee &amp; Provincial Social Welfare and Development Office</div>
             </div>
             <div class="sa-stat-progress-bar">
                 <div class="sa-stat-progress-fill sa-fill-amber" style="width: {{ $partnerPct }}%;"></div>

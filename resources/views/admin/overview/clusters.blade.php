@@ -25,8 +25,8 @@
             'desc'     => 'Provides sustainable livelihood assistance, entrepreneurial training, and employment facilitation for former rebels.',
         ],
         'comprehensive' => [
-            'name'     => 'E-CLIP & Amnesty',
-            'fullName' => 'E-CLIP and Amnesty Program Cluster',
+            'name'     => 'Enhanced Comprehensive Local Integration Program & Amnesty',
+            'fullName' => 'Enhanced Comprehensive Local Integration Program and Amnesty Program Cluster',
             'img'      => 'comprehensive.png',
             'desc'     => 'Oversees reintegration, financial packages, housing, and official amnesty facilitation across government agencies.',
         ],
@@ -37,7 +37,7 @@
             'desc'     => 'Handles legal assistance, court clearances, and judicial coordination for surfaced beneficiaries.',
         ],
         'empowerment' => [
-            'name'     => 'LGU Empowerment',
+            'name'     => 'Local Government Unit Empowerment',
             'fullName' => 'Local Government Empowerment Cluster',
             'img'      => 'empowerment.png',
             'desc'     => 'Strengthens municipal and provincial local government units in grassroots peace, governance, and development.',
@@ -113,7 +113,7 @@
             <a href="{{ route('admin.implan.index') }}" class="sa-header-chip">
                 <i class="mdi mdi-clipboard-text-outline"></i>
                 <strong>{{ number_format($totalImplans) }}</strong>
-                <span>IMPLANs</span>
+                <span>Implementation Plans</span>
             </a>
             <span class="sa-header-chip">
                 <span class="sa-pulse-dot"></span>
@@ -132,7 +132,7 @@
                     </div>
                     <span class="sa-stat-badge sa-badge-primary">All clusters</span>
                 </div>
-                <div class="sa-stat-title">Total IMPLANs</div>
+                <div class="sa-stat-title">Total Implementation Plans</div>
                 <div class="sa-stat-number" style="color: var(--sa-primary);">{{ number_format($totalImplans) }}</div>
                 <div class="sa-stat-hint">Harmonized across {{ count($wheel) }} clusters</div>
             </div>
@@ -149,7 +149,7 @@
                     </div>
                     <span class="sa-stat-badge sa-badge-royal">{{ $verifiedPct }}% verified</span>
                 </div>
-                <div class="sa-stat-title">Verified IMPLANs</div>
+                <div class="sa-stat-title">Verified Implementation Plans</div>
                 <div class="sa-stat-number" style="color: var(--sa-royal);">{{ number_format($verifiedImplans) }}</div>
                 <div class="sa-stat-hint">Confirmed implementation plans</div>
             </div>

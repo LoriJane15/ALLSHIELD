@@ -108,7 +108,7 @@
                             <div class="cluster-agency-item">
                                 <div class="sa-agency-logo-box">
                                     <img src="{{ asset('assets/'.$agency['img']) }}"
-                                         alt="{{ $agency['acro'] }}"
+                                         alt="{{ $agency['name'] }}"
                                          class="sa-agency-logo-img"
                                          onerror="this.src='{{ asset('assets/img/kc-logo.svg') }}'">
                                 </div>

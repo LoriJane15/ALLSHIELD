@@ -33,7 +33,7 @@ class Ib39CdrDraftService
             if ($track !== null) {
                 abort_if($generation !== (int) $locked->draft_editor_generation
                     || $revisionId !== ($currentRevision?->id ?? 0),
-                    409, 'A newer CDR revision exists. Reload the workspace before saving.');
+                    409, 'A newer Custodial Debriefing Report revision exists. Reload the workspace before saving.');
             }
             $form = Ib39CdrForm::query()
                 ->where('cdr_processing_id', $locked->id)

@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'FR Profiles')
-@section('heading', 'Surfaced FR Profiles')
+@section('title', 'Former Rebel Profiles')
+@section('heading', 'Surfaced Former Rebel Profiles')
 
 @push('styles')
 <style>
@@ -177,7 +177,7 @@
         letter-spacing: 0.05em;
         padding: 0.95rem 1rem;
         text-transform: uppercase;
-        white-space: nowrap;
+        white-space: normal;
     }
     .records-table tbody tr {
         transition: background-color 0.15s ease;
@@ -293,20 +293,20 @@
         <div class="hero-title-main">
             <span class="module-title-icon"><i class="mdi mdi-account-group-outline" aria-hidden="true"></i></span>
             <div class="hero-content">
-                <h2 class="mb-0">Surfaced FR Profiles</h2>
+                <h2 class="mb-0">Surfaced Former Rebel Profiles</h2>
             </div>
         </div>
-        <a href="{{ route('ib39.fr-profiles.create') }}" class="register-button"><i class="mdi mdi-account-plus"></i>Record Surfaced FR</a>
+        <a href="{{ route('ib39.fr-profiles.create') }}" class="register-button"><i class="mdi mdi-account-plus"></i>Record Surfaced Former Rebel</a>
     </header>
 
-    <section class="card list-card" aria-label="Surfaced FR profiles">
+    <section class="card list-card" aria-label="Surfaced Former Rebel profiles">
         <form method="GET" action="{{ route('ib39.fr-profiles.index') }}" class="filter-bar">
             <div class="filter-field filter-search">
                 <label for="search">Reference or name</label>
                 <input id="search" name="search" value="{{ $filters['search'] ?? '' }}" maxlength="100" class="form-control" placeholder="Search reference, first name, or last name" autocomplete="off">
             </div>
             <div class="filter-field">
-                <label for="category">FR category</label>
+                <label for="category">Former Rebel category</label>
                 <select id="category" name="category" class="form-control">
                     <option value="">All categories</option>
                     @foreach ($categories as $category)
@@ -329,6 +329,18 @@
                     <option value="">All records</option>
                     <option value="1" @selected(($filters['possessed_firearms'] ?? null) === true)>Yes</option>
                     <option value="0" @selected(array_key_exists('possessed_firearms', $filters) && $filters['possessed_firearms'] === false)>No</option>
+                </select>
+            </div>
+            <div class="filter-field">
+                <label for="profile-year">Year</label>
+                <select id="profile-year" name="year" class="form-control" title="Recorded profile registration year">
+                    <option value="">All Years</option>
+                    @if ($year !== null && ! in_array($year, $years, true))
+                        <option value="{{ $year }}" selected hidden>{{ $year }}</option>
+                    @endif
+                    @foreach ($years as $availableYear)
+                        <option value="{{ $availableYear }}" @selected($year === $availableYear)>{{ $availableYear }}</option>
+                    @endforeach
                 </select>
             </div>
             <div class="filter-actions">
@@ -361,7 +373,16 @@
                         <td class="area-text">{{ collect([$record->barangay?->name, $record->municipality->name, $record->province])->filter()->join(', ') }}</td>
                         <td><span class="text-secondary">{{ $record->surfaced_at->format('M d, Y') }}</span></td>
                         <td><span class="badge-readonly {{ $record->possessed_firearms ? 'badge-yes' : 'badge-no' }}">{{ $record->possessed_firearms ? 'Yes' : 'No' }}</span></td>
-                        <td><span class="badge-readonly badge-new">{{ $caseStatuses[$record->id] }}</span></td>
+                        <td>
+                            @php
+                                $caseStatus = $caseStatuses[$record->id];
+                                $caseStatusLabel = \App\Models\Ib39SurfacedFormerRebel::caseStatusLabel($caseStatus);
+                            @endphp
+                            <span class="badge-readonly badge-new">
+                                <span aria-hidden="true" title="{{ $caseStatusLabel }}">{{ $caseStatus }}</span>
+                                <span class="sr-only">{{ $caseStatusLabel }}</span>
+                            </span>
+                        </td>
                         <td><a href="{{ route('ib39.fr-profiles.show', $record) }}" class="btn btn-sm btn-outline-primary rounded-pill font-weight-bold px-3">View Profile</a></td>
                     </tr>
                 @empty
@@ -369,8 +390,8 @@
                         <td colspan="8">
                             <div class="empty-state">
                                 <i class="mdi mdi-account-search" aria-hidden="true"></i>
-                                <strong>{{ $hasActiveFilters ? 'No matching FR profiles found' : 'No surfaced FR profiles recorded' }}</strong>
-                                <span>{{ $hasActiveFilters ? 'Adjust or reset the filters to view other records.' : 'Use Record Surfaced FR to create the first authorized record.' }}</span>
+                                <strong>{{ $hasActiveFilters ? 'No matching Former Rebel profiles found' : 'No surfaced Former Rebel profiles recorded' }}</strong>
+                                <span>{{ $hasActiveFilters ? 'Adjust or reset the filters to view other records.' : 'Use Record Surfaced Former Rebel to create the first authorized record.' }}</span>
                             </div>
                         </td>
                     </tr>
@@ -400,7 +421,7 @@
                              style="width: 72px; height: 72px; border-radius: 50%; background: #ecfdf5; color: #10b981; font-size: 2.5rem; box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.1);">
                             <i class="mdi mdi-check-circle-outline"></i>
                         </div>
-                        <h3 class="h4 font-weight-bold text-dark mb-1" id="recordSuccessModalLabel">Surfaced FR Recorded!</h3>
+                        <h3 class="h4 font-weight-bold text-dark mb-1" id="recordSuccessModalLabel">Surfaced Former Rebel Recorded!</h3>
                         <p class="text-muted small mb-3">
                             The former rebel profile has been successfully registered and assigned a unique reference code.
                         </p>
@@ -441,7 +462,7 @@
                         <div class="d-grid gap-2">
                             @if ($modalData && !empty($modalData['show_url']))
                                 <a href="{{ $modalData['show_url'] }}" class="btn btn-primary font-weight-bold py-2" style="background: linear-gradient(135deg, #002858, #0b4da2); border: none; border-radius: 10px;">
-                                    <i class="mdi mdi-account-card-details-outline me-1"></i> View FR Profile
+                                    <i class="mdi mdi-account-card-details-outline me-1"></i> View Former Rebel Profile
                                 </a>
                             @endif
                             <button type="button" class="btn btn-light border font-weight-bold py-2 text-muted" data-bs-dismiss="modal" style="border-radius: 10px;">

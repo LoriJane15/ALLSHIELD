@@ -62,7 +62,7 @@ class Ib39FeaDraftPreviewTest extends TestCase
     {
         $document = $this->saveSyntheticDraft(Ib39FeaDocumentType::Tir, ['serial_number' => 'SAVED-TIR-123']);
         $this->actingAs($this->actor)->get($this->url($document, 'preview'))->assertOk()
-            ->assertSee('Back to FEA Workspace')
+            ->assertSee('Back to Firearms, Explosives, and Ammunition Workspace')
             ->assertSee(route('ib39.fea.show', ['fea' => $document->processing, 'document' => $document->id]))
             ->assertSee('Download PDF')
             ->assertSee(route('ib39.fea.documents.draft.download', [$document->processing, $document]))
@@ -83,7 +83,7 @@ class Ib39FeaDraftPreviewTest extends TestCase
             $renderer->shouldReceive('render')->once()->withArgs(function (string $html) use ($document, $marker): bool {
                 $this->assertStringContainsString($marker, $html);
                 $this->assertStringContainsString('data-form="'.strtolower($document->document_type->value), $html);
-                $this->assertStringNotContainsString('Back to FEA Workspace', $html);
+                $this->assertStringNotContainsString('Back to Firearms, Explosives, and Ammunition Workspace', $html);
                 $this->assertStringNotContainsString('Download PDF', $html);
                 $this->assertStringNotContainsString('window.print()', $html);
 

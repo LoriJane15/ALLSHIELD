@@ -65,13 +65,13 @@ class ImplanMunicipalityMonitoringTest extends TestCase
         $index = $this->actingAs($this->agencyUsers['DILG'])
             ->get(route('gov_agency.implan.index'))
             ->assertOk()
-            ->assertSee('Municipality IMPLAN Monitoring')
+            ->assertSee('Municipality Implementation Plan Monitoring')
             ->assertSee('Open Monitoring')
             ->assertSee(route('gov_agency.implan.monitoring'), false)
             ->assertDontSee('data-municipality-monitoring-list', false)
             ->assertDontSee('data-monitoring-municipality', false)
-            ->assertDontSee('2 IMPLANs')
-            ->assertDontSee('1 IMPLAN')
+            ->assertDontSee('2 Implementation Plans')
+            ->assertDontSee('1 Implementation Plan')
             ->assertDontSee('Sulop DSWD row')
             ->assertDontSee('Sulop DOH row')
             ->assertDontSee('Sulop draft row');
@@ -82,9 +82,9 @@ class ImplanMunicipalityMonitoringTest extends TestCase
             ->get(route('gov_agency.implan.monitoring'))
             ->assertOk()
             ->assertSee('Sulop')
-            ->assertSee('2 IMPLANs')
+            ->assertSee('2 Implementation Plans')
             ->assertSee('Padada')
-            ->assertSee('1 IMPLAN')
+            ->assertSee('1 Implementation Plan')
             ->assertDontSee('Matanao')
             ->assertDontSee('Sulop DSWD row')
             ->assertDontSee('Sulop DOH row')
@@ -98,7 +98,7 @@ class ImplanMunicipalityMonitoringTest extends TestCase
         $this->actingAs($this->agencyUsers['DENR'])
             ->get(route('gov_agency.implan.monitoring'))
             ->assertOk()
-            ->assertSee('No municipality IMPLANs are currently assigned to your agency.')
+            ->assertSee('No municipality Implementation Plans are currently assigned to your agency.')
             ->assertSee('data-monitoring-empty', false)
             ->assertDontSee('DILG private action');
     }
@@ -179,7 +179,7 @@ class ImplanMunicipalityMonitoringTest extends TestCase
         $response = $this->actingAs($this->agencyUsers['DILG'])
             ->get(route('gov_agency.implan.municipality', $this->municipalities['Sulop']))
             ->assertOk()
-            ->assertSee('Total IMPLANs: 2')
+            ->assertSee('Total Implementation Plans: 2')
             ->assertSee('A - DILG issue')
             ->assertSee('D - DILG and DSWD issue')
             ->assertDontSee('B - DSWD issue')
@@ -410,7 +410,7 @@ class ImplanMunicipalityMonitoringTest extends TestCase
             ->assertSee('Shared Sulop municipal action')
             ->assertDontSee('Private Matanao action')
             ->assertSee('Responsible Agency/Agencies')
-            ->assertSee('0 of 2 responsible agencies submitted MOV');
+            ->assertSee('0 of 2 responsible agencies submitted Mode of Verification');
         $this->actingAs($this->lguUsers['Sulop'])
             ->get(route('lgu.implan.show', $municipalAction))->assertOk()
             ->assertDontSee(route('lgu.implan.destroy', $municipalAction), false);

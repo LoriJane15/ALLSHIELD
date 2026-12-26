@@ -156,7 +156,7 @@ class Ib39FeaUploadService
                 $record = $lockedProcessing->surfacedFormerRebel()->whereDoesntHave('cancellation')->lockForUpdate()->first();
                 abort_unless($actor->is_active && $actor->hasRole('39th_ib') && $record && $record->possessed_firearms, 403);
                 $lockedDocument = Ib39FeaDocument::query()->where('fea_processing_id', $lockedProcessing->id)->lockForUpdate()->findOrFail($document->id);
-                abort_unless($this->readiness->isReady($record), 403, 'Final FEA documents and photos can be uploaded after PSWDO enrollment is completed.');
+                abort_unless($this->readiness->isReady($record), 403, 'Final Firearms, Explosives, and Ammunition documents and photos can be uploaded after Provincial Social Welfare and Development Office enrollment is completed.');
                 if ($lockedDocument->status === Ib39FeaDocumentStatus::Completed || $lockedDocument->current_final_version_id !== null) {
                     throw ValidationException::withMessages(['file' => 'This document already has a final file. Final replacement is unavailable.']);
                 }
@@ -230,12 +230,12 @@ class Ib39FeaUploadService
 
     private function assertReadyBeforeFinalUpload(Ib39FeaProcessing $processing, Ib39FeaDocument $document, User $actor): void
     {
-        abort_unless(Schema::hasColumn('ib39_fea_documents', 'current_final_version_id'), 503, 'Final FEA uploads are unavailable until the final-version schema is installed.');
+        abort_unless(Schema::hasColumn('ib39_fea_documents', 'current_final_version_id'), 503, 'Final Firearms, Explosives, and Ammunition uploads are unavailable until the final-version schema is installed.');
         abort_unless($actor->is_active && $actor->hasRole('39th_ib'), 403);
         abort_unless($document->fea_processing_id === $processing->id, 404);
         $record = $processing->surfacedFormerRebel()->whereDoesntHave('cancellation')->first();
         abort_unless($record && $record->possessed_firearms, 403);
-        abort_unless($this->readiness->isReady($record), 403, 'Final FEA documents and photos can be uploaded after PSWDO enrollment is completed.');
+        abort_unless($this->readiness->isReady($record), 403, 'Final Firearms, Explosives, and Ammunition documents and photos can be uploaded after Provincial Social Welfare and Development Office enrollment is completed.');
     }
 
     private function assertReadyBeforeUpload(

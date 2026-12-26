@@ -29,7 +29,7 @@ class StoreRcspBarangayRequest extends FormRequest
     {
         return [function (Validator $validator): void {
             if (array_diff(array_keys($this->all()), ['_token', 'barangay_id'])) {
-                $validator->errors()->add('request', 'Unknown RCSP registration fields are not accepted.');
+                $validator->errors()->add('request', 'Unknown Retooled Community Support Program registration fields are not accepted.');
             }
         }];
     }

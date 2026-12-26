@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'JAPIC Certification')
-@section('heading', 'JAPIC Certification')
+@section('title', 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification')
+@section('heading', 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/mblrc-dashboard.css') }}">
@@ -59,7 +59,7 @@
     <div class="d-flex justify-content-between align-items-center flex-wrap mb-4" style="gap: 1rem;">
         <div>
             <a href="{{ route('japic.certifications.workspace', $processing) }}" class="btn btn-sm" style="background: #ffffff; border: 1px solid #cbd5e1; color: #475569; font-weight: 750; border-radius: 8px; padding: 0.45rem 1rem;">
-                <i class="mdi mdi-arrow-left mr-1"></i> Back to JAPIC Certification
+                <i class="mdi mdi-arrow-left mr-1"></i> Back to Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification
             </a>
         </div>
     </div>
@@ -81,7 +81,7 @@
     @endif
 
     <header class="process-workspace-header">
-        <div><h1>JAPIC Certification</h1><p>{{ $processing->surfacedFormerRebel->reference_number }} &middot; {{ $processing->surfacedFormerRebel->display_name }}</p></div>
+        <div><h1>Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification</h1><p>{{ $processing->surfacedFormerRebel->reference_number }} &middot; {{ $processing->surfacedFormerRebel->display_name }}</p></div>
         <span class="process-workspace-status">{{ $processing->status->value }}</span>
     </header>
     <div class="process-workspace-grid">

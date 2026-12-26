@@ -42,7 +42,7 @@ class JapicCertificationDraftSchema
         $processing->loadMissing(['surfacedFormerRebel.municipality', 'surfacedFormerRebel.barangay', 'triggeringCdrFinalDocument.processing']);
         $fr = $processing->surfacedFormerRebel;
         $document = $processing->triggeringCdrFinalDocument;
-        abort_unless($document && $document->processing?->ib39_surfaced_former_rebel_id === $fr->id, 409, 'The authoritative CDR source is unavailable.');
+        abort_unless($document && $document->processing?->ib39_surfaced_former_rebel_id === $fr->id, 409, 'The authoritative Custodial Debriefing Report source is unavailable.');
         $snapshot = $document->content_snapshot ?? [];
         $content = $snapshot['content'] ?? [];
         $gender = $this->clean($content['gender'] ?? null);

@@ -62,7 +62,7 @@ class ProcessingWorkspaceCommentsTest extends TestCase
                 ->assertSee('Document History')
                 ->assertSee('Processor note for '.$table)
                 ->assertSee($processor->name)
-                ->assertSee($processor->role === '39th_ib' ? '39th IB' : strtoupper($processor->role))
+                ->assertSee(config("shield.roles.{$processor->role}.label"))
                 ->assertSee('datetime=', false)
                 ->assertSee('process-workspace-grid');
             if ($table === 'pswdo_enrollment_comments') {

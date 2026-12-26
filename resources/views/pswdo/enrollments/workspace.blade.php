@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'PSWDO Enrollment Workspace')
-@section('heading', 'PSWDO Enrollment')
+@section('title', 'Provincial Social Welfare and Development Office Enrollment Workspace')
+@section('heading', 'Provincial Social Welfare and Development Office Enrollment')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/superadmin-dashboard.css') }}">
@@ -111,6 +111,9 @@
 }
 .pswdo-breadcrumb-trail {
     display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
+    overflow-wrap: anywhere;
     align-items: center;
     gap: 0.45rem;
     font-size: 0.8125rem;
@@ -217,6 +220,8 @@
     font-weight: 700;
     color: #0f172a;
     line-height: 1.25;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
     margin-bottom: 0.2rem;
 }
 .pswdo-step-tag {
@@ -971,13 +976,13 @@
     <div class="pswdo-nav-bar">
         <a href="{{ $backUrl ?? route('pswdo.enrollments.show', $enrollment) }}" class="pswdo-back-btn">
             <i class="mdi mdi-arrow-left"></i>
-            <span>{{ $backLabel ?? 'Back to Surfaced FR Profile' }}</span>
+            <span>{{ $backLabel ?? 'Back to Surfaced Former Rebel Profile' }}</span>
         </a>
         @if($isProcessor ?? true)
         <ul class="pswdo-breadcrumb-trail">
-            <li><a href="{{ route('pswdo.dashboard') }}">PSWDO</a></li>
+            <li><a href="{{ route('pswdo.dashboard') }}">Provincial Social Welfare and Development Office</a></li>
             <li class="separator"><i class="mdi mdi-chevron-right"></i></li>
-            <li><a href="{{ route('pswdo.enrollments.index') }}">FRs for Enrollment</a></li>
+            <li><a href="{{ route('pswdo.enrollments.index') }}">Former Rebels for Enrollment</a></li>
             <li class="separator"><i class="mdi mdi-chevron-right"></i></li>
             <li><a href="{{ route('pswdo.enrollments.show', $enrollment) }}">{{ $fr->reference_number }}</a></li>
             <li class="separator"><i class="mdi mdi-chevron-right"></i></li>
@@ -1028,7 +1033,7 @@
     <div class="process-workspace-grid">
     <main class="process-workspace-main">
     @if($selectedDocument)
-        <section class="pswdo-doc-section-card" aria-label="Selected PSWDO document">
+        <section class="pswdo-doc-section-card" aria-label="Selected Provincial Social Welfare and Development Office document">
             <div class="pswdo-doc-head">
                 <div class="pswdo-doc-head-title">
                     <div class="pswdo-doc-head-icon" style="background:#ecfdf5;color:#059669;"><i class="mdi mdi-file-check-outline"></i></div>
@@ -1045,7 +1050,7 @@
     @else
     {{-- Visual Flow Stepper --}}
     <div class="pswdo-stepper-box">
-        <ol class="pswdo-stepper-list" aria-label="PSWDO enrollment progress">
+        <ol class="pswdo-stepper-list" aria-label="Provincial Social Welfare and Development Office enrollment progress">
             @foreach($types as $position => $type)
                 @php
                     $done = $enrollment->hasDocument($type);
@@ -1145,7 +1150,7 @@
                         </div>
                         <div>
                             <strong style="color: #1f2937; font-size: 0.9rem; display: block; margin-bottom: 0.2rem;">Document Locked</strong>
-                            <span>The Endorsement Letter is locked until the ECLIP Enrollment Form, Initial Interview Form, and Profiling Interview Form are completed.</span>
+                            <span>The Endorsement Letter is locked until the Enhanced Comprehensive Local Integration Program Enrollment Form, Initial Interview Form, and Profiling Interview Form are completed.</span>
                         </div>
                     </div>
                 @else
@@ -1203,7 +1208,7 @@
         </section>
 
         @if($type === \App\Enums\PswdoEnrollmentDocumentType::EclipEnrollmentForm)
-            <section class="pswdo-eclip-toolbar" aria-label="ECLIP drafting controls">
+            <section class="pswdo-eclip-toolbar" aria-label="Enhanced Comprehensive Local Integration Program drafting controls">
                 <div class="pswdo-save-state {{ $eclipReadOnly ? '' : 'saved' }}" id="pswdoEclipSaveState" aria-live="polite">
                     <i class="mdi {{ $eclipReadOnly ? 'mdi-lock-outline' : 'mdi-cloud-check' }}" id="pswdoEclipSaveIcon"></i>
                     <span id="pswdoEclipSaveText">{{ $eclipReadOnly ? 'Completed / Read-only' : 'All changes saved' }}</span>
@@ -1217,7 +1222,7 @@
                 </a>
             </section>
 
-            <section class="pswdo-doc-section-card" aria-label="ECLIP Enrollment Form drafting area">
+            <section class="pswdo-doc-section-card" aria-label="Enhanced Comprehensive Local Integration Program Enrollment Form drafting area">
                 <div class="pswdo-doc-head">
                     <div class="pswdo-doc-head-title">
                         <div class="pswdo-doc-head-icon" style="background:#eef4fc;color:#002858;"><i class="mdi mdi-file-document-edit-outline"></i></div>
@@ -1236,7 +1241,7 @@
                             @method('PUT')
                             <input id="pswdoEclipRevision" type="hidden" name="revision" value="{{ $eclipDraft?->revision ?? 0 }}">
                         @else
-                            <fieldset disabled aria-label="Completed ECLIP Enrollment Form draft">
+                            <fieldset disabled aria-label="Completed Enhanced Comprehensive Local Integration Program Enrollment Form draft">
                         @endif
 
                         <div class="pswdo-eclip-group">
@@ -1248,7 +1253,7 @@
                                     'middle_name' => ['Middle Name', 'text', 100],
                                     'address' => ['Address', 'text', 1000],
                                     'reintegration_monitoring_number' => ['Reintegration Monitoring (RM) No.', 'text', 100],
-                                    'japic_validation_date' => ['JAPIC validation/authentication date', 'date', null],
+                                    'japic_validation_date' => ['Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee validation/authentication date', 'date', null],
                                 ] as $field => [$label, $inputType, $max])
                                     <div class="{{ $field === 'address' ? 'pswdo-eclip-field-full' : '' }}">
                                         <label class="pswdo-eclip-label" for="eclip-{{ $field }}">{{ $label }}</label>
@@ -1662,7 +1667,7 @@
                                         <th scope="row" id="iif-{{ $prefix }}-label">{{ $label }}</th>
                                         <td>
                                             <fieldset class="pswdo-iif-options mb-2" aria-labelledby="iif-{{ $prefix }}-label">@foreach(array_reverse($yesNoOptions, true) as $value => $optionLabel)<label class="pswdo-iif-option"><input type="radio" name="draft[{{ $prefix }}_received]" value="{{ $value }}" @checked($iifValue($prefix.'_received') === $value)> {{ $optionLabel }}</label>@endforeach</fieldset>
-                                            <fieldset><legend class="pswdo-eclip-label">If yes, please specify:</legend><div class="pswdo-iif-options">@foreach(['lgu' => 'LGU', 'afp_pnp' => 'AFP/PNP', 'others' => 'Others'] as $value => $sourceLabel)<label class="pswdo-iif-option"><input type="checkbox" name="draft[{{ $prefix }}_sources][]" value="{{ $value }}" @checked(in_array($value, $iifArray($prefix.'_sources'), true))> {{ $sourceLabel }}</label>@endforeach</div>
+                                            <fieldset><legend class="pswdo-eclip-label">If yes, please specify:</legend><div class="pswdo-iif-options">@foreach(['lgu' => 'Local Government Unit', 'afp_pnp' => 'Armed Forces of the Philippines / Philippine National Police', 'others' => 'Others'] as $value => $sourceLabel)<label class="pswdo-iif-option"><input type="checkbox" name="draft[{{ $prefix }}_sources][]" value="{{ $value }}" @checked(in_array($value, $iifArray($prefix.'_sources'), true))> {{ $sourceLabel }}</label>@endforeach</div>
                                             <label class="d-block mt-1">Others:<input class="form-control" name="draft[{{ $prefix }}_other]" maxlength="500" value="{{ $iifValue($prefix.'_other') }}"></label></fieldset>
                                         </td>
                                     </tr>
@@ -2178,7 +2183,7 @@ wirePswdoDraftForm({
     iconId: 'pswdoEclipSaveIcon',
     textId: 'pswdoEclipSaveText',
     previewId: 'pswdoEclipPreview',
-    errorMessage: 'ECLIP draft save failed.',
+    errorMessage: 'Enhanced Comprehensive Local Integration Program draft save failed.',
 });
 wirePswdoDraftForm({
     formId: 'pswdoIifDraftForm',

@@ -78,7 +78,7 @@ function initHeroMap() {
                 const area = areas[`${p.municipality}|${p.barangay}`];
                 lyr.bindPopup(
                     `<strong>${p.barangay}</strong><br>${p.municipality}` +
-                    (area ? `<br>${area.frs} FR${area.frs === 1 ? '' : 's'} · ${area.status ?? 'Not yet assessed'}` : ''),
+                    (area ? `<br>${area.frs} Former Rebel${area.frs === 1 ? '' : 's'} · ${area.status ?? 'Not yet assessed'}` : ''),
                 );
                 index.push({ name: `${p.barangay}, ${p.municipality}`, layer: lyr });
             },
@@ -223,14 +223,15 @@ function initProgressChart() {
             },
             scales: {
                 x: {
+                    title: { display: true, text: 'Municipality', color: '#475569', font: { weight: '700', size: 11 } },
                     grid: { display: false },
                     ticks: { color: '#64748b', font: { size: 12, weight: '600' } },
                 },
                 y: {
+                    title: { display: true, text: 'Number of Barangays', color: '#475569', font: { weight: '700', size: 11 } },
                     beginAtZero: true,
                     grid: { color: 'rgba(226, 232, 240, 0.8)' },
                     ticks: { color: '#64748b', stepSize: 1, precision: 0, font: { weight: '600' } },
-                    title: { display: true, text: 'Number of RCSP Barangays', color: '#475569', font: { weight: '700', size: 11 } },
                 },
             },
         },

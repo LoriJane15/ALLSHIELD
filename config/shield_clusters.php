@@ -60,7 +60,7 @@ return [
         ],
     ],
     'comprehensive' => [
-        'name' => 'E-CLIP and Amnesty Program Cluster',
+        'name' => 'Enhanced Comprehensive Local Integration Program and Amnesty Program Cluster',
         'logo' => 'comprehensive.png',
         'agencies' => $shared,
     ],

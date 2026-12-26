@@ -23,9 +23,9 @@ class ProcessingWorkspaceHistory
                     'processing_started', 'draft_processing_started' => 'Drafting Started',
                     'draft_saved' => 'Saved as Draft',
                     'draft_updated' => 'Draft Updated',
-                    'fr_photo_updated' => 'FR Photo Updated',
-                    'direct_final_uploaded', 'final_document_uploaded' => 'Final CDR Uploaded',
-                    'final_document_replaced' => 'New Final CDR Uploaded',
+                    'fr_photo_updated' => 'Former Rebel Photo Updated',
+                    'direct_final_uploaded', 'final_document_uploaded' => 'Final Custodial Debriefing Report Uploaded',
+                    'final_document_replaced' => 'New Final Custodial Debriefing Report Uploaded',
                     'system_authored_finalized' => 'Completed',
                     default => str($history->event)->replace('_', ' ')->title()->toString(),
                 },
@@ -48,8 +48,8 @@ class ProcessingWorkspaceHistory
     {
         return self::ordered($processing->histories->map(fn ($history): array => [
             'title' => match ($history->event->value) {
-                'started' => 'Draft Created through JAPIC Workspace',
-                'draft_saved' => 'Draft Updated through JAPIC Workspace',
+                'started' => 'Draft Created through Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Workspace',
+                'draft_saved' => 'Draft Updated through Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Workspace',
                 'document_updated_in_onlyoffice' => 'Document updated through OnlyOffice',
                 'marked_for_signing' => 'Submitted for Signing',
                 'final_uploaded' => 'Final File Uploaded',
@@ -164,7 +164,7 @@ class ProcessingWorkspaceHistory
                 $sections = $log->new_values['sections'] ?? [];
                 $version = $log->action === 'pswdo_pif_onlyoffice_saved' ? ($log->new_values['version'] ?? null) : null;
                 $events->push([
-                    'title' => $log->action === 'pswdo_iif_workspace_saved' ? 'Draft updated through PSWDO Workspace' : 'Document updated through OnlyOffice',
+                    'title' => $log->action === 'pswdo_iif_workspace_saved' ? 'Draft updated through Provincial Social Welfare and Development Office Workspace' : 'Document updated through OnlyOffice',
                     'actor' => $log->user?->name ?? 'User unavailable',
                     'role' => $log->user?->role,
                     'at' => $log->created_at,

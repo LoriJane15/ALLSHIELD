@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'PSWDO Enrollment Profile')
-@section('heading', 'PSWDO Enrollment')
+@section('title', 'Provincial Social Welfare and Development Office Enrollment Profile')
+@section('heading', 'Provincial Social Welfare and Development Office Enrollment')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/superadmin-dashboard.css') }}">
@@ -12,26 +12,26 @@
     <div class="module-nav-top">
         <a href="{{ route('pswdo.enrollments.index') }}" class="module-back-link">
             <i class="mdi mdi-arrow-left"></i>
-            <span>Back to FRs for Enrollment</span>
+            <span>Back to Former Rebels for Enrollment</span>
         </a>
         <ul class="module-breadcrumb">
-            <li><a href="{{ route('pswdo.dashboard') }}">PSWDO</a></li>
+            <li><a href="{{ route('pswdo.dashboard') }}">Provincial Social Welfare and Development Office</a></li>
             <li class="separator"><i class="mdi mdi-chevron-right"></i></li>
-            <li><a href="{{ route('pswdo.enrollments.index') }}">FRs for Enrollment</a></li>
+            <li><a href="{{ route('pswdo.enrollments.index') }}">Former Rebels for Enrollment</a></li>
             <li class="separator"><i class="mdi mdi-chevron-right"></i></li>
             <li class="active">{{ $fr->reference_number }}</li>
         </ul>
     </div>
 
     <x-surfaced-fr-progress-timeline :phases="$progressTimeline" />
-    <x-surfaced-fr-profile :record="$fr" :progress-timeline="$progressTimeline" information-heading="FR Profile Information" />
+    <x-surfaced-fr-profile :record="$fr" :progress-timeline="$progressTimeline" information-heading="Former Rebel Profile Information" />
     <x-surfaced-fr-documents-records :summaries="$documentSummaries" :links="$documentLinks" />
 
     <section class="sa-card mt-3">
         <div class="pswdo-card-header-clean">
             <h2>
                 <i class="mdi mdi-file-document-box-outline"></i>
-                <span>PSWDO Enrollment Workspace</span>
+                <span>Provincial Social Welfare and Development Office Enrollment Workspace</span>
             </h2>
             <span class="sa-status-pill {{ $enrollment->isCompleted() ? 'approved' : 'submitted' }}">
                 <span class="sa-status-dot"></span>

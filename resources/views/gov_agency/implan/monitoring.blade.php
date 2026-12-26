@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'Municipality IMPLAN Monitoring')
-@section('heading', 'Municipality IMPLAN Monitoring')
+@section('title', 'Municipality Implementation Plan Monitoring')
+@section('heading', 'Municipality Implementation Plan Monitoring')
 
 @push('styles')
 <style>
@@ -126,8 +126,8 @@
             </div>
             <div>
                 <div style="font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #d98200;">Read-Only Monitoring</div>
-                <h1 class="mb-0 font-weight-bold" style="font-size: 1.35rem; color: #002858;">Municipality IMPLAN Monitoring</h1>
-                <p class="text-muted mb-0" style="font-size: 0.83rem;">Submitted municipality IMPLANs involving your agency.</p>
+                <h1 class="mb-0 font-weight-bold" style="font-size: 1.35rem; color: #002858;">Municipality Implementation Plan Monitoring</h1>
+                <p class="text-muted mb-0" style="font-size: 0.83rem;">Submitted municipality Implementation Plans involving your agency.</p>
             </div>
         </div>
         <a href="{{ route('gov_agency.implan.index') }}" class="ga-mon-back">
@@ -142,7 +142,7 @@
                 <thead>
                     <tr>
                         <th>Municipality</th>
-                        <th>Assigned IMPLANs</th>
+                        <th>Assigned Implementation Plans</th>
                         <th>Latest Submission</th>
                         <th class="text-end">Action</th>
                     </tr>
@@ -159,7 +159,7 @@
                             </td>
                             <td data-monitoring-count="{{ $implanCount }}">
                                 <span class="badge" style="background: #eef4fc; color: #002858; border: 1px solid rgba(11, 77, 162, 0.22); border-radius: 999px; font-weight: 700; font-size: 0.75rem; padding: 0.25rem 0.65rem;">
-                                    {{ $implanCount }} IMPLAN{{ $implanCount === 1 ? '' : 's' }}
+                                    {{ $implanCount }} Implementation Plan{{ $implanCount === 1 ? '' : 's' }}
                                 </span>
                             </td>
                             <td class="text-muted">
@@ -169,7 +169,7 @@
                             </td>
                             <td class="text-end">
                                 <a href="{{ route('gov_agency.implan.municipality', $municipality) }}" class="ga-mon-action">
-                                    <span>View IMPLANs</span>
+                                    <span>View Implementation Plans</span>
                                     <i class="mdi mdi-arrow-right"></i>
                                 </a>
                             </td>
@@ -178,7 +178,7 @@
                         <tr>
                             <td colspan="4" class="text-center text-muted py-5" data-monitoring-empty>
                                 <i class="mdi mdi-folder-outline d-block mb-2" style="font-size: 2.2rem; color: #94a3b8;"></i>
-                                No municipality IMPLANs are currently assigned to your agency.
+                                No municipality Implementation Plans are currently assigned to your agency.
                             </td>
                         </tr>
                     @endforelse

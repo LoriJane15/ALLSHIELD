@@ -1,4 +1,5 @@
 import './bootstrap';
+import './notifications';
 import { gsap } from 'gsap';
 import { initFormCascade, initDashboard, initProfile } from './mblrc';
 import { initIb39Dashboard } from './ib39';

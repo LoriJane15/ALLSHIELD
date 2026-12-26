@@ -42,13 +42,13 @@
                 <span>Registered Former Rebels ({{ $frs->total() }})</span>
             </h2>
 
-            <form action="{{ route('mblrc.fr.index') }}" method="GET" class="mblrc-dir-filter-form">
+            <form action="{{ route('mblrc.fr.index') }}" method="GET" class="mblrc-dir-filter-form flex-wrap">
                 <div class="sa-search-box">
                     <i class="mdi mdi-magnify"></i>
                     <input type="text"
                            name="search"
                            class="form-control"
-                           placeholder="Search name or FR ID..."
+                           placeholder="Search name or Former Rebel ID..."
                            value="{{ request('search') }}"
                            aria-label="Search former rebels">
                 </div>
@@ -58,7 +58,20 @@
                         <option value="{{ $statusOption }}" @selected(request('status') === $statusOption)>{{ $statusOption }}</option>
                     @endforeach
                 </select>
-                @if (request('search') || request('status'))
+                <div>
+                    <label for="registry-year" class="mb-1">Year</label>
+                    <select id="registry-year" name="year" class="form-select mblrc-map-filter-select" title="Official Former Rebel registration year">
+                        <option value="">All Years</option>
+                        @if ($year !== null && ! in_array($year, $years, true))
+                            <option value="{{ $year }}" selected hidden>{{ $year }}</option>
+                        @endif
+                        @foreach ($years as $availableYear)
+                            <option value="{{ $availableYear }}" @selected($year === $availableYear)>{{ $availableYear }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Filter</button>
+                @if (request('search') || request('status') || $year !== null)
                     <a href="{{ route('mblrc.fr.index') }}" class="sa-btn-clear">
                         <i class="mdi mdi-close"></i>
                         <span>Clear</span>
@@ -88,7 +101,7 @@
                             <td>
                                 <div class="mblrc-fr-person">
                                     <div class="mblrc-fr-avatar-sm">
-                                        <img src="{{ asset('assets/img/fr-profile.jpg') }}" alt="FR Profile">
+                                        <img src="{{ asset('assets/img/fr-profile.jpg') }}" alt="Former Rebel Profile">
                                     </div>
                                     <div>
                                         <div class="mblrc-fr-name">{{ trim($fr->lastname.' '.$fr->firstname.' '.$fr->middlename.' '.$fr->suffix) }}</div>
@@ -152,13 +165,13 @@
                                     <i class="mdi mdi-account-search-outline"></i>
                                     <h5>No records found.</h5>
                                     <p class="mb-3">
-                                        @if (request('search') || request('status'))
+                                        @if (request('search') || request('status') || $year !== null)
                                             No former rebels matched your current filter criteria.
                                         @else
                                             No former rebels are currently registered in this directory.
                                         @endif
                                     </p>
-                                    @if (request('search') || request('status'))
+                                    @if (request('search') || request('status') || $year !== null)
                                         <a href="{{ route('mblrc.fr.index') }}" class="sa-btn-clear">
                                             <i class="mdi mdi-close"></i>
                                             <span>Reset Filter</span>

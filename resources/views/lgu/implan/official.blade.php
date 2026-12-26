@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'Official Municipality IMPLAN')
-@section('heading', 'Official Municipality IMPLAN')
+@section('title', 'Official Municipal Implementation Plan')
+@section('heading', 'Official Municipal Implementation Plan')
 
 @if (isset($agencyTabs))
     @push('styles')
@@ -22,7 +22,7 @@
 @section('content')
     @if (isset($agencyTabs))
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 no-print">
-            <h3 class="font-weight-bold mb-0">{{ $municipality->name }} Official IMPLAN</h3>
+            <h3 class="font-weight-bold mb-0">{{ $municipality->name }} Official Implementation Plan</h3>
             <div class="d-flex gap-2 official-summary-controls">
                 @if ($agencyTabs->isNotEmpty())
                     <button type="button" class="btn btn-outline-primary" onclick="window.print()" data-print-implan>
@@ -42,7 +42,7 @@
 
         @if ($agencyTabs->isEmpty())
             <div class="alert alert-light border text-muted" data-empty-agency-implan>
-                No submitted municipality IMPLANs have responsible agency assignments.
+                No submitted municipal implementation plans have responsible agency assignments.
             </div>
         @else
             <div id="municipalityAgencyImplans" data-municipality-agency-implans>
@@ -63,7 +63,7 @@
                                 role="tab"
                                 aria-controls="official-agency-pane-{{ $agency->id }}"
                                 aria-selected="{{ $loop->first ? 'true' : 'false' }}">
-                                {{ $agency->acronym ?: $agency->name }}
+                                {{ $agency->name }}
                             </button>
                         </li>
                     @endforeach
@@ -102,7 +102,7 @@
         @endphp
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 no-print">
             <h3 class="font-weight-bold mb-0">
-                {{ $selectedAgency ? $selectedAgency->acronym.' Agency IMPLAN' : $municipality->name.' Official IMPLAN' }}
+                {{ $selectedAgency ? $selectedAgency->name.' Implementation Plan' : $municipality->name.' Official Implementation Plan' }}
             </h3>
             <div class="d-flex gap-2">
                 <button type="button" class="btn btn-outline-primary" onclick="window.print()" data-print-implan>

@@ -87,8 +87,8 @@ class EnrollmentDocumentController extends Controller
             PswdoEnrollmentDocumentType::EclipEnrollmentForm,
             $payload,
             (int) $validated['revision'],
-            'A newer ECLIP draft exists. Reload before saving.',
-            'ECLIP Enrollment Form draft saved.',
+            'A newer Enhanced Comprehensive Local Integration Program draft exists. Reload before saving.',
+            'Enhanced Comprehensive Local Integration Program Enrollment Form draft saved.',
         );
     }
 
@@ -339,7 +339,7 @@ class EnrollmentDocumentController extends Controller
             user: $request->user(),
             canEdit: Gate::allows('editDraft', [$pswdoEnrollment, PswdoEnrollmentDocumentType::InitialInterviewForm]),
             backUrl: $backUrl,
-            backLabel: 'Back to PSWDO Workspace',
+            backLabel: 'Back to Provincial Social Welfare and Development Office Workspace',
             downloadPdfUrl: $downloadUrl,
             previewUrl: route('pswdo.enrollments.initial-interview-draft.preview', $pswdoEnrollment),
         );
@@ -412,7 +412,7 @@ class EnrollmentDocumentController extends Controller
             user: $request->user(),
             canEdit: Gate::allows('editDraft', [$pswdoEnrollment, PswdoEnrollmentDocumentType::ProfilingInterviewForm]),
             backUrl: $viewData['backUrl'],
-            backLabel: 'Back to PSWDO Workspace',
+            backLabel: 'Back to Provincial Social Welfare and Development Office Workspace',
             downloadPdfUrl: $viewData['downloadUrl'],
             previewUrl: route('pswdo.enrollments.profiling-interview-draft.preview', $pswdoEnrollment),
         );
@@ -481,7 +481,7 @@ class EnrollmentDocumentController extends Controller
             user: $request->user(),
             canEdit: Gate::allows('editDraft', [$pswdoEnrollment, PswdoEnrollmentDocumentType::EndorsementLetter]),
             backUrl: $viewData['backUrl'],
-            backLabel: 'Back to PSWDO Workspace',
+            backLabel: 'Back to Provincial Social Welfare and Development Office Workspace',
             downloadPdfUrl: $viewData['downloadUrl'],
             previewUrl: route('pswdo.enrollments.endorsement-letter-draft.preview', $pswdoEnrollment),
             docxProvider: fn (): string => $docx->buildDocxBinary($viewData['payload']),

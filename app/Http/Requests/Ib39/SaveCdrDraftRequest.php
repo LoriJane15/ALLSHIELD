@@ -72,7 +72,7 @@ class SaveCdrDraftRequest extends FormRequest
     {
         return [
             '*.missing' => 'Protected workflow fields must not be submitted.',
-            'content.*.max' => 'A repeatable CDR section may contain at most '.Ib39CdrFormSchema::MAX_ROWS.' rows.',
+            'content.*.max' => 'A repeatable Custodial Debriefing Report section may contain at most '.Ib39CdrFormSchema::MAX_ROWS.' rows.',
         ];
     }
 

@@ -100,7 +100,7 @@ class FeaDraftController extends Controller
                     user: request()->user(),
                     canEdit: Gate::allows('editDraft', [$document, $fea]),
                     backUrl: route('ib39.fea.show', ['fea' => $fea, 'document' => $document->id]),
-                    backLabel: 'Back to FEA Workspace',
+                    backLabel: 'Back to Firearms, Explosives, and Ammunition Workspace',
                     downloadPdfUrl: Gate::allows('downloadGeneratedDraft', [$document, $fea])
                         ? route('ib39.fea.documents.draft.download', [$fea, $document])
                         : null,

@@ -12,7 +12,7 @@ enum PswdoEnrollmentDocumentType: string
     public function label(): string
     {
         return match ($this) {
-            self::EclipEnrollmentForm => 'E-CLIP Enrollment Form',
+            self::EclipEnrollmentForm => 'Enhanced Comprehensive Local Integration Program Enrollment Form',
             self::InitialInterviewForm => 'Initial Interview Form',
             self::ProfilingInterviewForm => 'Profiling Interview Form',
             self::EndorsementLetter => 'Endorsement Letter',
@@ -26,7 +26,7 @@ enum PswdoEnrollmentDocumentType: string
 
     public function workspaceLabel(): string
     {
-        return $this === self::EclipEnrollmentForm ? 'ECLIP Enrollment Form' : $this->label();
+        return $this->label();
     }
 
     /** @return array<int, self> */

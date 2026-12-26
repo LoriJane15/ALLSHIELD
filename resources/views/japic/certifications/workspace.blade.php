@@ -1,6 +1,6 @@
 @extends('layouts.skydash-v')
-@section('title', 'JAPIC Certification')
-@section('heading', 'JAPIC Certification')
+@section('title', 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification')
+@section('heading', 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/mblrc-dashboard.css') }}">
@@ -109,7 +109,7 @@
     </div>
     <header class="process-workspace-header">
         <div>
-            <h1>JAPIC Certification</h1>
+            <h1>Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification</h1>
             <p>{{ $fr->reference_number }} &middot; {{ $fr->display_name }}</p>
         </div>
         <span class="process-workspace-status">{{ $processing->status->value }}</span>
@@ -130,7 +130,7 @@
         <main class="process-workspace-main">
             @if($responsibleProcessor && $processing->currentFinalVersion)
                 <div class="workspace-upload" id="japic-final-upload">
-                    <section class="japic-final-actions" aria-label="Final JAPIC certification actions">
+                    <section class="japic-final-actions" aria-label="Final Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification actions">
                         <div>
                             <strong class="d-block" style="color: #002858;">Uploaded Final Certification</strong>
                             <small class="text-muted">{{ $processing->currentFinalVersion->original_filename }} &middot; Final file has already been uploaded.</small>
@@ -142,7 +142,7 @@
                 </div>
             @elseif($canUploadFinal)
                 <div class="workspace-upload" id="japic-final-upload">
-                    <section class="japic-final-actions" aria-label="Upload final JAPIC certification">
+                    <section class="japic-final-actions" aria-label="Upload final Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification">
                         <div>
                             <strong class="d-block" style="color: #002858;">Upload Certification</strong>
                             <small class="text-muted">Upload the completed signed PDF when it is ready.</small>
@@ -175,7 +175,7 @@
             @if($draftReadOnly)
                 @include('japic.certifications.partials.draft-editor')
             @elseif($canPreviewFinal)
-                <iframe class="certification-document-frame" title="Uploaded final JAPIC certification" src="{{ route('japic.certifications.document-versions.preview', ['japicCertificationProcessing' => $processing, 'version' => $processing->currentFinalVersion, 'file' => 1]) }}" loading="lazy"></iframe>
+                <iframe class="certification-document-frame" title="Uploaded final Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification" src="{{ route('japic.certifications.document-versions.preview', ['japicCertificationProcessing' => $processing, 'version' => $processing->currentFinalVersion, 'file' => 1]) }}" loading="lazy"></iframe>
             @elseif($canEditDraft)
                 @include('japic.certifications.partials.draft-editor')
                 @if($showSigningSection)
@@ -201,7 +201,7 @@
                 @endif
             @elseif($canPreviewDraft)
                 @if($processing->status === \App\Enums\JapicCertificationStatus::Cancelled || Gate::denies('view', $processing))
-                    <iframe class="certification-document-frame" title="Official JAPIC certification draft preview" src="{{ route('japic.certifications.preview', ['japicCertificationProcessing' => $processing, 'embedded' => 1]) }}" loading="lazy"></iframe>
+                    <iframe class="certification-document-frame" title="Official Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification draft preview" src="{{ route('japic.certifications.preview', ['japicCertificationProcessing' => $processing, 'embedded' => 1]) }}" loading="lazy"></iframe>
                 @else
                     <a class="btn btn-outline-primary" href="{{ route('japic.certifications.preview', $processing) }}">Preview Draft</a>
                 @endif

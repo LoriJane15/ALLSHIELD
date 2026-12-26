@@ -50,7 +50,7 @@ class CdrController extends Controller
     ): RedirectResponse {
         $statuses->start($cdr, $request->user(), $request->ip(), $request->userAgent());
 
-        return redirect()->route('ib39.cdr.edit', $cdr)->with('status', 'CDR processing started.');
+        return redirect()->route('ib39.cdr.edit', $cdr)->with('status', 'Custodial Debriefing Report processing started.');
     }
 
     public function edit(Ib39CdrProcessing $cdr): Response
@@ -108,7 +108,7 @@ class CdrController extends Controller
             }
         }
         $backUrl = route('ib39.fr-profiles.show', $cdr->surfacedFormerRebel);
-        $backLabel = 'Back to FR Profile';
+        $backLabel = 'Back to Former Rebel Profile';
         if ($viewerPreview) {
             $cdr->loadMissing('surfacedFormerRebel.japicCertificationProcessing', 'surfacedFormerRebel.pswdoEnrollment');
             $record = $cdr->surfacedFormerRebel;
@@ -117,7 +117,7 @@ class CdrController extends Controller
                 $backLabel = 'Back to Certification Profile';
             } elseif (request()->user()->hasRole('pswdo') && $record->pswdoEnrollment) {
                 $backUrl = route('pswdo.enrollments.show', $record->pswdoEnrollment);
-                $backLabel = 'Back to Surfaced FR Profile';
+                $backLabel = 'Back to Surfaced Former Rebel Profile';
             } else {
                 $backUrl = url()->previous();
                 $backLabel = 'Back';
@@ -150,7 +150,7 @@ class CdrController extends Controller
         Ib39CdrDraftService $drafts,
     ): RedirectResponse|JsonResponse {
         if ($request->ajax() && ! $request->filled('save_intent')) {
-            return response()->json(['message' => 'Use Save as Draft to save your CDR changes.'], 422);
+            return response()->json(['message' => 'Use Save as Draft to save your Custodial Debriefing Report changes.'], 422);
         }
 
         try {
@@ -174,7 +174,7 @@ class CdrController extends Controller
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'saved' => true,
-                'message' => 'CDR draft saved.',
+                'message' => 'Custodial Debriefing Report draft saved.',
                 'saved_at' => now()->toIso8601String(),
                 'formatted_time' => now()->format('h:i:s A'),
                 'editor_generation' => $form->processing->draft_editor_generation,
@@ -182,7 +182,7 @@ class CdrController extends Controller
             ]);
         }
 
-        return redirect()->route('ib39.cdr.edit', $cdr)->with('status', 'CDR draft saved.');
+        return redirect()->route('ib39.cdr.edit', $cdr)->with('status', 'Custodial Debriefing Report draft saved.');
     }
 
     public function downloadRevision(Ib39CdrProcessing $cdr, int $revision, Ib39CdrDocumentHistory $history): StreamedResponse
@@ -252,7 +252,7 @@ class CdrController extends Controller
             }
             Log::warning('CDR preview document preparation failed.', ['cdr_id' => $cdr->id, 'exception' => $exception::class]);
 
-            return $this->previewNotice($cdr, 'The CDR document could not be opened. Your saved draft is unchanged. Please try Preview Draft again.');
+            return $this->previewNotice($cdr, 'The Custodial Debriefing Report document could not be opened. Your saved draft is unchanged. Please try Preview Draft again.');
         }
     }
 
@@ -293,7 +293,7 @@ class CdrController extends Controller
         $photoSource = null;
 
         if ($photoVersion !== null) {
-            abort_unless(in_array($photoVersion->mime_type, ['image/jpeg', 'image/png'], true), 422, 'The saved FR photo has an unsupported format.');
+            abort_unless(in_array($photoVersion->mime_type, ['image/jpeg', 'image/png'], true), 422, 'The saved Former Rebel photo has an unsupported format.');
             $disk = Storage::disk($photoVersion->storage_disk ?? 'local');
             if ($disk->exists($photoVersion->storage_path)) {
                 $photoSource = 'data:'.$photoVersion->mime_type.';base64,'.base64_encode($disk->get($photoVersion->storage_path));

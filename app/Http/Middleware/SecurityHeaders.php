@@ -35,6 +35,12 @@ class SecurityHeaders
         // guidance is to disable the auditor and rely on Blade escaping + CSP.
         $response->headers->set('X-XSS-Protection', '0');
 
+        if ($request->attributes->has('notification_inbox') || $request->routeIs('notifications.*', 'logout')) {
+            $response->setPrivate();
+            $response->headers->removeCacheControlDirective('s-maxage');
+            $response->headers->addCacheControlDirective('no-store');
+        }
+
         return $response;
     }
 

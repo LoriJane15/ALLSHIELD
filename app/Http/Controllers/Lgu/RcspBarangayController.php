@@ -56,7 +56,7 @@ class RcspBarangayController extends Controller
     {
         $workflow->createBarangay($request->integer('barangay_id'), $request->user());
 
-        return back()->with('success', 'RCSP barangay registered.');
+        return back()->with('success', 'Retooled Community Support Program barangay registered.');
     }
 
     public function destroy(RcspBarangay $rcspBarangay): RedirectResponse
@@ -64,6 +64,6 @@ class RcspBarangayController extends Controller
         Gate::authorize('delete', $rcspBarangay);
         $rcspBarangay->delete();
 
-        return back()->with('success', 'RCSP barangay removed.');
+        return back()->with('success', 'Retooled Community Support Program barangay removed.');
     }
 }

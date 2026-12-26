@@ -10,7 +10,7 @@
         ? route('japic.certifications.photos.show', [$processing, $processing->currentPhotoVersion])
         : ($sourcePhotoVersionId ? route('cdr.photos.preview', $sourcePhotoVersionId) : null);
 @endphp
-    <section class="process-draft-toolbar" aria-label="JAPIC certification drafting controls">
+    <section class="process-draft-toolbar" aria-label="Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification drafting controls">
         <div class="process-autosave-status saved" @unless($draftReadOnly) id="japicAutoSaveStatus" aria-live="polite" @endunless>
             <i class="mdi {{ $draftReadOnly ? 'mdi-lock-outline' : 'mdi-cloud-check' }}" @unless($draftReadOnly) id="japicAutoSaveIcon" @endunless></i>
             <span @unless($draftReadOnly) id="japicAutoSaveText" @endunless>{{ $draftReadOnly ? 'Completed / Read-only' : 'All changes saved' }}</span>
@@ -37,15 +37,15 @@
                 </div>
                 <div>
                     <h4 class="mb-0" style="font-size: 0.95rem; font-weight: 800; color: #002858;">Certification Photograph</h4>
-                    <p class="mb-0 text-muted" style="font-size: 0.8125rem;">Encrypted photograph used by the official JAPIC certification</p>
+                    <p class="mb-0 text-muted" style="font-size: 0.8125rem;">Encrypted photograph used by the official Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification</p>
                 </div>
             </div>
         </div>
         <div class="mblrc-form-card-body">
             @if($workspacePhotoUrl)
                 <div class="p-3 mb-3 rounded-3 text-center" style="background: #f8fafc; border: 1px solid #e2e8f0;">
-                    <img src="{{ $workspacePhotoUrl }}" alt="{{ $processing->currentPhotoVersion ? 'Current JAPIC certification photograph' : 'Frozen CDR certification photograph' }}" style="display:block; width:100%; max-width:240px; max-height:300px; margin:0 auto; object-fit:contain; border:1px solid #cbd5e1; border-radius:10px; background:#fff;">
-                    <strong class="d-block mt-2" style="color: #002858;">{{ $processing->currentPhotoVersion ? 'Current certification photograph' : 'Frozen CDR photograph' }}</strong>
+                    <img src="{{ $workspacePhotoUrl }}" alt="{{ $processing->currentPhotoVersion ? 'Current Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification photograph' : 'Frozen Custodial Debriefing Report certification photograph' }}" style="display:block; width:100%; max-width:240px; max-height:300px; margin:0 auto; object-fit:contain; border:1px solid #cbd5e1; border-radius:10px; background:#fff;">
+                    <strong class="d-block mt-2" style="color: #002858;">{{ $processing->currentPhotoVersion ? 'Current certification photograph' : 'Frozen Custodial Debriefing Report photograph' }}</strong>
                     @if($processing->currentPhotoVersion)
                         <div class="text-muted small">{{ $processing->currentPhotoVersion->width }} &times; {{ $processing->currentPhotoVersion->height }} pixels</div>
                     @endif
@@ -82,7 +82,7 @@
         <input type="hidden" name="revision" id="japicDraftRevision" value="{{ $processing->draft?->revision ?? 0 }}">
         <input type="hidden" name="lock_version" id="japicDraftLockVersion" value="{{ $processing->lock_version }}">
         @endunless
-        @if($draftReadOnly)<fieldset disabled aria-label="Completed JAPIC certification content">@endif
+        @if($draftReadOnly)<fieldset disabled aria-label="Completed Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee certification content">@endif
 
         {{-- 2. Official Control Information --}}
         <div class="mblrc-form-card">
@@ -128,7 +128,7 @@
             <div class="mblrc-form-card-body">
                 <div class="row g-3">
                     @foreach([
-                        'fr_name' => ['FR name', 255],
+                        'fr_name' => ['Former Rebel name', 255],
                         'residence' => ['Residence', 1000],
                         'former_organization_or_category' => ['Former organization or category', 500],
                         'areas_of_operation' => ['Areas of operation', 2000],

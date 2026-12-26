@@ -93,7 +93,7 @@ class Ib39RecordSurfacedFormerRebelTest extends TestCase
 
         $record = Ib39SurfacedFormerRebel::query()->sole();
         $response->assertRedirectToRoute('ib39.fr-profiles.index')
-            ->assertSessionHas('success', 'Surfaced FR FR001 was recorded successfully.');
+            ->assertSessionHas('success', 'Surfaced Former Rebel FR001 was recorded successfully.');
         $this->assertNotSame(route('ib39.dashboard'), $response->headers->get('Location'));
         $this->assertSame('FR001', $record->reference_number);
         $this->assertSame('Test First Test Last', $record->display_name);
@@ -109,7 +109,7 @@ class Ib39RecordSurfacedFormerRebelTest extends TestCase
         $list = $this->get($response->headers->get('Location'))
             ->assertOk()
             ->assertViewIs('ib39.fr-profiles.index')
-            ->assertSee('Surfaced FR Recorded!')
+            ->assertSee('Surfaced Former Rebel Recorded!')
             ->assertSee('<span class="reference">FR001</span>', false);
         $this->assertTrue($list->viewData('records')->first()->is($record));
     }
@@ -244,7 +244,12 @@ class Ib39RecordSurfacedFormerRebelTest extends TestCase
         $this->postAsIb39([
             'category' => Ib39FrCategory::Other->value,
             'other_category_specification' => '',
-        ])->assertSessionHasErrors('other_category_specification');
+        ])->assertSessionHasErrors([
+            'other_category_specification' => 'Specify the Former Rebel category when Other is selected.',
+        ]);
+
+        $this->get(route('ib39.fr-profiles.create'))->assertOk()
+            ->assertSee('aria-label="Former Rebel reference number"', false);
     }
 
     public function test_non_other_category_normalizes_other_specification_to_null(): void

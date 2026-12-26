@@ -147,60 +147,6 @@
         margin-bottom: 1.25rem;
     }
 
-    .ga-kpi-card {
-        background: #ffffff;
-        border: 1.5px solid #cbd5e1;
-        border-radius: 14px;
-        padding: 1.05rem 1.25rem;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        position: relative;
-        overflow: hidden;
-    }
-
-    .ga-kpi-card::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 3.5px;
-    }
-
-    .ga-kpi-card.accent-navy::before { background: linear-gradient(90deg, #002858, #0b4da2); }
-    .ga-kpi-card.accent-gold::before { background: linear-gradient(90deg, #d98200, #f59e0b); }
-    .ga-kpi-card.accent-emerald::before { background: linear-gradient(90deg, #059669, #10b981); }
-    .ga-kpi-card.accent-rose::before { background: linear-gradient(90deg, #be123c, #e11d48); }
-
-    .ga-kpi-label {
-        font-size: 0.72rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: #64748b;
-        margin-bottom: 0.25rem;
-    }
-
-    .ga-kpi-value {
-        font-size: 1.75rem;
-        font-weight: 800;
-        line-height: 1.1;
-        color: #002858;
-    }
-
-    .ga-kpi-icon {
-        width: 42px;
-        height: 42px;
-        border-radius: 11px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.25rem;
-        flex-shrink: 0;
-    }
-
     .ga-panel {
         background: #ffffff;
         border: 1.5px solid #cbd5e1;
@@ -362,7 +308,7 @@
             </div>
             <div style="min-width: 0;">
                 <div class="ga-eyebrow">Government Agency Portal</div>
-                <h1 class="ga-hero-title">Welcome {{ $agency?->acronym ?? 'Agency' }}!</h1>
+                <h1 class="ga-hero-title">Welcome {{ $agency?->name ?? 'Agency' }}!</h1>
                 @if($agency?->name)
                     <div class="ga-hero-agency">{{ $agency->name }}</div>
                 @endif
@@ -382,42 +328,42 @@
     </div>
 
     {{-- 4 KPI Summary Cards --}}
-    <div class="ga-kpi-grid">
-        <div class="ga-kpi-card accent-navy">
-            <div>
-                <div class="ga-kpi-label">Assigned IMPLANs</div>
-                <div class="ga-kpi-value">{{ number_format($stats['assigned'] ?? 0) }}</div>
+    <div class="ga-kpi-grid" data-allshield-summary-grid>
+        <div class="ga-kpi-card" data-allshield-summary="blue">
+            <div data-summary-header>
+                <div class="ga-kpi-icon" data-summary-icon aria-hidden="true">
+                    <i class="mdi mdi-file-document-box-multiple-outline"></i>
+                </div>
             </div>
-            <div class="ga-kpi-icon" style="background: #eef4fc; color: #002858;">
-                <i class="mdi mdi-file-document-box-multiple-outline"></i>
-            </div>
+            <div class="ga-kpi-label" data-summary-label>Assigned Implementation Plans</div>
+            <div class="ga-kpi-value" data-summary-value>{{ number_format($stats['assigned'] ?? 0) }}</div>
         </div>
-        <div class="ga-kpi-card accent-gold">
-            <div>
-                <div class="ga-kpi-label">Pending Review</div>
-                <div class="ga-kpi-value" style="color: #d98200;">{{ number_format($stats['pending'] ?? 0) }}</div>
+        <div class="ga-kpi-card" data-allshield-summary="amber">
+            <div data-summary-header>
+                <div class="ga-kpi-icon" data-summary-icon aria-hidden="true">
+                    <i class="mdi mdi-clock-alert-outline"></i>
+                </div>
             </div>
-            <div class="ga-kpi-icon" style="background: #fffbeb; color: #d98200;">
-                <i class="mdi mdi-clock-alert-outline"></i>
-            </div>
+            <div class="ga-kpi-label" data-summary-label>Pending Review</div>
+            <div class="ga-kpi-value" data-summary-value>{{ number_format($stats['pending'] ?? 0) }}</div>
         </div>
-        <div class="ga-kpi-card accent-emerald">
-            <div>
-                <div class="ga-kpi-label">Accepted</div>
-                <div class="ga-kpi-value" style="color: #059669;">{{ number_format($stats['accepted'] ?? 0) }}</div>
+        <div class="ga-kpi-card" data-allshield-summary="green">
+            <div data-summary-header>
+                <div class="ga-kpi-icon" data-summary-icon aria-hidden="true">
+                    <i class="mdi mdi-check-circle-outline"></i>
+                </div>
             </div>
-            <div class="ga-kpi-icon" style="background: #ecfdf5; color: #059669;">
-                <i class="mdi mdi-check-circle-outline"></i>
-            </div>
+            <div class="ga-kpi-label" data-summary-label>Accepted</div>
+            <div class="ga-kpi-value" data-summary-value>{{ number_format($stats['accepted'] ?? 0) }}</div>
         </div>
-        <div class="ga-kpi-card accent-rose">
-            <div>
-                <div class="ga-kpi-label">Rejected</div>
-                <div class="ga-kpi-value" style="color: #be123c;">{{ number_format($stats['rejected'] ?? 0) }}</div>
+        <div class="ga-kpi-card" data-allshield-summary="red">
+            <div data-summary-header>
+                <div class="ga-kpi-icon" data-summary-icon aria-hidden="true">
+                    <i class="mdi mdi-close-circle-outline"></i>
+                </div>
             </div>
-            <div class="ga-kpi-icon" style="background: #fff1f2; color: #be123c;">
-                <i class="mdi mdi-close-circle-outline"></i>
-            </div>
+            <div class="ga-kpi-label" data-summary-label>Rejected</div>
+            <div class="ga-kpi-value" data-summary-value>{{ number_format($stats['rejected'] ?? 0) }}</div>
         </div>
     </div>
 

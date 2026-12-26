@@ -22,9 +22,23 @@ class EnrollmentController extends Controller
     {
         Gate::authorize('viewAny', PswdoEnrollment::class);
         $status = $request->query('status');
+        $yearInput = $request->query('year');
+        $year = is_string($yearInput) && preg_match('/^[1-9][0-9]{3}$/D', $yearInput) && $yearInput !== '9999'
+            ? (int) $yearInput : null;
         $requiredDocuments = count(PswdoEnrollmentDocumentType::cases());
-        $enrollments = PswdoEnrollment::query()
-            ->whereHas('surfacedFormerRebel', fn ($query) => $eligibility->apply($query))
+        $query = PswdoEnrollment::query()->whereHas('surfacedFormerRebel', fn ($query) => $eligibility->apply($query));
+        $yearExpression = match ($query->getModel()->getConnection()->getDriverName()) {
+            'sqlite' => "CAST(strftime('%Y', created_at) AS INTEGER)",
+            'sqlsrv' => 'YEAR(created_at)',
+            default => 'EXTRACT(YEAR FROM created_at)',
+        };
+        $years = (clone $query)->whereNotNull('created_at')->toBase()
+            ->selectRaw($yearExpression.' AS year')->distinct()->orderByDesc('year')->pluck('year')
+            ->map(fn ($value) => (int) $value)->filter(fn (int $value) => $value >= 1000 && $value <= 9998)->values()->all();
+
+        $enrollments = $query
+            ->when($year, fn ($query, int $year) => $query->where('created_at', '>=', $year.'-01-01')
+                ->where('created_at', '<', ($year + 1).'-01-01'))
             ->when($status === 'completed', fn ($query) => $query->whereHas('documents', fn ($documents) => $documents
                 ->selectRaw('1')->groupBy('pswdo_enrollment_id')
                 ->havingRaw('COUNT(DISTINCT document_type) = ?', [$requiredDocuments])))
@@ -33,9 +47,12 @@ class EnrollmentController extends Controller
                 [$requiredDocuments],
             ))
             ->with(['documents', 'surfacedFormerRebel.municipality', 'surfacedFormerRebel.barangay'])
-            ->latest('id')->paginate(20)->withQueryString();
+            ->latest('id')->paginate(20)->appends(array_filter([
+                'status' => in_array($status, ['pending', 'completed'], true) ? $status : null,
+                'year' => $year,
+            ]));
 
-        return view('pswdo.enrollments.index', compact('enrollments'));
+        return view('pswdo.enrollments.index', compact('enrollments', 'years', 'year', 'status'));
     }
 
     public function show(
@@ -158,16 +175,16 @@ class EnrollmentController extends Controller
             && $activeDocument->isConfirmedFinal();
 
         $backUrl = route('pswdo.enrollments.show', $pswdoEnrollment);
-        $backLabel = 'Back to Surfaced FR Profile';
+        $backLabel = 'Back to Surfaced Former Rebel Profile';
         if (! $isProcessor) {
             $pswdoEnrollment->loadMissing('surfacedFormerRebel.japicCertificationProcessing');
             $record = $pswdoEnrollment->surfacedFormerRebel;
             if ($request->user()->hasRole('japic') && $record->japicCertificationProcessing) {
                 $backUrl = route('japic.certifications.records.pswdo', $record->japicCertificationProcessing);
-                $backLabel = 'Back to PSWDO Documents';
+                $backLabel = 'Back to Provincial Social Welfare and Development Office Documents';
             } elseif ($request->user()->hasRole('39th_ib')) {
                 $backUrl = route('ib39.fr-profiles.records.pswdo', $record);
-                $backLabel = 'Back to PSWDO Documents';
+                $backLabel = 'Back to Provincial Social Welfare and Development Office Documents';
             }
         }
 
@@ -243,7 +260,7 @@ class EnrollmentController extends Controller
         ]);
 
         return view('japic.certifications.records.fea', [
-            'heading' => 'PSWDO Enrollment',
+            'heading' => 'Provincial Social Welfare and Development Office Enrollment',
             'backUrl' => route('pswdo.enrollments.show', $pswdoEnrollment),
             'documents' => $records->feaRecords(
                 $pswdoEnrollment->surfacedFormerRebel,
@@ -261,7 +278,7 @@ class EnrollmentController extends Controller
         $record->setRelation('pswdoEnrollment', $pswdoEnrollment);
 
         return view('japic.certifications.records.pswdo', [
-            'heading' => 'PSWDO Enrollment',
+            'heading' => 'Provincial Social Welfare and Development Office Enrollment',
             'backUrl' => route('pswdo.enrollments.show', $pswdoEnrollment),
             'documents' => $records->pswdoRecords(
                 $record,
@@ -276,7 +293,7 @@ class EnrollmentController extends Controller
         Gate::authorize('view', $pswdoEnrollment);
 
         return view('japic.certifications.records.assistance', [
-            'heading' => 'PSWDO Enrollment',
+            'heading' => 'Provincial Social Welfare and Development Office Enrollment',
             'backUrl' => route('pswdo.enrollments.show', $pswdoEnrollment),
             'feaCompletion' => $documents->feaAssistanceRecord($pswdoEnrollment->surfacedFormerRebel),
             'feaRecordsUrl' => route('pswdo.enrollments.records.fea', $pswdoEnrollment),

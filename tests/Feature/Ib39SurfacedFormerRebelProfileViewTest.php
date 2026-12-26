@@ -79,10 +79,10 @@ class Ib39SurfacedFormerRebelProfileViewTest extends TestCase
             ->assertSee('Safe Recorder Name')
             ->assertSee('Documents/Records')
             ->assertSeeInOrder([
-                'CDR',
-                'JAPIC Certification',
-                'PSWDO Enrollment Documents',
-                'FEA Processing Documents',
+                'Custodial Debriefing Report',
+                'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification',
+                'Provincial Social Welfare and Development Office Enrollment Documents',
+                'Firearms, Explosives, and Ammunition Processing Documents',
                 'Assistance Records',
             ])
             ->assertSee('href="'.route('ib39.fr-profiles.records.cdr', $record).'"', false)
@@ -116,8 +116,8 @@ class Ib39SurfacedFormerRebelProfileViewTest extends TestCase
         $this->actingAs($user)
             ->get(route('ib39.fr-profiles.show', $record))
             ->assertOk()
-            ->assertSeeInOrder(['CDR status', 'Not Available', 'Overall case status', 'Newly Recorded'])
-            ->assertSeeInOrder(['FEA Processing Documents', 'Not Applicable', 'Assistance Records']);
+            ->assertSeeInOrder(['Custodial Debriefing Report status', 'Not Available', 'Overall case status', 'Newly Recorded'])
+            ->assertSeeInOrder(['Firearms, Explosives, and Ammunition Processing Documents', 'Not Applicable', 'Assistance Records']);
     }
 
     public function test_blank_creator_name_uses_safe_unknown_user_fallback(): void

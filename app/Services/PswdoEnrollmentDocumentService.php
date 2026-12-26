@@ -20,7 +20,10 @@ use Throwable;
 
 class PswdoEnrollmentDocumentService
 {
-    public function __construct(private readonly PswdoEligibilityService $eligibility) {}
+    public function __construct(
+        private readonly PswdoEligibilityService $eligibility,
+        private readonly WorkflowNotificationWriter $notifications,
+    ) {}
 
     public function uploadFinal(
         PswdoEnrollment $enrollment,
@@ -49,7 +52,7 @@ class PswdoEnrollmentDocumentService
         $path = sprintf('pswdo/enrollments/%d/%s/%s.pdf', $enrollment->id, $type->value, Str::uuid());
 
         if (! Storage::disk('local')->putFileAs(dirname($path), $file, basename($path))) {
-            throw new RuntimeException('The final PSWDO document could not be stored.');
+            throw new RuntimeException('The final Provincial Social Welfare and Development Office document could not be stored.');
         }
 
         try {
@@ -62,19 +65,20 @@ class PswdoEnrollmentDocumentService
                 ])->lockForUpdate()->findOrFail($enrollment->id);
                 $this->assertActor($locked, $actor);
                 if ($locked->lock_version !== $expectedLockVersion) {
-                    throw new ConflictHttpException('A newer PSWDO enrollment change exists. Reload before uploading.');
+                    throw new ConflictHttpException('A newer Provincial Social Welfare and Development Office enrollment change exists. Reload before uploading.');
                 }
                 if ($locked->documents->contains('document_type', $type)) {
                     throw ValidationException::withMessages(['document' => 'A final document of this type has already been uploaded.']);
                 }
                 if ($locked->documents->contains('sha256', $metadata['sha256'])) {
-                    throw ValidationException::withMessages(['document' => 'This PDF has already been used for another PSWDO document for this FR.']);
+                    throw ValidationException::withMessages(['document' => 'This PDF has already been used for another Provincial Social Welfare and Development Office document for this Former Rebel.']);
                 }
                 if ($type->isEndorsementLetter()
                     && ! collect(PswdoEnrollmentDocumentType::prerequisites())->every(fn ($required): bool => $locked->hasDocument($required))) {
                     throw ValidationException::withMessages(['document' => 'Complete the first three enrollment documents before uploading the Endorsement Letter.']);
                 }
 
+                $wasComplete = $locked->isCompleted();
                 $uploadedAt = now();
                 $document = $locked->documents()->create([
                     'document_type' => $type,
@@ -99,6 +103,11 @@ class PswdoEnrollmentDocumentService
                     'ip_address' => $ipAddress,
                     'user_agent' => $userAgent ? mb_substr($userAgent, 0, 1000) : null,
                 ]);
+
+                $locked->documents->push($document);
+                if (! $wasComplete && $locked->isCompleted()) {
+                    $this->notifications->afterCommit(WorkflowNotificationWriter::FIREARMS, $locked->id, $locked->id, actorId: $actor->id);
+                }
 
                 return $document;
             }, 5);

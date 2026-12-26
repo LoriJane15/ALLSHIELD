@@ -35,7 +35,7 @@ class CdrPhotoController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json([
-                'message' => 'CDR photograph saved.',
+                'message' => 'Custodial Debriefing Report photograph saved.',
                 'preview_url' => route('ib39.cdr.photos.show', $version),
                 'version_id' => $version->id,
                 'editor_generation' => $version->currentDocumentRevision ? (int) $version->processing->draft_editor_generation : null,
@@ -43,7 +43,7 @@ class CdrPhotoController extends Controller
             ]);
         }
 
-        return redirect()->route('ib39.cdr.edit', $cdr)->with('status', 'CDR photograph saved.');
+        return redirect()->route('ib39.cdr.edit', $cdr)->with('status', 'Custodial Debriefing Report photograph saved.');
     }
 
     public function show(

@@ -43,40 +43,40 @@ return [
                 ['label' => 'Clusters',   'route' => 'admin.clusters.index',  'icon' => 'squares-plus',             'skyicon' => 'ti-layout'],
                 ['label' => 'Agencies',   'route' => 'admin.agencies.index',  'icon' => 'building-office-2',        'skyicon' => 'icon-briefcase'],
                 ['label' => 'Locations',  'route' => 'admin.locations.index', 'icon' => 'map-pin',                  'skyicon' => 'icon-location-pin'],
-                ['label' => 'RCSP Forms', 'route' => 'admin.rcsp.index',      'icon' => 'document-check',           'skyicon' => 'icon-drawer'],
-                ['label' => 'IMPLAN',     'route' => 'admin.implan.index',    'icon' => 'clipboard-document-list',  'skyicon' => 'icon-doc'],
+                ['label' => 'Retooled Community Support Program Forms', 'route' => 'admin.rcsp.index',      'icon' => 'document-check',           'skyicon' => 'icon-drawer'],
+                ['label' => 'Implementation Plan',     'route' => 'admin.implan.index',    'icon' => 'clipboard-document-list',  'skyicon' => 'icon-doc'],
                 ['label' => 'Users',      'route' => 'admin.users.index',     'icon' => 'user-group',               'skyicon' => 'icon-user'],
             ],
         ],
         'lgu' => [
-            'label' => 'DILG — LGU',
+            'label' => 'Department of the Interior and Local Government — Local Government Unit',
             'nav' => [
                 ['label' => 'Dashboard',         'route' => 'lgu.dashboard',        'icon' => 'squares-2x2',             'skyicon' => 'icon-grid'],
-                ['label' => 'RCSP Barangays',    'route' => 'lgu.rcsp.index',       'icon' => 'map',                     'skyicon' => 'icon-map', 'active' => ['lgu.monitoring.*']],
+                ['label' => 'Retooled Community Support Program Barangays',    'route' => 'lgu.rcsp.index',       'icon' => 'map',                     'skyicon' => 'icon-map', 'active' => ['lgu.monitoring.*']],
                 ['label' => 'Evaluation Status', 'route' => 'lgu.evaluation.index', 'icon' => 'chart-bar',               'skyicon' => 'icon-graph'],
-                ['label' => 'IMPLAN',            'route' => 'lgu.implan.index',     'icon' => 'clipboard-document-list', 'skyicon' => 'icon-doc'],
+                ['label' => 'Implementation Plan',            'route' => 'lgu.implan.index',     'icon' => 'clipboard-document-list', 'skyicon' => 'icon-doc'],
             ],
         ],
         'gov_agency' => [
             'label' => 'Government Agency',
             'nav' => [
                 ['label' => 'Dashboard',   'route' => 'gov_agency.dashboard',   'icon' => 'squares-2x2',             'skyicon' => 'icon-grid'],
-                ['label' => 'IMPLAN List', 'route' => 'gov_agency.implan.index', 'icon' => 'clipboard-document-list', 'skyicon' => 'icon-doc'],
+                ['label' => 'Implementation Plan List', 'route' => 'gov_agency.implan.index', 'icon' => 'clipboard-document-list', 'skyicon' => 'icon-doc'],
             ],
         ],
         'mblrc' => [
-            'label' => 'MBLRC',
+            'label' => 'MBRLC — Mindanao Baptist Rural Learning Center',
             'nav' => [
                 ['label' => 'Dashboard',     'route' => 'mblrc.dashboard', 'icon' => 'squares-2x2', 'skyicon' => 'icon-grid',   'group' => 'Overview'],
                 ['label' => 'Former Rebels', 'route' => 'mblrc.fr.index',  'icon' => 'user-group',  'skyicon' => 'icon-people', 'group' => 'Reintegration'],
             ],
         ],
         '39th_ib' => [
-            'label' => '39th IB',
+            'label' => '39th Infantry Battalion',
             'nav' => [
-                ['label' => 'Dashboard',       'route' => 'ib39.dashboard',          'icon' => 'squares-2x2',    'skyicon' => 'icon-grid',         'group' => 'Overview'],
-                ['label' => 'FR Profiles',     'route' => 'ib39.fr-profiles.index',  'icon' => 'users',          'skyicon' => 'icon-people',       'group' => 'Former Rebels'],
-                ['label' => 'FEA Processing',  'route' => 'ib39.fea.index',          'icon' => 'document-text',  'skyicon' => 'icon-docs',         'group' => 'Former Rebels'],
+                ['label' => 'Dashboard',       'route' => 'ib39.dashboard',          'icon' => 'squares-2x2',    'skyicon' => 'icon-grid',         'group' => 'Overview', 'active' => ['ib39.dashboard.reporting']],
+                ['label' => 'Former Rebel Profiles',     'route' => 'ib39.fr-profiles.index',  'icon' => 'users',          'skyicon' => 'icon-people',       'group' => 'Former Rebels'],
+                ['label' => 'Firearms, Explosives, and Ammunition Processing',  'route' => 'ib39.fea.index',          'icon' => 'document-text',  'skyicon' => 'icon-docs',         'group' => 'Former Rebels'],
                 ['label' => 'Area Management', 'route' => 'ib39.areas.index',        'icon' => 'map-pin',        'skyicon' => 'icon-map',          'group' => 'Area Monitoring'],
                 ['label' => 'Area Map',        'route' => 'ib39.map',                'icon' => 'map',            'skyicon' => 'icon-location-pin', 'group' => 'Area Monitoring'],
                 ['label' => 'Boundary Editor', 'route' => 'ib39.boundaries.editor',  'icon' => 'pencil-square',  'skyicon' => 'icon-pencil',       'group' => 'Area Monitoring'],
@@ -84,24 +84,24 @@ return [
             ],
         ],
         'afp' => [
-            'label' => 'AFP',
+            'label' => 'Armed Forces of the Philippines',
             'nav' => [
                 ['label' => 'Dashboard',      'route' => 'afp.dashboard',   'icon' => 'squares-2x2', 'skyicon' => 'icon-grid'],
-                ['label' => 'RCSP Barangays', 'route' => 'afp.rcsp.index',  'icon' => 'map',         'skyicon' => 'icon-map'],
+                ['label' => 'Retooled Community Support Program Barangays', 'route' => 'afp.rcsp.index',  'icon' => 'map',         'skyicon' => 'icon-map'],
             ],
         ],
         'japic' => [
-            'label' => 'JAPIC',
+            'label' => 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee',
             'nav' => [
                 ['label' => 'Dashboard', 'route' => 'japic.dashboard', 'icon' => 'squares-2x2', 'skyicon' => 'icon-grid'],
-                ['label' => 'FRs for Certification', 'route' => 'japic.certifications.index', 'icon' => 'document-check', 'skyicon' => 'icon-docs'],
+                ['label' => 'Former Rebels for Certification', 'route' => 'japic.certifications.index', 'icon' => 'document-check', 'skyicon' => 'icon-docs'],
             ],
         ],
         'pswdo' => [
-            'label' => 'PSWDO',
+            'label' => 'Provincial Social Welfare and Development Office',
             'nav' => [
                 ['label' => 'Dashboard', 'route' => 'pswdo.dashboard', 'icon' => 'squares-2x2', 'skyicon' => 'icon-grid', 'group' => 'Overview'],
-                ['label' => 'FRs for Enrollment', 'route' => 'pswdo.enrollments.index', 'icon' => 'document-check', 'skyicon' => 'icon-docs', 'group' => 'Enrollment'],
+                ['label' => 'Former Rebels for Enrollment', 'route' => 'pswdo.enrollments.index', 'icon' => 'document-check', 'skyicon' => 'icon-docs', 'group' => 'Enrollment'],
             ],
         ],
     ],

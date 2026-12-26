@@ -252,8 +252,8 @@ class ChatDocumentReferenceService
     private function label(Model $target): string
     {
         return match (true) {
-            $target instanceof Ib39CdrFinalDocument => $target->processing->surfacedFormerRebel->reference_number.' CDR',
-            $target instanceof JapicCertificationDocumentVersion => $target->processing->surfacedFormerRebel->reference_number.' JAPIC Certification',
+            $target instanceof Ib39CdrFinalDocument => $target->processing->surfacedFormerRebel->reference_number.' Custodial Debriefing Report',
+            $target instanceof JapicCertificationDocumentVersion => $target->processing->surfacedFormerRebel->reference_number.' Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification',
             $target instanceof PswdoEnrollmentDocument => $target->enrollment->surfacedFormerRebel->reference_number.' '.$target->document_type->label(),
             $target instanceof Ib39FeaDocumentVersion => $target->processing->surfacedFormerRebel->reference_number.' '.$target->document->document_type->label(),
         };
