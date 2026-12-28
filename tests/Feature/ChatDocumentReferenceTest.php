@@ -8,6 +8,7 @@ use App\Enums\Ib39FeaUploadSlot;
 use App\Enums\Ib39FrCategory;
 use App\Enums\JapicCertificationStatus;
 use App\Enums\PswdoEnrollmentDocumentType;
+use App\Models\ChatConversation;
 use App\Models\ChatMessageDocumentReference;
 use App\Models\Ib39CdrFinalDocument;
 use App\Models\Ib39FeaDocumentVersion;
@@ -21,6 +22,7 @@ use App\Services\ChatDocumentReferenceService;
 use App\Services\Ib39SurfacedFormerRebelService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class ChatDocumentReferenceTest extends TestCase
@@ -79,7 +81,6 @@ class ChatDocumentReferenceTest extends TestCase
         $ib39Conversation = app(ChatConversationService::class)->start($context['japic'], $context['ib39']->id);
         $japicConversation = app(ChatConversationService::class)->start($context['ib39'], $context['japic']->id);
         $pswdoConversation = app(ChatConversationService::class)->start($context['ib39'], $context['pswdo']->id);
-        $references = app(ChatDocumentReferenceService::class);
 
         $cases = [
             [$context['japic'], $ib39Conversation, ChatDocumentReferenceService::TYPE_CDR, $context['cdr'], 'FR001 Custodial Debriefing Report'],
@@ -123,19 +124,157 @@ class ChatDocumentReferenceTest extends TestCase
         $candidatesByConversation = [];
         foreach ($cases as [$sender, $conversation, $type, $document, $expectedLabel]) {
             $candidateKey = $sender->getKey().':'.$conversation->getKey();
-            $candidates = $candidatesByConversation[$candidateKey] ??= $references
-                ->availableFor($conversation, $sender)
-                ->keyBy('value');
+            $candidates = $candidatesByConversation[$candidateKey] ??= collect(
+                $this->search($sender, $conversation)->assertOk()->json('items'),
+            )->keyBy('value');
             $selection = $type.':'.$document->getKey();
-            $this->assertSame($expectedLabel, $candidates->get($selection)['label']);
+            $candidate = $candidates->get($selection);
+            $this->assertNotNull($candidate);
+            $label = $candidate['reference'].' '.$candidate['document'];
+            $this->assertSame($expectedLabel, $label);
 
             $response = $this->send($sender, $conversation, $type, $document)
                 ->assertCreated()
                 ->assertJsonPath('message.document_reference.label', $expectedLabel);
-            $this->assertSame($candidates->get($selection)['label'], $response->json('message.document_reference.label'));
+            $this->assertSame($label, $response->json('message.document_reference.label'));
             foreach (['Version ', 'Reference ', 'DocumentVersion', 'document_versions', 'storage_path', 'sha256', $document->original_filename] as $internal) {
                 $this->assertStringNotContainsString($internal, $response->json('message.document_reference.label'));
             }
+        }
+    }
+
+    public function test_document_search_matches_reference_and_official_labels_without_exposing_private_metadata(): void
+    {
+        $context = $this->context();
+        $conversation = app(ChatConversationService::class)->start($context['ib39'], $context['japic']->id);
+        $selection = ChatDocumentReferenceService::TYPE_JAPIC.':'.$context['japic_document']->id;
+
+        foreach (['FR001', 'fr00', 'certIFICATION', 'National Police Intelligence', '  fr001  CERTIFICATION '] as $term) {
+            $response = $this->search($context['ib39'], $conversation, ['q' => $term])
+                ->assertOk()
+                ->assertJsonCount(1, 'items')
+                ->assertJsonPath('items.0.value', $selection)
+                ->assertJsonPath('items.0.reference', 'FR001')
+                ->assertJsonPath('next_cursor', null);
+            $this->assertTrue($response->headers->hasCacheControlDirective('private'));
+            $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
+            $this->assertSame(['value', 'reference', 'document'], array_keys($response->json('items.0')));
+        }
+
+        foreach (['japic.pdf', 'FR999 certification', 'fr00%', 'chAt reference'] as $term) {
+            $this->search($context['ib39'], $conversation, ['q' => $term])
+                ->assertOk()->assertExactJson(['items' => [], 'next_cursor' => null]);
+        }
+
+        $enrollment = app(ChatConversationService::class)->start($context['ib39'], $context['pswdo']->id);
+        $this->search($context['ib39'], $enrollment, ['q' => 'ENROLLMENT interview'])
+            ->assertOk()->assertJsonCount(2, 'items');
+    }
+
+    public function test_search_continues_from_an_empty_bounded_batch_and_paginates_without_duplicates(): void
+    {
+        $context = $this->context();
+        $current = $context['fea_versions']->firstWhere('document.document_type', Ib39FeaDocumentType::Ptis);
+        $this->addFeaVersions($current, 61);
+        $latest = $current->document->versions()->orderByDesc('id')->firstOrFail();
+        $current->document->forceFill(['current_final_version_id' => $latest->id])->save();
+
+        $service = app(ChatConversationService::class);
+        $conversation = $service->start($context['japic'], $context['ib39']->id);
+        $query = ['q' => 'FR001 property turn-in slip'];
+        $response = $this->search($context['japic'], $conversation, $query)->assertOk()->assertJsonCount(0, 'items');
+        $cursor = $response->json('next_cursor');
+        $this->assertIsString($cursor);
+        $this->search($context['japic'], $conversation, ['q' => strtolower($query['q']), 'cursor' => $cursor])
+            ->assertOk()->assertJsonCount(1, 'items')
+            ->assertJsonPath('items.0.value', ChatDocumentReferenceService::TYPE_FEA.':'.$latest->id)
+            ->assertJsonPath('next_cursor', null);
+
+        $otherBattalionUser = User::factory()->role('39th_ib')->create();
+        $otherConversation = $service->start($otherBattalionUser, $context['ib39']->id);
+        $this->search($otherBattalionUser, $otherConversation, $query + ['cursor' => $cursor])
+            ->assertUnprocessable()->assertJsonValidationErrors('cursor');
+        $thirdConversation = $service->start($context['japic'], $otherBattalionUser->id);
+        $this->search($context['japic'], $thirdConversation, $query + ['cursor' => $cursor])
+            ->assertUnprocessable()->assertJsonValidationErrors('cursor');
+        $this->search($context['ib39'], $conversation, $query + ['cursor' => $cursor])
+            ->assertUnprocessable()->assertJsonValidationErrors('cursor');
+        $this->search($context['japic'], $conversation, ['q' => 'different', 'cursor' => $cursor])
+            ->assertUnprocessable()->assertJsonValidationErrors('cursor');
+
+        $values = [];
+        $pages = [];
+        $cursor = null;
+        for ($page = 0; $page < 4; $page++) {
+            $response = $this->search($otherBattalionUser, $otherConversation, $query + ['cursor' => $cursor])->assertOk();
+            $items = $response->json('items');
+            $values = array_merge($values, array_column($items, 'value'));
+            $pages[] = count($items);
+            $cursor = $response->json('next_cursor');
+        }
+        $this->assertSame([20, 20, 20, 2], $pages);
+        $this->assertSame($values, array_values(array_unique($values)));
+        $this->assertNull($cursor);
+    }
+
+    public function test_search_excludes_unavailable_documents_and_rejects_unauthorized_requests(): void
+    {
+        $context = $this->context();
+        $conversation = app(ChatConversationService::class)->start($context['ib39'], $context['japic']->id);
+        $url = route('chat.conversations.document-references.index', $conversation);
+        $this->getJson($url)->assertUnauthorized();
+        $outsider = User::factory()->role('super_admin')->create();
+        $this->search($outsider, $conversation)->assertNotFound();
+        $this->search($context['ib39'], $conversation, ['cursor' => 'invalid'])
+            ->assertUnprocessable()->assertJsonValidationErrors('cursor');
+
+        $replacement = User::factory()->role('japic')->create();
+        $context['japic_processing']->forceFill(['assigned_to' => $replacement->id])->save();
+        $this->search($context['ib39'], $conversation)->assertOk()->assertJsonCount(0, 'items');
+        $this->send($context['ib39'], $conversation, ChatDocumentReferenceService::TYPE_JAPIC, $context['japic_document'])
+            ->assertUnprocessable()->assertJsonValidationErrors('document_reference');
+
+        $context['japic_processing']->forceFill(['assigned_to' => $context['japic']->id])->save();
+        $context['record']->delete();
+        $this->search($context['ib39'], $conversation)->assertOk()->assertJsonCount(0, 'items');
+        $context['japic']->forceFill(['is_active' => false])->save();
+        $this->search($context['ib39'], $conversation)->assertForbidden();
+    }
+
+    public function test_conversation_does_not_eagerly_query_available_documents_and_reference_is_optional(): void
+    {
+        $context = $this->context();
+        $conversation = app(ChatConversationService::class)->start($context['ib39'], $context['japic']->id);
+        DB::enableQueryLog();
+        try {
+            $this->actingAs($context['ib39'])->get(route('chat.conversations.show', $conversation))
+                ->assertOk()->assertSee('data-document-picker', false)->assertDontSee('Intelligence Committee Certification');
+
+            foreach (DB::getQueryLog() as $query) {
+                $this->assertDoesNotMatchRegularExpression('/\bfrom\s+["`]?japic_certification_document_versions\b/i', $query['query']);
+            }
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $this->postJson(route('chat.messages.store', $conversation), ['body' => 'No document needed.', 'document_reference' => ''])
+            ->assertCreated()->assertJsonPath('message.document_reference', null);
+        $this->assertDatabaseCount('chat_message_document_references', 0);
+    }
+
+    private function search(User $sender, ChatConversation $conversation, array $parameters = []): TestResponse
+    {
+        return $this->actingAs($sender)->getJson(route(
+            'chat.conversations.document-references.index',
+            ['chatConversation' => $conversation, ...$parameters],
+        ));
+    }
+
+    private function addFeaVersions(Ib39FeaDocumentVersion $original, int $count): void
+    {
+        for ($version = 2; $version <= $count + 1; $version++) {
+            $original->replicate()->forceFill(['version_number' => $version])->save();
         }
     }
 

@@ -352,12 +352,91 @@
         background: #ffffff;
     }
 
-    .chat-doc-ref-box {
-        background: var(--sa-slate-50);
+    .chat-doc-ref-field {
+        position: relative;
+    }
+
+    .chat-doc-ref-field > i {
+        position: absolute;
+        inset-inline-start: 0.7rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--sa-slate-500);
+        pointer-events: none;
+    }
+
+    .chat-doc-ref-field > input {
+        padding-inline-start: 2rem;
+        border-color: var(--sa-slate-200);
+        border-radius: 10px;
+        font-size: 0.84rem;
+    }
+
+    .chat-doc-ref-field > input:focus {
+        border-color: var(--sa-primary);
+        box-shadow: none;
+    }
+
+    .chat-doc-ref-panel,
+    .chat-doc-ref-selected {
+        background: #fff;
         border: 1px solid var(--sa-slate-200);
         border-radius: 10px;
-        padding: 0.65rem 0.85rem;
-        margin-bottom: 0.75rem;
+    }
+
+    .chat-doc-ref-panel {
+        max-height: min(10rem, 24vh);
+        overflow-y: auto;
+    }
+
+    .chat-doc-ref-option,
+    .chat-doc-ref-remove {
+        border: 0;
+        background: transparent;
+        color: var(--sa-primary);
+    }
+
+    .chat-doc-ref-option {
+        width: 100%;
+        padding: 0.45rem 0.65rem;
+        overflow-wrap: anywhere;
+        text-align: left;
+    }
+
+    .chat-doc-ref-option:hover,
+    .chat-doc-ref-option:focus-visible,
+    .chat-doc-ref-remove:hover {
+        background: var(--sa-slate-50);
+    }
+
+    .chat-doc-ref-remove {
+        flex: 0 0 2rem;
+        align-self: stretch;
+        border-radius: 0 9px 9px 0;
+    }
+
+    .chat-doc-ref-label {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+        color: var(--sa-primary);
+        font-size: 0.82rem;
+    }
+
+    .chat-doc-ref-label > span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .chat-doc-ref-label small {
+        display: block;
+        color: var(--sa-slate-600);
+        font-size: 0.75rem;
+    }
+
+    .chat-doc-ref-box :focus-visible {
+        outline: 2px solid var(--sa-primary);
+        outline-offset: -2px;
     }
 
     .chat-textarea {
@@ -648,18 +727,29 @@
                         @if ($canSend)
                             <form method="POST" action="{{ route('chat.messages.store', $selectedConversation) }}" data-message-form>
                                 @csrf
-                                @if ($documentReferenceOptions->isNotEmpty())
-                                    <div class="chat-doc-ref-box">
-                                        <label for="chat-document-reference" class="form-label mb-1 fw-bold small text-dark d-flex align-items-center gap-1">
-                                            <i class="mdi mdi-paperclip" style="color: var(--sa-royal);"></i> Reference a SHIELD document (optional)
-                                        </label>
-                                        <select id="chat-document-reference" name="document_reference" class="form-select form-control form-control-sm" data-document-reference-input style="font-size: 0.8125rem;">
-                                            <option value="">No document reference</option>
-                                            @foreach ($documentReferenceOptions as $option)
-                                                <option value="{{ $option['value'] }}">{{ $option['label'] }}</option>
-                                            @endforeach
-                                        </select>
-                                        <small class="form-text text-muted" style="font-size: 0.72rem;">Only documents this recipient is responsible for and both of you may preview are listed.</small>
+                                @if ($canSearchDocumentReferences)
+                                    <div class="chat-doc-ref-box mb-2" data-document-picker="{{ route('chat.conversations.document-references.index', $selectedConversation) }}">
+                                        <input type="hidden" name="document_reference" data-document-reference-input>
+                                        <div class="chat-doc-ref-field" data-document-field>
+                                            <label for="chat-document-search" class="visually-hidden">Search reference document</label>
+                                            <i class="icon-magnifier" aria-hidden="true"></i>
+                                            <input id="chat-document-search" type="search" class="form-control form-control-sm" data-document-search
+                                                placeholder="Search reference document" maxlength="100" autocomplete="off" aria-controls="chat-document-panel">
+                                        </div>
+                                        <div class="chat-doc-ref-selected" data-document-selected hidden>
+                                            <div class="d-flex justify-content-between">
+                                                <div class="px-2 py-1" data-document-selected-label></div>
+                                                <button type="button" class="chat-doc-ref-remove" data-document-remove aria-label="Remove document reference">
+                                                    <i class="icon-close" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div id="chat-document-panel" class="chat-doc-ref-panel mt-1" data-document-panel hidden>
+                                            <ul class="list-unstyled mb-0" data-document-results aria-label="Matching documents"></ul>
+                                            <p class="small text-muted px-2 py-1 mb-0" data-document-status hidden></p>
+                                            <button type="button" class="chat-doc-ref-option small" data-document-more hidden>Load more</button>
+                                        </div>
+                                        <span class="visually-hidden" data-document-announcement role="status"></span>
                                     </div>
                                 @endif
                                 <label for="chat-message" class="visually-hidden">Message</label>

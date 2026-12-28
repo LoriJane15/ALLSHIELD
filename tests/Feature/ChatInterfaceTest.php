@@ -33,7 +33,31 @@ class ChatInterfaceTest extends TestCase
         $this->actingAs($first)->get(route('chat.conversations.show', $conversation))
             ->assertOk()
             ->assertSee('data-conversation-unread', false)
-            ->assertSee('data-read-url', false);
+            ->assertSee('data-read-url', false)
+            ->assertDontSee('data-document-picker=', false);
+    }
+
+    public function test_eligible_roles_share_the_optional_picker_without_a_native_document_dropdown(): void
+    {
+        $battalion = User::factory()->role('39th_ib')->create();
+        foreach (['japic', 'pswdo'] as $role) {
+            $recipient = User::factory()->role($role)->create();
+            $conversation = app(ChatConversationService::class)->start($battalion, $recipient->id);
+
+            $this->actingAs($recipient)->get(route('chat.conversations.show', $conversation))
+                ->assertOk()
+                ->assertSee('placeholder="Search reference document"', false)
+                ->assertSee('icon-magnifier', false)
+                ->assertSee(route('chat.conversations.document-references.index', $conversation))
+                ->assertSee('type="hidden" name="document_reference"', false)
+                ->assertSee('data-document-panel hidden', false)
+                ->assertSee('aria-label="Remove document reference"', false)
+                ->assertDontSee('Reference Document (Optional)')
+                ->assertDontSee('data-document-toggle', false)
+                ->assertDontSee('Only documents this recipient is responsible for')
+                ->assertDontSee('<select id="chat-document-reference"', false)
+                ->assertSee('data-document-selected hidden', false);
+        }
     }
 
     public function test_clear_conversation_and_message_empty_states_render(): void

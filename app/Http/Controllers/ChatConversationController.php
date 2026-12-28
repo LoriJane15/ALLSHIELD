@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 class ChatConversationController extends Controller
@@ -51,6 +52,32 @@ class ChatConversationController extends Controller
         return $this->privateJson([
             'unread' => $this->unreadService->summary($request->user()),
         ]);
+    }
+
+    public function searchDocumentReferences(Request $request, ChatConversation $chatConversation): JsonResponse
+    {
+        $access = Gate::inspect('send', $chatConversation);
+        if ($access->denied()) {
+            return $this->privateJson(['message' => $access->message() ?? 'Document search is unavailable.'])
+                ->setStatusCode($access->status() ?? 403);
+        }
+
+        try {
+            $input = $request->validate([
+                'q' => ['nullable', 'string', 'max:100', 'regex:/\A.*\z/us'],
+                'cursor' => ['nullable', 'string', 'max:2048'],
+            ]);
+
+            return $this->privateJson($this->documentReferences->search(
+                $chatConversation,
+                $request->user(),
+                $input['q'] ?? '',
+                $input['cursor'] ?? null,
+            ));
+        } catch (ValidationException $exception) {
+            return $this->privateJson(['message' => 'The document search request is invalid.', 'errors' => $exception->errors()])
+                ->setStatusCode(422);
+        }
     }
 
     public function markRead(
@@ -116,7 +143,7 @@ class ChatConversationController extends Controller
         $selectedParticipant = null;
         $canSend = false;
         $messageReferences = collect();
-        $documentReferenceOptions = collect();
+        $canSearchDocumentReferences = false;
 
         if ($selected) {
             $selected->loadMissing(['userOne:id,name,role,is_active', 'userTwo:id,name,role,is_active']);
@@ -127,6 +154,7 @@ class ChatConversationController extends Controller
                 'is_active' => $other->is_active,
             ];
             $canSend = $user->can('send', $selected);
+            $canSearchDocumentReferences = $canSend && $this->documentReferences->canOfferPicker($user, $other);
 
             $messages = $selected->messages()
                 ->with(['sender:id,name', ...ChatDocumentReferenceService::EAGER_LOADS])
@@ -138,9 +166,6 @@ class ChatConversationController extends Controller
             $messageReferences = $messages->mapWithKeys(fn ($message): array => [
                 $message->getKey() => $this->documentReferences->present($message->documentReference, $user),
             ]);
-            if ($canSend) {
-                $documentReferenceOptions = $this->documentReferences->availableFor($selected, $user);
-            }
         }
 
         /** @var View $view */
@@ -154,7 +179,7 @@ class ChatConversationController extends Controller
             'hasOlderMessages' => $hasOlderMessages,
             'canSend' => $canSend,
             'messageReferences' => $messageReferences,
-            'documentReferenceOptions' => $documentReferenceOptions,
+            'canSearchDocumentReferences' => $canSearchDocumentReferences,
         ]);
 
         return response($view)->withHeaders($this->privateHeaders());

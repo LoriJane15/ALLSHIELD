@@ -42,6 +42,8 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:20,1')->name('chat.conversations.store');
     Route::get('/chat/conversations/{chatConversation}', [ChatConversationController::class, 'show'])
         ->name('chat.conversations.show');
+    Route::get('/chat/conversations/{chatConversation}/document-references', [ChatConversationController::class, 'searchDocumentReferences'])
+        ->middleware('throttle:60,1,chat-document-references:')->name('chat.conversations.document-references.index');
     Route::get('/chat/conversations/{chatConversation}/messages', [ChatMessageController::class, 'index'])
         ->middleware('throttle:30,1')->name('chat.messages.index');
     Route::post('/chat/conversations/{chatConversation}/read', [ChatConversationController::class, 'markRead'])

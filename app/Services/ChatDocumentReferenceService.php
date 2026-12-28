@@ -2,21 +2,37 @@
 
 namespace App\Services;
 
+use App\Enums\Ib39FeaDocumentType;
 use App\Enums\JapicCertificationStatus;
+use App\Enums\PswdoEnrollmentDocumentType;
 use App\Models\ChatConversation;
 use App\Models\ChatMessageDocumentReference;
 use App\Models\Ib39CdrFinalDocument;
 use App\Models\Ib39FeaDocumentVersion;
+use App\Models\Ib39SurfacedFormerRebel;
 use App\Models\JapicCertificationDocumentVersion;
 use App\Models\PswdoEnrollmentDocument;
 use App\Models\User;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class ChatDocumentReferenceService
 {
+    private const PAGE_SIZE = 20;
+
+    private const CANDIDATE_BUDGET = 60;
+
+    private const PREVIEW_ROLES = ['39th_ib', 'japic', 'pswdo'];
+
+    private const CDR_LABEL = 'Custodial Debriefing Report';
+
+    private const CERTIFICATION_LABEL = 'Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification';
+
     public const TYPE_CDR = 'cdr_final_document';
 
     public const TYPE_JAPIC = 'japic_certification_document_version';
@@ -42,50 +58,157 @@ class ChatDocumentReferenceService
         'documentReference.feaDocumentVersion.processing.surfacedFormerRebel.japicCertificationProcessing',
     ];
 
-    public function availableFor(ChatConversation $conversation, User $actor): Collection
+    public function canOfferPicker(User $actor, User $receiver): bool
     {
+        return in_array($actor->role, self::PREVIEW_ROLES, true)
+            && in_array($receiver->role, self::PREVIEW_ROLES, true);
+    }
+
+    public function search(ChatConversation $conversation, User $actor, string $term, ?string $cursor): array
+    {
+        $term = mb_strtolower(trim(preg_replace('/\s+/u', ' ', $term)));
+        $scope = [$actor->getKey(), $conversation->getKey(), hash('sha256', $term)];
+        [$source, $after] = $this->searchPosition($cursor, $scope);
         $receiver = $this->receiver($conversation, $actor);
-        if (! $receiver?->is_active) {
-            return collect();
+        $items = [];
+        $remaining = self::CANDIDATE_BUDGET;
+
+        if (! $receiver?->is_active || ! $this->canOfferPicker($actor, $receiver)) {
+            return ['items' => [], 'next_cursor' => null];
         }
 
-        $targets = collect()
-            ->merge(Ib39CdrFinalDocument::query()
-                ->with(['processing.surfacedFormerRebel.pswdoEnrollment', 'processing.surfacedFormerRebel.japicCertificationProcessing'])
-                ->where(function ($query) use ($receiver): void {
-                    $query->where('created_by', $receiver->getKey())
-                        ->orWhereHas('processing', fn ($processing) => $processing->where('completed_by', $receiver->getKey()));
-                })->get())
-            ->merge(JapicCertificationDocumentVersion::query()
-                ->with(['processing.surfacedFormerRebel.pswdoEnrollment'])
-                ->where(function ($query) use ($receiver): void {
-                    $query->where('uploaded_by', $receiver->getKey())
-                        ->orWhereHas('processing', fn ($processing) => $processing
-                            ->where('assigned_to', $receiver->getKey())
-                            ->orWhere('completed_by', $receiver->getKey()));
-                })->get())
-            ->merge(PswdoEnrollmentDocument::query()
-                ->with(['enrollment.surfacedFormerRebel.japicCertificationProcessing'])
-                ->where('uploaded_by', $receiver->getKey())->get())
-            ->merge(Ib39FeaDocumentVersion::query()
-                ->with([
-                    'document',
-                    'processing.surfacedFormerRebel.pswdoEnrollment',
-                    'processing.surfacedFormerRebel.japicCertificationProcessing',
-                ])
-                ->where('uploaded_by', $receiver->getKey())->get());
+        for (; $source < count(self::TYPES); $source++, $after = 0) {
+            $type = self::TYPES[$source];
+            $candidates = $this->searchCandidates($type, $receiver, $term)
+                ->where('id', '>', $after)->orderBy('id')->limit($remaining + 1)->get();
 
-        return $targets
-            ->filter(fn (Model $target): bool => $this->isCanonical($target)
-                && $this->responsible($target, $receiver)
-                && $this->canPreview($actor, $target)
-                && $this->canPreview($receiver, $target))
-            ->map(fn (Model $target): array => [
-                'value' => $this->typeFor($target).':'.$target->getKey(),
-                'label' => $this->label($target),
-            ])
-            ->sortBy('label', SORT_NATURAL | SORT_FLAG_CASE)
-            ->values();
+            foreach ($candidates as $target) {
+                if ($remaining === 0 || count($items) === self::PAGE_SIZE) {
+                    return [
+                        'items' => $items,
+                        'next_cursor' => Crypt::encryptString(json_encode([$scope, $source, $after], JSON_THROW_ON_ERROR)),
+                    ];
+                }
+
+                $remaining--;
+                $after = $target->getKey();
+                if ($this->isShareable($target, $actor, $receiver)) {
+                    $items[] = [
+                        'value' => $type.':'.$after,
+                        'reference' => $this->parentRecord($target)->reference_number,
+                        'document' => $this->documentLabel($target),
+                    ];
+                }
+            }
+        }
+
+        return ['items' => $items, 'next_cursor' => null];
+    }
+
+    private function searchPosition(?string $cursor, array $scope): array
+    {
+        if ($cursor === null) {
+            return [0, 0];
+        }
+
+        try {
+            $position = json_decode(Crypt::decryptString($cursor), true);
+        } catch (DecryptException) {
+            $position = null;
+        }
+
+        if (is_array($position) && ($position[0] ?? null) === $scope
+            && is_int($position[1] ?? null) && isset(self::TYPES[$position[1]])
+            && is_int($position[2] ?? null) && $position[2] >= 0) {
+            return [$position[1], $position[2]];
+        }
+
+        throw ValidationException::withMessages(['cursor' => 'The search continuation is invalid.']);
+    }
+
+    private function searchCandidates(string $type, User $receiver, string $term): Builder
+    {
+        $parent = $type === self::TYPE_PSWDO ? 'enrollment.surfacedFormerRebel' : 'processing.surfacedFormerRebel';
+        $query = $this->documentQuery($type)->whereHas($parent);
+        if ($type === self::TYPE_CDR) {
+            $query->where(function (Builder $query) use ($receiver): void {
+                $query->where('created_by', $receiver->getKey())
+                    ->orWhereHas('processing', fn (Builder $processing) => $processing->where('completed_by', $receiver->getKey()));
+            });
+        } elseif ($type === self::TYPE_JAPIC) {
+            $query->where(function (Builder $query) use ($receiver): void {
+                $query->where('uploaded_by', $receiver->getKey())
+                    ->orWhereHas('processing', fn (Builder $processing) => $processing
+                        ->where('assigned_to', $receiver->getKey())
+                        ->orWhere('completed_by', $receiver->getKey()));
+            })->whereHas('processing', fn (Builder $processing) => $processing
+                ->where('status', JapicCertificationStatus::Completed->value)
+                ->whereColumn('current_final_version_id', $query->qualifyColumn('id')));
+        } else {
+            $query->where('uploaded_by', $receiver->getKey());
+        }
+
+        $groupLabel = mb_strtolower(match ($type) {
+            self::TYPE_CDR => self::CDR_LABEL,
+            self::TYPE_JAPIC => self::CERTIFICATION_LABEL,
+            self::TYPE_PSWDO => 'Enrollment',
+            self::TYPE_FEA => 'Firearms, Explosives, and Ammunition',
+        });
+        $documentTypes = match ($type) {
+            self::TYPE_PSWDO => PswdoEnrollmentDocumentType::cases(),
+            self::TYPE_FEA => Ib39FeaDocumentType::cases(),
+            default => [],
+        };
+
+        foreach ($term === '' ? [] : array_unique(explode(' ', $term)) as $word) {
+            if (str_contains($groupLabel, $word)) {
+                continue;
+            }
+
+            $matchingTypes = collect($documentTypes)
+                ->filter(fn ($documentType) => str_contains(mb_strtolower($documentType->label()), $word))
+                ->map(fn ($documentType) => $documentType->value)->all();
+            $pattern = '%'.strtr($word, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+
+            $query->where(function (Builder $query) use ($parent, $pattern, $type, $matchingTypes): void {
+                $query->whereHas($parent, fn (Builder $record) => $record
+                    ->whereRaw("LOWER(reference_number) LIKE ? ESCAPE '!'", [$pattern]));
+                if ($matchingTypes !== []) {
+                    if ($type === self::TYPE_FEA) {
+                        $query->orWhereHas('document', fn (Builder $document) => $document->whereIn('document_type', $matchingTypes));
+                    } else {
+                        $query->orWhereIn('document_type', $matchingTypes);
+                    }
+                }
+            });
+        }
+
+        return $query;
+    }
+
+    private function documentQuery(string $type): Builder
+    {
+        return match ($type) {
+            self::TYPE_CDR => Ib39CdrFinalDocument::query()
+                ->with(['processing.surfacedFormerRebel.pswdoEnrollment', 'processing.surfacedFormerRebel.japicCertificationProcessing']),
+            self::TYPE_JAPIC => JapicCertificationDocumentVersion::query()
+                ->with('processing.surfacedFormerRebel.pswdoEnrollment'),
+            self::TYPE_PSWDO => PswdoEnrollmentDocument::query()
+                ->with('enrollment.surfacedFormerRebel.japicCertificationProcessing'),
+            self::TYPE_FEA => Ib39FeaDocumentVersion::query()->with([
+                'document',
+                'processing.surfacedFormerRebel.pswdoEnrollment',
+                'processing.surfacedFormerRebel.japicCertificationProcessing',
+            ]),
+        };
+    }
+
+    private function isShareable(Model $target, User $actor, User $receiver): bool
+    {
+        return $this->isCanonical($target)
+            && $this->responsible($target, $receiver)
+            && $this->canPreview($actor, $target)
+            && $this->canPreview($receiver, $target);
     }
 
     public function resolveForSend(
@@ -112,11 +235,7 @@ class ChatDocumentReferenceService
         }
 
         $target = $this->find($type, (int) $id);
-        if (! $target
-            || ! $this->isCanonical($target)
-            || ! $this->responsible($target, $receiver)
-            || ! $this->canPreview($actor, $target)
-            || ! $this->canPreview($receiver, $target)) {
+        if (! $target || ! $this->isShareable($target, $actor, $receiver)) {
             $this->unavailable();
         }
 
@@ -156,21 +275,7 @@ class ChatDocumentReferenceService
 
     private function find(string $type, int $id): ?Model
     {
-        return match ($type) {
-            self::TYPE_CDR => Ib39CdrFinalDocument::query()->with([
-                'processing.surfacedFormerRebel.pswdoEnrollment',
-                'processing.surfacedFormerRebel.japicCertificationProcessing',
-            ])->find($id),
-            self::TYPE_JAPIC => JapicCertificationDocumentVersion::query()
-                ->with('processing.surfacedFormerRebel.pswdoEnrollment')->find($id),
-            self::TYPE_PSWDO => PswdoEnrollmentDocument::query()
-                ->with('enrollment.surfacedFormerRebel.japicCertificationProcessing')->find($id),
-            self::TYPE_FEA => Ib39FeaDocumentVersion::query()->with([
-                'document',
-                'processing.surfacedFormerRebel.pswdoEnrollment',
-                'processing.surfacedFormerRebel.japicCertificationProcessing',
-            ])->find($id),
-        };
+        return $this->documentQuery($type)->find($id);
     }
 
     private function receiver(ChatConversation $conversation, User $actor): ?User
@@ -200,14 +305,15 @@ class ChatDocumentReferenceService
 
     private function isCanonical(Model $target): bool
     {
+        if ($this->parentRecord($target) === null) {
+            return false;
+        }
+
         return match (true) {
-            $target instanceof Ib39CdrFinalDocument => $target->processing !== null,
-            $target instanceof JapicCertificationDocumentVersion => $target->processing !== null
-                && $target->processing->status === JapicCertificationStatus::Completed
+            $target instanceof Ib39CdrFinalDocument, $target instanceof PswdoEnrollmentDocument => true,
+            $target instanceof JapicCertificationDocumentVersion => $target->processing->status === JapicCertificationStatus::Completed
                 && $target->processing->current_final_version_id === $target->getKey(),
-            $target instanceof PswdoEnrollmentDocument => $target->enrollment !== null,
-            $target instanceof Ib39FeaDocumentVersion => $target->processing !== null
-                && $target->document !== null
+            $target instanceof Ib39FeaDocumentVersion => $target->document !== null
                 && $target->fea_processing_id === $target->document->fea_processing_id,
             default => false,
         };
@@ -229,14 +335,11 @@ class ChatDocumentReferenceService
         };
     }
 
-    private function typeFor(Model $target): string
+    private function parentRecord(Model $target): ?Ib39SurfacedFormerRebel
     {
-        return match (true) {
-            $target instanceof Ib39CdrFinalDocument => self::TYPE_CDR,
-            $target instanceof JapicCertificationDocumentVersion => self::TYPE_JAPIC,
-            $target instanceof PswdoEnrollmentDocument => self::TYPE_PSWDO,
-            $target instanceof Ib39FeaDocumentVersion => self::TYPE_FEA,
-        };
+        return $target instanceof PswdoEnrollmentDocument
+            ? $target->enrollment?->surfacedFormerRebel
+            : $target->processing?->surfacedFormerRebel;
     }
 
     private function columnFor(string $type): string
@@ -251,11 +354,16 @@ class ChatDocumentReferenceService
 
     private function label(Model $target): string
     {
+        return $this->parentRecord($target)->reference_number.' '.$this->documentLabel($target);
+    }
+
+    private function documentLabel(Model $target): string
+    {
         return match (true) {
-            $target instanceof Ib39CdrFinalDocument => $target->processing->surfacedFormerRebel->reference_number.' Custodial Debriefing Report',
-            $target instanceof JapicCertificationDocumentVersion => $target->processing->surfacedFormerRebel->reference_number.' Joint Armed Forces of the Philippines–Philippine National Police Intelligence Committee Certification',
-            $target instanceof PswdoEnrollmentDocument => $target->enrollment->surfacedFormerRebel->reference_number.' '.$target->document_type->label(),
-            $target instanceof Ib39FeaDocumentVersion => $target->processing->surfacedFormerRebel->reference_number.' '.$target->document->document_type->label(),
+            $target instanceof Ib39CdrFinalDocument => self::CDR_LABEL,
+            $target instanceof JapicCertificationDocumentVersion => self::CERTIFICATION_LABEL,
+            $target instanceof PswdoEnrollmentDocument => $target->document_type->label(),
+            $target instanceof Ib39FeaDocumentVersion => $target->document->document_type->label(),
         };
     }
 
